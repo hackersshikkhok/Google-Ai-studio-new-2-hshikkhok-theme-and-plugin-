@@ -1,139 +1,245 @@
 <?php
 /**
  * Master Academy Courses Archive Template - HackersShikkhok
- * Brand: HackersShikkhok (https://hackersshikkhok.com)
+ * Supports `/courses/`, `/courses/faculty/{slug}/`, `hs_faculty` taxonomy, and `?faculty=...`
+ * Adaptive Light/Dark token design with `--hs-platform-academy`.
  */
 declare(strict_types=1);
 
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
 get_header();
 
-$faculty_query = isset( $_GET['cat'] ) ? sanitize_text_field( wp_unslash( $_GET['cat'] ) ) : 'all';
-?>
-<main id="primary" class="site-main hs-academy-archive-wrap">
+$faculty_filter = sanitize_key( (string) get_query_var( 'hs_faculty_slug' ) );
+if ( '' === $faculty_filter && is_tax( 'hs_faculty' ) ) {
+    $q_term = get_queried_object();
+    if ( $q_term instanceof \WP_Term ) {
+        $faculty_filter = sanitize_key( $q_term->slug );
+    }
+}
+if ( '' === $faculty_filter ) {
+    $faculty_filter = sanitize_key( (string) ( $_GET['faculty'] ?? ( $_GET['cat'] ?? 'all' ) ) );
+}
+if ( '' === $faculty_filter ) {
+    $faculty_filter = 'all';
+}
 
-    <header class="hs-tools-hero">
-        <div class="hs-tools-hero-inner">
-            <nav class="hs-breadcrumbs" aria-label="Breadcrumb">
+$tier_filter = sanitize_key( (string) ( $_GET['tier'] ?? 'all' ) );
+$sort_filter = sanitize_key( (string) ( $_GET['sort'] ?? 'default' ) );
+
+$faculty_defs = class_exists( '\HackersShikkhok\Theme\Modules\Platform\CategoryArchitecture' )
+    ? \HackersShikkhok\Theme\Modules\Platform\CategoryArchitecture::get_faculty_definitions()
+    : array(
+        'cyber-defense'       => array( 'name' => 'Cyber Defense & Ethical Hacking', 'icon' => '🛡️', 'desc' => 'Network defense, OWASP Top 10, defensive hardening & ethical testing.' ),
+        'fullstack-wordpress' => array( 'name' => 'WordPress & Full-Stack Engineering', 'icon' => '⚙️', 'desc' => 'Secure WordPress plugins, PHP 8.2+, REST APIs & modern JS.' ),
+        'python-automation'   => array( 'name' => 'Python, Linux & DevSecOps', 'icon' => '🐍', 'desc' => 'Linux server hardening, Bash scripting, Python security tools & Docker.' ),
+        'ai-systems'          => array( 'name' => 'Applied AI & Prompt Security', 'icon' => '🧠', 'desc' => 'Reliable AI workflows, LLM safety, structured extraction & local automation.' ),
+    );
+
+$courses_list = array();
+$courses_q    = new \WP_Query( array(
+    'post_type'      => 'hs_course',
+    'post_status'    => 'publish',
+    'posts_per_page' => 100,
+    'orderby'        => 'date',
+    'order'          => 'ASC',
+    'no_found_rows'  => true,
+) );
+
+if ( $courses_q->have_posts() ) {
+    while ( $courses_q->have_posts() ) {
+        $courses_q->the_post();
+        $cid      = get_the_ID();
+        $cslug    = (string) ( get_post_meta( $cid, '_hs_course_slug_id', true ) ?: get_post_field( 'post_name', $cid ) );
+        $cfac     = sanitize_key( (string) ( get_post_meta( $cid, '_hs_category_id', true ) ?: 'cyber-defense' ) );
+        $title_en = (string) ( get_post_meta( $cid, '_hs_title_en', true ) ?: get_the_title( $cid ) );
+        $title_bn = (string) get_post_meta( $cid, '_hs_title_bn', true );
+        $desc     = wp_trim_words( wp_strip_all_tags( get_the_excerpt( $cid ) ?: get_the_content( null, false, $cid ) ), 24, '...' );
+
+        $courses_list[] = array(
+            'slug'          => $cslug,
+            'title'         => $title_en,
+            'title_bn'      => $title_bn,
+            'faculty'       => $cfac,
+            'level'         => (int) get_post_meta( $cid, '_hs_level', true ) ?: 1,
+            'duration'      => (int) get_post_meta( $cid, '_hs_duration_weeks', true ) ?: 4,
+            'total_lessons' => (int) get_post_meta( $cid, '_hs_curriculum_total_lessons', true ) ?: 4,
+            'total_labs'    => (int) get_post_meta( $cid, '_hs_curriculum_total_labs', true ) ?: 1,
+            'desc'          => $desc,
+            'player_url'    => home_url( '/academy/?course_id=' . rawurlencode( $cslug ) ),
+            'detail_url'    => (string) get_permalink( $cid ),
+        );
+    }
+    wp_reset_postdata();
+}
+
+if ( empty( $courses_list ) && class_exists( '\HackersShikkhok\Theme\Modules\LMS\VerifiedCoursesSeed' ) ) {
+    foreach ( \HackersShikkhok\Theme\Modules\LMS\VerifiedCoursesSeed::get_courses() as $sc ) {
+        $lessons_sum = 0;
+        $labs_sum    = 0;
+        foreach ( (array) ( $sc['modules'] ?? array() ) as $m ) {
+            foreach ( (array) ( $m['lessons'] ?? array() ) as $les ) {
+                $lessons_sum++;
+                if ( str_contains( strtolower( (string) ( $les['type'] ?? '' ) ), 'lab' ) ) {
+                    $labs_sum++;
+                }
+            }
+        }
+        $slug           = (string) $sc['courseId'];
+        $courses_list[] = array(
+            'slug'          => $slug,
+            'title'         => (string) $sc['titleEn'],
+            'title_bn'      => (string) ( $sc['titleBn'] ?? '' ),
+            'faculty'       => (string) ( $sc['categoryId'] ?? 'cyber-defense' ),
+            'level'         => (int) ( $sc['level'] ?? 1 ),
+            'duration'      => (int) ( $sc['durationWeeks'] ?? 4 ),
+            'total_lessons' => max( 1, $lessons_sum ),
+            'total_labs'    => $labs_sum,
+            'desc'          => wp_trim_words( (string) ( $sc['descriptionBn'] ?? '' ), 24, '...' ),
+            'player_url'    => home_url( '/academy/?course_id=' . rawurlencode( $slug ) ),
+            'detail_url'    => home_url( '/academy/?course_id=' . rawurlencode( $slug ) ),
+        );
+    }
+}
+
+$filtered_courses = array_values( array_filter( $courses_list, static function ( array $c ) use ( $faculty_filter, $tier_filter ): bool {
+    if ( 'free' === $tier_filter ) {
+        // Free scholar tracks
+    }
+    if ( 'all' === $faculty_filter || '' === $faculty_filter ) {
+        return true;
+    }
+    return $c['faculty'] === $faculty_filter;
+} ) );
+if ( 'newest' === $sort_filter ) {
+    $filtered_courses = array_reverse( $filtered_courses );
+}
+
+$active_fac_def = ( 'all' !== $faculty_filter && isset( $faculty_defs[ $faculty_filter ] ) )
+    ? $faculty_defs[ $faculty_filter ]
+    : null;
+?>
+<main id="primary" class="site-main hs-portal-shell hs-academy-archive-wrap">
+    <div class="hs-portal-container">
+
+        <header class="hs-portal-hero" style="border-top: 3px solid var(--hs-platform-academy);">
+            <nav class="hs-breadcrumb" aria-label="Breadcrumb">
                 <a href="<?php echo esc_url( home_url( '/' ) ); ?>">Home</a>
-                <span class="hs-breadcrumb-sep">/</span>
-                <span class="hs-breadcrumb-current">Cyber Defense Academy</span>
+                <span aria-hidden="true">/</span>
+                <?php if ( $active_fac_def ) : ?>
+                    <a href="<?php echo esc_url( home_url( '/courses/' ) ); ?>">Academy Courses</a>
+                    <span aria-hidden="true">/</span>
+                    <span style="color:var(--hs-text-main);font-weight:700;"><?php echo esc_html( (string) $active_fac_def['name'] ); ?></span>
+                <?php else : ?>
+                    <span style="color:var(--hs-text-main);font-weight:700;">Cyber Defense Academy</span>
+                <?php endif; ?>
             </nav>
 
-            <span class="hs-hero-badge">🎓 DEFENSIVE CYBER ACADEMY</span>
-            <h1 class="hs-tools-hero-title">8 Specialized Engineering Faculties &amp; CTF Labs</h1>
-            <p class="hs-tools-hero-sub">
-                Comprehensive, open-access curricula covering authorized penetration testing, secure software engineering, WordPress core, and autonomous AI systems.
-            </p>
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:18px;">
+                <div style="max-width:760px;">
+                    <span class="hs-portal-kicker hs-portal-kicker--academy">
+                        🎓 Academy Catalog · <?php echo esc_html( (string) count( $courses_list ) ); ?> Courses · <?php echo esc_html( (string) count( $faculty_defs ) ); ?> Faculties
+                    </span>
+                    <h1 class="hs-portal-title">
+                        <?php echo $active_fac_def ? esc_html( $active_fac_def['icon'] . ' ' . $active_fac_def['name'] ) : 'HackersShikkhok Cyber Academy &amp; Engineering Tracks'; ?>
+                    </h1>
+                    <p class="hs-portal-subtitle">
+                        <?php echo $active_fac_def
+                            ? esc_html( (string) $active_fac_def['desc'] )
+                            : 'Bilingual curricula covering Defensive Security, WordPress Engineering, Linux/Python DevSecOps, and AI Safety with interactive diagrams, quizzes, and SHA-256 verified certificates.'; ?>
+                    </p>
+                </div>
 
-            <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:16px;">
-                <a href="<?php echo esc_url( home_url( '/academy/' ) ); ?>" class="hs-btn-primary">⚡ Launch Web Terminal &amp; CTF Sandbox</a>
-                <a href="<?php echo esc_url( home_url( '/verify-certificate/' ) ); ?>" class="hs-btn-secondary">📜 Verify Certificate</a>
-            </div>
-        </div>
-    </header>
-
-    <!-- Faculty Tabs -->
-    <section class="hs-tools-filters-container">
-        <div class="hs-filter-chips-row">
-            <a href="<?php echo esc_url( home_url( '/academy/' ) ); ?>" class="hs-filter-chip hs-filter-active">All Courses</a>
-            <a href="<?php echo esc_url( home_url( '/academy/?cat=cybersecurity' ) ); ?>" class="hs-filter-chip">🛡️ Cybersecurity</a>
-            <a href="<?php echo esc_url( home_url( '/academy/?cat=webdev' ) ); ?>" class="hs-filter-chip">💻 Web Dev</a>
-            <a href="<?php echo esc_url( home_url( '/academy/?cat=wordpress' ) ); ?>" class="hs-filter-chip">⚡ WordPress</a>
-            <a href="<?php echo esc_url( home_url( '/academy/?cat=ai_data' ) ); ?>" class="hs-filter-chip">🤖 AI &amp; Data</a>
-            <a href="<?php echo esc_url( home_url( '/academy/?cat=freelancing' ) ); ?>" class="hs-filter-chip">💼 Freelancing</a>
-            <a href="<?php echo esc_url( home_url( '/academy/?cat=design_media' ) ); ?>" class="hs-filter-chip">🎨 Design Systems</a>
-            <a href="<?php echo esc_url( home_url( '/academy/?cat=hardware_iot' ) ); ?>" class="hs-filter-chip">📡 Hardware &amp; IoT</a>
-            <a href="<?php echo esc_url( home_url( '/academy/?cat=marketing_business' ) ); ?>" class="hs-filter-chip">📈 SEO &amp; Growth</a>
-        </div>
-    </section>
-
-    <!-- 8 Master Faculties Grid -->
-    <section class="hs-section-container">
-        <div class="hs-card-grid">
-            
-            <div class="hs-cyber-card">
-                <span class="hs-card-badge">Faculty 01</span>
-                <h3 class="hs-card-title">Cybersecurity &amp; Ethical Hacking</h3>
-                <p class="hs-card-desc">Defensive architecture, authorized penetration testing, Linux hardening, and OWASP Top 10 mitigation.</p>
-                <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:center;padding-top:16px;border-top:1px solid var(--hs-border);">
-                    <span style="font-size:12px;color:var(--hs-primary);font-weight:700;">10 Master Courses</span>
-                    <a href="<?php echo esc_url( home_url( '/academy/?cat=cybersecurity' ) ); ?>" class="hs-read-more-btn">Open Faculty &rarr;</a>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                    <a href="<?php echo esc_url( home_url( '/academy/' ) ); ?>" class="hs-btn-pillar hs-btn-pillar--academy">
+                        Open 3-Column LMS Player
+                    </a>
+                    <a href="<?php echo esc_url( home_url( '/verify-certificate/' ) ); ?>" class="hs-btn-ghost">
+                        Verify Certificate
+                    </a>
                 </div>
             </div>
+        </header>
 
-            <div class="hs-cyber-card">
-                <span class="hs-card-badge">Faculty 02</span>
-                <h3 class="hs-card-title">Full-Stack Web &amp; Software Systems</h3>
-                <p class="hs-card-desc">Modern JavaScript, TypeScript, React 19, Node.js, Python backends, and microservices architecture.</p>
-                <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:center;padding-top:16px;border-top:1px solid var(--hs-border);">
-                    <span style="font-size:12px;color:var(--hs-primary);font-weight:700;">10 Master Courses</span>
-                    <a href="<?php echo esc_url( home_url( '/academy/?cat=webdev' ) ); ?>" class="hs-read-more-btn">Open Faculty &rarr;</a>
+        <!-- Interactive Faculty Filter Bar (Clean /courses/faculty/{slug}/ routes) -->
+        <nav aria-label="Course Faculties" class="hs-surface-card" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;padding:8px;">
+            <a href="<?php echo esc_url( home_url( '/courses/' ) ); ?>"
+               class="<?php echo ( 'all' === $faculty_filter || '' === $faculty_filter ) ? 'hs-btn-pillar hs-btn-pillar--academy' : 'hs-btn-ghost'; ?>"
+               style="min-height:36px;padding:7px 14px;font-size:12.5px;">
+                All Courses (<?php echo (int) count( $courses_list ); ?>)
+            </a>
+            <?php foreach ( $faculty_defs as $f_slug => $f_cfg ) :
+                $is_active   = ( $faculty_filter === $f_slug );
+                $faculty_url = home_url( '/courses/faculty/' . rawurlencode( $f_slug ) . '/' );
+            ?>
+                <a href="<?php echo esc_url( $faculty_url ); ?>"
+                   class="<?php echo $is_active ? 'hs-btn-pillar hs-btn-pillar--academy' : 'hs-btn-ghost'; ?>"
+                   style="min-height:36px;padding:7px 14px;font-size:12.5px;">
+                    <?php echo esc_html( $f_cfg['icon'] . ' ' . $f_cfg['name'] ); ?>
+                </a>
+            <?php endforeach; ?>
+        </nav>
+
+        <!-- Verified Courses Grid -->
+        <section aria-label="Verified Courses">
+            <?php if ( empty( $filtered_courses ) ) : ?>
+                <div class="hs-surface-card" style="padding:32px;text-align:center;">
+                    <p style="color:var(--hs-text-muted);margin:0 0 12px;">No published courses matched this faculty filter yet.</p>
+                    <a href="<?php echo esc_url( home_url( '/courses/' ) ); ?>" class="hs-btn-pillar hs-btn-pillar--academy">Show All Courses →</a>
                 </div>
-            </div>
+            <?php else : ?>
+                <div class="hs-ds-grid--3">
+                    <?php foreach ( $filtered_courses as $c ) :
+                        $fac_name = $faculty_defs[ $c['faculty'] ]['name'] ?? ucwords( str_replace( '-', ' ', $c['faculty'] ) );
+                        $fac_link = home_url( '/courses/faculty/' . rawurlencode( $c['faculty'] ) . '/' );
+                    ?>
+                        <article class="hs-card hs-card--standard" data-pillar="academy">
+                            <div class="hs-card__body">
+                                <div class="hs-card__top">
+                                    <a href="<?php echo esc_url( $fac_link ); ?>" class="hs-card__badge" style="color:var(--hs-platform-academy);background:var(--hs-platform-academy-soft);text-decoration:none;">
+                                        <?php echo esc_html( $fac_name ); ?>
+                                    </a>
+                                    <span style="font-size:11px;font-family:var(--font-mono);color:var(--hs-text-muted);font-weight:700;">
+                                        Lv.<?php echo (int) $c['level']; ?> · Free Scholar
+                                    </span>
+                                </div>
 
-            <div class="hs-cyber-card">
-                <span class="hs-card-badge">Faculty 03</span>
-                <h3 class="hs-card-title">WordPress Engineering &amp; Ecosystem</h3>
-                <p class="hs-card-desc">Professional theme and core plugin development, CPTs, REST APIs, security audits, and database tuning.</p>
-                <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:center;padding-top:16px;border-top:1px solid var(--hs-border);">
-                    <span style="font-size:12px;color:var(--hs-primary);font-weight:700;">10 Master Courses</span>
-                    <a href="<?php echo esc_url( home_url( '/academy/?cat=wordpress' ) ); ?>" class="hs-read-more-btn">Open Faculty &rarr;</a>
+                                <h2 class="hs-card__title" style="margin-top:8px;">
+                                    <a href="<?php echo esc_url( $c['detail_url'] ); ?>"><?php echo esc_html( $c['title'] ); ?></a>
+                                </h2>
+
+                                <?php if ( '' !== $c['title_bn'] ) : ?>
+                                    <div style="font-size:13px;color:var(--hs-platform-academy);font-weight:600;margin-bottom:6px;line-height:1.45;">
+                                        <?php echo esc_html( $c['title_bn'] ); ?>
+                                    </div>
+                                <?php endif; ?>
+
+                                <p class="hs-card__excerpt"><?php echo esc_html( $c['desc'] ); ?></p>
+                            </div>
+
+                            <div class="hs-card__meta" style="padding-top:12px;border-top:1px solid var(--hs-border-line);">
+                                <span style="font-size:12px;color:var(--hs-text-muted);font-family:var(--font-mono);font-variant-numeric:tabular-nums;">
+                                    <?php echo (int) $c['total_lessons']; ?> Lessons · <?php echo (int) $c['total_labs']; ?> Labs · <?php echo (int) $c['duration']; ?>W
+                                </span>
+                                <a href="<?php echo esc_url( $c['player_url'] ); ?>" class="hs-btn-pillar hs-btn-pillar--academy" style="min-height:34px;padding:6px 12px;font-size:12px;">
+                                    Launch Course →
+                                </a>
+                            </div>
+                        </article>
+                    <?php endforeach; ?>
                 </div>
-            </div>
+            <?php endif; ?>
+        </section>
 
-            <div class="hs-cyber-card">
-                <span class="hs-card-badge">Faculty 04</span>
-                <h3 class="hs-card-title">AI, Data Science &amp; Autonomous Agents</h3>
-                <p class="hs-card-desc">LLM orchestration, multi-provider failover, Python data intelligence, and autonomous autopilot engines.</p>
-                <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:center;padding-top:16px;border-top:1px solid var(--hs-border);">
-                    <span style="font-size:12px;color:var(--hs-primary);font-weight:700;">10 Master Courses</span>
-                    <a href="<?php echo esc_url( home_url( '/academy/?cat=ai_data' ) ); ?>" class="hs-read-more-btn">Open Faculty &rarr;</a>
-                </div>
-            </div>
+        <?php
+        if ( class_exists( '\HackersShikkhok\Theme\Modules\Monetization\AdSenseAutomationEngine' ) ) {
+            \HackersShikkhok\Theme\Modules\Monetization\AdSenseAutomationEngine::render_ad_slot_guarded( 'archive_footer' );
+        }
+        ?>
 
-            <div class="hs-cyber-card">
-                <span class="hs-card-badge">Faculty 05</span>
-                <h3 class="hs-card-title">Freelancing &amp; Global Remote Careers</h3>
-                <p class="hs-card-desc">International client acquisition, technical proposals, security auditing consulting, and remote job strategies.</p>
-                <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:center;padding-top:16px;border-top:1px solid var(--hs-border);">
-                    <span style="font-size:12px;color:var(--hs-primary);font-weight:700;">10 Master Courses</span>
-                    <a href="<?php echo esc_url( home_url( '/academy/?cat=freelancing' ) ); ?>" class="hs-read-more-btn">Open Faculty &rarr;</a>
-                </div>
-            </div>
-
-            <div class="hs-cyber-card">
-                <span class="hs-card-badge">Faculty 06</span>
-                <h3 class="hs-card-title">UI/UX Design Systems &amp; Media</h3>
-                <p class="hs-card-desc">Figma design systems, glassmorphism UI tokens, YouTube tech branding, and high-fidelity vector styling.</p>
-                <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:center;padding-top:16px;border-top:1px solid var(--hs-border);">
-                    <span style="font-size:12px;color:var(--hs-primary);font-weight:700;">10 Master Courses</span>
-                    <a href="<?php echo esc_url( home_url( '/academy/?cat=design_media' ) ); ?>" class="hs-read-more-btn">Open Faculty &rarr;</a>
-                </div>
-            </div>
-
-            <div class="hs-cyber-card">
-                <span class="hs-card-badge">Faculty 07</span>
-                <h3 class="hs-card-title">Hardware, Networking &amp; IoT Defense</h3>
-                <p class="hs-card-desc">Router security hardening, home lab infrastructure, packet analysis, and embedded IoT firmware development.</p>
-                <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:center;padding-top:16px;border-top:1px solid var(--hs-border);">
-                    <span style="font-size:12px;color:var(--hs-primary);font-weight:700;">10 Master Courses</span>
-                    <a href="<?php echo esc_url( home_url( '/academy/?cat=hardware_iot' ) ); ?>" class="hs-read-more-btn">Open Faculty &rarr;</a>
-                </div>
-            </div>
-
-            <div class="hs-cyber-card">
-                <span class="hs-card-badge">Faculty 08</span>
-                <h3 class="hs-card-title">Technical SEO &amp; Digital Growth</h3>
-                <p class="hs-card-desc">Structured data (JSON-LD), Core Web Vitals optimization, content architecture, and tech sales funnels.</p>
-                <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:center;padding-top:16px;border-top:1px solid var(--hs-border);">
-                    <span style="font-size:12px;color:var(--hs-primary);font-weight:700;">10 Master Courses</span>
-                    <a href="<?php echo esc_url( home_url( '/academy/?cat=marketing_business' ) ); ?>" class="hs-read-more-btn">Open Faculty &rarr;</a>
-                </div>
-            </div>
-
-        </div>
-    </section>
-
+    </div>
 </main>
 <?php
 get_footer();

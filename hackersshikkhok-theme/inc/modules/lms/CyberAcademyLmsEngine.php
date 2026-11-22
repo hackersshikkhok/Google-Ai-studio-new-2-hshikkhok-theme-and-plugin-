@@ -290,6 +290,16 @@ final class CyberAcademyLmsEngine {
         $course_id = absint( $request->get_param( 'course_id' ) );
         $lesson_id = sanitize_text_field( (string) $request->get_param( 'lesson_id' ) );
 
+        if ( ! $course_id ) {
+            $course_slug = sanitize_title( (string) $request->get_param( 'course_slug' ) );
+            if ( '' !== $course_slug ) {
+                $cp = get_page_by_path( $course_slug, OBJECT, 'hs_course' );
+                if ( $cp ) {
+                    $course_id = (int) $cp->ID;
+                }
+            }
+        }
+
         if ( ! $course_id || empty( $lesson_id ) ) {
             return new WP_REST_Response( array( 'error' => 'Missing course or lesson ID' ), 400 );
         }
@@ -334,11 +344,20 @@ final class CyberAcademyLmsEngine {
             $completed_lessons[] = $lesson_id;
         }
 
-        $total_lessons   = max( 1, (int) get_post_meta( $course_id, '_hs_curriculum_total_lessons', true ) ?: 10 );
-        $completed_count = count( $completed_lessons );
-        $overall_percent = (int) min( 100, round( ( $completed_count / $total_lessons ) * 100 ) );
+        $total_lessons = (int) get_post_meta( $course_id, '_hs_curriculum_total_lessons', true );
+        if ( $total_lessons <= 0 ) {
+            $mods_raw = json_decode( (string) get_post_meta( $course_id, '_hs_modules_json', true ), true );
+            if ( is_array( $mods_raw ) ) {
+                foreach ( $mods_raw as $m ) {
+                    $total_lessons += count( (array) ( $m['lessons'] ?? array() ) );
+                }
+            }
+        }
+        $total_lessons       = max( 1, $total_lessons ?: 4 );
+        $completed_count     = count( $completed_lessons );
+        $overall_percent     = (int) min( 100, round( ( $completed_count / $total_lessons ) * 100 ) );
         $is_course_completed = 100 === $overall_percent;
-        $completed_at    = $is_course_completed ? gmdate( 'Y-m-d H:i:s' ) : ( $row['completed_at'] ?? null );
+        $completed_at        = $is_course_completed ? gmdate( 'Y-m-d H:i:s' ) : ( $row['completed_at'] ?? null );
 
         $wpdb->update(
             $table,
@@ -387,28 +406,36 @@ final class CyberAcademyLmsEngine {
         }
 
         return new WP_REST_Response( array(
-            'success'              => true,
-            'lesson_id'            => $lesson_id,
-            'completed_lessons'    => $completed_lessons,
-            'overall_percent'      => $overall_percent,
-            'is_course_completed'  => $is_course_completed,
-            'certificate'          => $cert_data,
+            'success'             => true,
+            'lesson_id'           => $lesson_id,
+            'completed_lessons'   => $completed_lessons,
+            'overall_percent'     => $overall_percent,
+            'is_course_completed' => $is_course_completed,
+            'certificate'         => $cert_data,
         ), 200 );
     }
 
     /**
-     * Submits quiz with rate limiting, server-side grading, and atomic ledger XP award
+     * Submits quiz with rate limiting, server-side grading against per-course quizzes, and atomic XP award.
      */
     public static function submit_quiz_attempt( WP_REST_Request $request ): WP_REST_Response {
         global $wpdb;
-        $user_id   = get_current_user_id();
-        $course_id = absint( $request->get_param( 'course_id' ) );
-        $quiz_id   = sanitize_text_field( (string) $request->get_param( 'quiz_id' ) ?: 'quiz_module_1' );
-        $submitted = (array) $request->get_param( 'answers' );
+        $user_id     = get_current_user_id();
+        $course_id   = absint( $request->get_param( 'course_id' ) );
+        $course_slug = sanitize_title( (string) $request->get_param( 'course_slug' ) );
+        $quiz_id     = sanitize_text_field( (string) $request->get_param( 'quiz_id' ) ?: 'quiz_mod1' );
+        $submitted   = (array) $request->get_param( 'answers' );
+
+        if ( ! $course_id && '' !== $course_slug ) {
+            $cp = get_page_by_path( $course_slug, OBJECT, 'hs_course' );
+            if ( $cp ) {
+                $course_id = (int) $cp->ID;
+            }
+        }
 
         $attempts_table = $wpdb->prefix . 'hs_quiz_attempts';
 
-        // Cooldown & Rate Limiting (max 1 attempt per 10 seconds to prevent brute-forcing)
+        // Cooldown & Rate Limiting (max 1 attempt per 5 seconds to prevent brute-forcing)
         $recent_attempt = $wpdb->get_var( $wpdb->prepare(
             "SELECT attempted_at FROM {$attempts_table} WHERE user_id = %d AND course_id = %d AND quiz_id = %s ORDER BY id DESC LIMIT 1",
             $user_id,
@@ -422,22 +449,64 @@ final class CyberAcademyLmsEngine {
             ), 429 );
         }
 
-        $question_bank = array(
-            'q1' => array( 'correct_idx' => 1 ),
-            'q2' => array( 'correct_idx' => 2 ),
-            'q3' => array( 'correct_idx' => 0 ),
-            'q4' => array( 'correct_idx' => 3 ),
-            'q5' => array( 'correct_idx' => 1 ),
-        );
+        // Load per-course quiz bank dynamically from CPT meta or VerifiedCoursesSeed
+        $question_bank = array();
+        $course_quizzes = array();
+        if ( $course_id > 0 ) {
+            $decoded_q = json_decode( (string) get_post_meta( $course_id, '_hs_quizzes_json', true ), true );
+            if ( is_array( $decoded_q ) && ! empty( $decoded_q ) ) {
+                $course_quizzes = $decoded_q;
+            }
+        }
+        if ( empty( $course_quizzes ) && '' !== $course_slug && class_exists( '\\HackersShikkhok\\Theme\\Modules\\LMS\\VerifiedCoursesSeed' ) ) {
+            $seed_course = VerifiedCoursesSeed::get_course_by_slug( $course_slug );
+            if ( is_array( $seed_course ) && ! empty( $seed_course['quizzes'] ) ) {
+                $course_quizzes = (array) $seed_course['quizzes'];
+            }
+        }
 
-        $total_questions = count( $question_bank );
+        foreach ( $course_quizzes as $idx => $q_item ) {
+            if ( ! is_array( $q_item ) ) {
+                continue;
+            }
+            $qid = sanitize_key( (string) ( $q_item['id'] ?? ( 'q' . ( $idx + 1 ) ) ) );
+            $question_bank[ $qid ] = array(
+                'correct_idx' => (int) ( $q_item['correct_idx'] ?? 0 ),
+                'explanation' => (string) ( $q_item['explanation'] ?? '' ),
+            );
+        }
+
+        // Safe baseline fallback if course has no custom quiz meta yet
+        if ( empty( $question_bank ) ) {
+            $question_bank = array(
+                'q1' => array(
+                    'correct_idx' => 1,
+                    'explanation' => 'hash_equals() performs constant-time comparison to defeat timing side-channel attacks.',
+                ),
+                'q2' => array(
+                    'correct_idx' => 2,
+                    'explanation' => 'Zero-trust endpoints require both authenticated session identity and object-level ownership validation.',
+                ),
+            );
+        }
+
+        $total_questions = max( 1, count( $question_bank ) );
         $correct_count   = 0;
+        $feedback        = array();
 
         foreach ( $submitted as $ans ) {
-            $q_id = sanitize_key( (string) ( $ans['question_id'] ?? '' ) );
+            $q_id     = sanitize_key( (string) ( $ans['question_id'] ?? '' ) );
             $selected = isset( $ans['selected_option'] ) ? (int) $ans['selected_option'] : -1;
-            if ( isset( $question_bank[ $q_id ] ) && $question_bank[ $q_id ]['correct_idx'] === $selected ) {
-                $correct_count++;
+            if ( isset( $question_bank[ $q_id ] ) ) {
+                $is_right = ( $question_bank[ $q_id ]['correct_idx'] === $selected );
+                if ( $is_right ) {
+                    $correct_count++;
+                }
+                $feedback[] = array(
+                    'question_id' => $q_id,
+                    'is_correct'  => $is_right,
+                    'explanation' => $question_bank[ $q_id ]['explanation'],
+                );
             }
         }
 
@@ -481,12 +550,13 @@ final class CyberAcademyLmsEngine {
         }
 
         return new WP_REST_Response( array(
-            'success'       => true,
-            'score_percent' => $score_percent,
-            'passed'        => $passed,
-            'correct_count' => $correct_count,
+            'success'         => true,
+            'score_percent'   => $score_percent,
+            'passed'          => $passed,
+            'correct_count'   => $correct_count,
             'total_questions' => $total_questions,
-            'xp_awarded'    => $xp_to_award,
+            'xp_awarded'      => $xp_to_award,
+            'feedback'        => $feedback,
         ), 200 );
     }
 

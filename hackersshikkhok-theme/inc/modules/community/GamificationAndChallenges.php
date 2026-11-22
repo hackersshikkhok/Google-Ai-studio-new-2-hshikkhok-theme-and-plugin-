@@ -42,52 +42,82 @@ final class GamificationAndChallenges {
         ) );
     }
 
-    public static function get_today_challenge( WP_REST_Request $request ): WP_REST_Response {
+    private static function build_today_challenge(): array {
         $today_key = gmdate( 'Y-m-d' );
         $challenges_pool = array(
             array(
-                'id'          => 'dc_' . $today_key . '_sqli_guard',
-                'title'       => 'SQL Injection Defense Barrier',
-                'category'    => 'Defensive Security',
-                'difficulty'  => 'Medium',
-                'xp_reward'   => 50,
-                'description' => 'Fix the vulnerable query below using parameterized prepared statements in PHP.',
-                'code_snippet'=> "\$user = \$_GET['user'];\n\$sql = \"SELECT * FROM users WHERE username = '\" . \$user . \"'\";",
-                'correct_ans' => "\$wpdb->prepare(\"SELECT * FROM {\$wpdb->users} WHERE user_login = %s\", \$user)",
+                'id'           => 'dc_' . $today_key . '_sqli_guard',
+                'title'        => 'SQL Injection Defense Barrier',
+                'category'     => 'Defensive Security',
+                'difficulty'   => 'Medium',
+                'xp_reward'    => 50,
+                'description'  => 'Fix the vulnerable query below using parameterized prepared statements in PHP.',
+                'code_snippet' => "\$user = \$_GET['user'];\n\$sql = \"SELECT * FROM users WHERE username = '\" . \$user . \"'\";",
+                'format_hint'  => 'Use $wpdb->prepare(..., $user) with %s placeholder.',
             ),
             array(
-                'id'          => 'dc_' . $today_key . '_ohms_law',
-                'title'       => 'Electronics Current Limiting Challenge',
-                'category'    => 'Engineering',
-                'difficulty'  => 'Easy',
-                'xp_reward'   => 30,
-                'description' => 'Calculate required series resistor for an LED (Vf = 2.0V, If = 20mA) driven by a 5.0V microcontroller pin.',
-                'code_snippet'=> "R = (Vsource - Vf) / If",
-                'correct_ans' => "150",
+                'id'           => 'dc_' . $today_key . '_ohms_law',
+                'title'        => 'Electronics Current Limiting Challenge',
+                'category'     => 'Engineering',
+                'difficulty'   => 'Easy',
+                'xp_reward'    => 30,
+                'description'  => 'Calculate required series resistor (in Ohms) for an LED (Vf = 2.0V, If = 20mA) driven by a 5.0V microcontroller pin.',
+                'code_snippet' => 'R = (Vsource - Vf) / If',
+                'format_hint'  => 'Enter the resistance value in Ohms.',
             ),
         );
 
         $day_index = (int) gmdate( 'd' ) % count( $challenges_pool );
-        $current   = $challenges_pool[ $day_index ];
-
-        return new WP_REST_Response( array(
+        return array(
             'date'      => $today_key,
-            'challenge' => $current,
-        ), 200 );
+            'challenge' => $challenges_pool[ $day_index ],
+        );
+    }
+
+    public static function get_today_challenge( WP_REST_Request $request ): WP_REST_Response {
+        return new WP_REST_Response( self::build_today_challenge(), 200 );
     }
 
     public static function submit_daily_challenge( WP_REST_Request $request ): WP_REST_Response {
-        $user_id      = get_current_user_id();
-        $challenge_id = sanitize_text_field( (string) $request->get_param( 'challenge_id' ) );
-        $answer       = trim( (string) $request->get_param( 'answer' ) );
+        $user_id   = get_current_user_id();
+        $today_cfg = self::build_today_challenge();
+        $challenge = $today_cfg['challenge'];
+        $canon_id  = (string) $challenge['id'];
+        $xp_reward = (int) $challenge['xp_reward'];
+        $answer    = trim( (string) $request->get_param( 'answer' ) );
+
+        if ( '' === $answer ) {
+            return new WP_REST_Response( array( 'success' => false, 'error' => 'Please enter your solution before submitting.' ), 400 );
+        }
+
+        // Strict server-side validation for today's active challenge
+        $is_correct = false;
+        if ( str_contains( $canon_id, '_ohms_law' ) ) {
+            $numeric_clean = preg_replace( '/[^0-9.]/', '', $answer );
+            if ( '' !== $numeric_clean && abs( (float) $numeric_clean - 150.0 ) <= 0.1 ) {
+                $is_correct = true;
+            }
+        } elseif ( str_contains( $canon_id, '_sqli_guard' ) ) {
+            $has_prepare     = (bool) preg_match( '/->\s*prepare\s*\(/i', $answer );
+            $has_placeholder = (bool) preg_match( '/(%s|%d|%f|\?|\:[a-zA-Z_]+)/', $answer );
+            $no_raw_concat   = ! str_contains( $answer, '$_GET[' ) && ! preg_match( '/\.\s*\$user/', $answer );
+            $is_correct      = ( $has_prepare && $has_placeholder && $no_raw_concat );
+        }
+
+        if ( ! $is_correct ) {
+            return new WP_REST_Response( array(
+                'success' => false,
+                'error'   => 'Incorrect answer. Hint: ' . (string) $challenge['format_hint'],
+            ), 400 );
+        }
 
         $completed_challenges = (array) get_user_meta( $user_id, '_hs_completed_daily_challenges', true );
-        if ( in_array( $challenge_id, $completed_challenges, true ) ) {
-            return new WP_REST_Response( array( 'error' => 'You have already completed today’s daily challenge!' ), 400 );
+        if ( in_array( $canon_id, $completed_challenges, true ) ) {
+            return new WP_REST_Response( array( 'success' => false, 'error' => 'You have already completed today’s daily challenge!' ), 400 );
         }
 
         // Award XP and record in authoritative ledger
-        $completed_challenges[] = $challenge_id;
+        $completed_challenges[] = $canon_id;
         update_user_meta( $user_id, '_hs_completed_daily_challenges', $completed_challenges );
 
         // Update streak
@@ -108,16 +138,17 @@ final class GamificationAndChallenges {
             $user_id,
             'reward',
             0.0,
-            50,
-            'Completed Daily Challenge: ' . $challenge_id,
-            'CHALLENGE-' . $challenge_id
+            $xp_reward,
+            'Completed Daily Challenge: ' . $canon_id,
+            'CHALLENGE-' . $canon_id
         );
 
         return new WP_REST_Response( array(
-            'success'       => true,
-            'xp_awarded'    => 50,
-            'streak'        => $streak,
-            'message'       => 'Challenge solved successfully! +50 XP awarded.',
+            'success'      => true,
+            'challenge_id' => $canon_id,
+            'xp_awarded'   => $xp_reward,
+            'streak'       => $streak,
+            'message'      => "Challenge solved cleanly! +{$xp_reward} Scholar XP awarded.",
         ), 200 );
     }
 

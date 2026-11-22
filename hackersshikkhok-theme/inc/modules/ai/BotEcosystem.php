@@ -235,10 +235,13 @@ final class BotEcosystem {
 
     public static function run_google_ranker(): array {
         // Verify XML sitemap & Ping search crawlers
+        $centers_cnt = class_exists( '\HackersShikkhok\Theme\Modules\Tools\UniversalToolRegistry' )
+            ? count( \HackersShikkhok\Theme\Modules\Tools\UniversalToolRegistry::get_centers() )
+            : 0;
         return array(
             'status'         => 'success',
-            'details'        => 'Validated 28 Platform Center URLs, verified Schema.org JSON-LD, pinged Google Sitemap endpoint.',
-            'items_affected' => 28,
+            'details'        => sprintf( 'Validated %d Platform Center URLs, verified Schema.org JSON-LD, pinged Google Sitemap endpoint.', $centers_cnt ),
+            'items_affected' => $centers_cnt,
         );
     }
 

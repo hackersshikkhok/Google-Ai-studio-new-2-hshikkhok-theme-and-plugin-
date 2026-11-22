@@ -355,7 +355,7 @@ final class ToolFactory {
         UserEcosystem::record_ledger_transaction(
             $user_id,
             'reward',
-            1.00,
+            0.0,
             10,
             'Daily tool lab execution reward: ' . $tool_slug,
             'TOOL-' . $tool_slug . '-' . $today
@@ -366,9 +366,9 @@ final class ToolFactory {
             'success'     => true,
             'awarded'     => true,
             'xp_awarded'  => 10,
-            'bdt_awarded' => 1.00,
+            'bdt_awarded' => 0.0,
             'wallet'      => $wallet,
-            'message'     => '✓ +10 Scholar XP & BDT 1.00 credited to your wallet!',
+            'message'     => '✓ +10 Scholar XP credited to your learning profile!',
         ), 200 );
     }
 
@@ -377,32 +377,33 @@ final class ToolFactory {
      */
     public static function get_tools_health_summary(): array {
         global $wpdb;
-        $all_tools = UniversalToolRegistry::get_all_tools();
+        $stats   = UniversalToolRegistry::get_quarantine_stats();
         $centers = UniversalToolRegistry::get_centers();
 
-        $total_tools_count = count( $all_tools );
+        $total_tools_count   = $stats['verified_active'];
         $total_centers_count = count( $centers );
 
-        $usage_table = $wpdb->prefix . 'tool_usage';
+        $usage_table = $wpdb->prefix . 'hs_tool_usage';
         $total_executions = 0;
-        if ( $wpdb ) {
+        if ( $wpdb && $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $usage_table ) ) === $usage_table ) {
             $total_executions = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$usage_table}" );
         }
 
-        $search_table = $wpdb->prefix . 'search_analytics';
+        $search_table = $wpdb->prefix . 'hs_search_analytics';
         $failed_searches = array();
-        if ( $wpdb ) {
+        if ( $wpdb && $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $search_table ) ) === $search_table ) {
             $failed_searches = $wpdb->get_results( "SELECT search_query, COUNT(*) as query_count FROM {$search_table} WHERE results_count = 0 GROUP BY search_query ORDER BY query_count DESC LIMIT 10", ARRAY_A );
         }
 
         return array(
-            'total_centers' => $total_centers_count,
-            'total_tools' => $total_tools_count,
-            'total_executions' => $total_executions,
-            'healthy_status' => 'Optimal (Zero Fatalities)',
-            'failed_searches' => $failed_searches ?: array(),
-            'platform_expansion_ready' => '1,000+ Tools Ready',
-            'version' => '2.5.0',
+            'total_centers'      => $total_centers_count,
+            'total_tools'        => $total_tools_count,
+            'raw_registry_count' => $stats['total_raw'],
+            'quarantined_clones' => $stats['quarantined_clones'],
+            'total_executions'   => $total_executions,
+            'healthy_status'     => 'Verified Curated Mode',
+            'failed_searches'    => $failed_searches ?: array(),
+            'version'            => '5.1.0',
         );
     }
 }

@@ -110,6 +110,12 @@ final class PostTypeRegistrar {
                 'rewrite' => array( 'slug' => 'app-project' ),
                 'icon'    => 'dashicons-smartphone',
             ),
+            'hs_notice'          => array(
+                'label'       => 'Platform Notices',
+                'has_archive' => 'notices',
+                'rewrite'     => array( 'slug' => 'notices', 'with_front' => false ),
+                'icon'        => 'dashicons-megaphone',
+            ),
         );
 
         foreach ( $cpts as $slug => $cfg ) {

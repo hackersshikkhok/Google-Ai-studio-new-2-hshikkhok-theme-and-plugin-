@@ -771,6 +771,240 @@ final class UniversalToolRegistry {
             'schema_type' => 'WebApplication',
             'version' => '1.0.0'
         );
+        $tools['text-to-file'] = array(
+            'id' => 'text-to-file',
+            'name' => 'TXT File Maker (Text to File Creator)',
+            'name_bn' => 'TXT File Maker (Text to File Creator)',
+            'center' => 'text-writing',
+            'category' => 'Text & Docs',
+            'icon' => 'FileText',
+            'short_desc' => 'Make a UTF-8 .txt file directly in your browser RAM with filename customization, auto-save, and zero uploads.',
+            'processor_type' => 'client',
+            'keywords' => array("txt file maker","text to file","create txt online","browser notepad","save txt"),
+            'schema_type' => 'WebApplication',
+            'version' => '1.0.0'
+        );
+        $tools['word-counter'] = array(
+            'id' => 'word-counter',
+            'name' => 'Word, Character & Reading Time Counter',
+            'name_bn' => 'Word, Character & Reading Time Counter',
+            'center' => 'text-writing',
+            'category' => 'Text & Docs',
+            'icon' => 'FileText',
+            'short_desc' => 'Count words, characters (with/without spaces), sentences, paragraphs, UTF-8 bytes, and reading time instantly.',
+            'processor_type' => 'client',
+            'keywords' => array("word counter","character count","reading time calculator","utf8 byte count"),
+            'schema_type' => 'WebApplication',
+            'version' => '1.0.0'
+        );
+        $tools['case-converter'] = array(
+            'id' => 'case-converter',
+            'name' => 'Text Case Converter (UPPER, lower, camelCase, snake_case)',
+            'name_bn' => 'Text Case Converter',
+            'center' => 'text-writing',
+            'category' => 'Text & Docs',
+            'icon' => 'Type',
+            'short_desc' => 'Convert text between UPPERCASE, lowercase, Title Case, Sentence case, camelCase, snake_case, and kebab-case.',
+            'processor_type' => 'client',
+            'keywords' => array("case converter","uppercase converter","camelcase","snake case"),
+            'schema_type' => 'WebApplication',
+            'version' => '1.0.0'
+        );
+        $tools['text-diff-checker'] = array(
+            'id' => 'text-diff-checker',
+            'name' => 'Line-by-Line Text & Config Diff Checker',
+            'name_bn' => 'Text Diff Checker',
+            'center' => 'text-writing',
+            'category' => 'Text & Docs',
+            'icon' => 'Columns',
+            'short_desc' => 'Compare two text blocks, .env configs, or code snippets side-by-side to spot added, removed, and changed lines.',
+            'processor_type' => 'client',
+            'keywords' => array("text diff","compare text","diff checker online","config diff"),
+            'schema_type' => 'WebApplication',
+            'version' => '1.0.0'
+        );
+        $tools['markdown-to-html'] = array(
+            'id' => 'markdown-to-html',
+            'name' => 'Markdown to Clean HTML5 Converter',
+            'name_bn' => 'Markdown to HTML Converter',
+            'center' => 'text-writing',
+            'category' => 'Text & Docs',
+            'icon' => 'Code',
+            'short_desc' => 'Transform Markdown headings, lists, links, emphasis, and code blocks into clean sanitized HTML5.',
+            'processor_type' => 'client',
+            'keywords' => array("markdown to html","md converter","markdown parser"),
+            'schema_type' => 'WebApplication',
+            'version' => '1.0.0'
+        );
+        $tools['password-generator'] = array(
+            'id' => 'password-generator',
+            'name' => 'Cryptographic Password Generator (CSPRNG)',
+            'name_bn' => 'Password Generator',
+            'center' => 'cybersecurity',
+            'category' => 'Password Security',
+            'icon' => 'Key',
+            'short_desc' => 'Generate ultra-secure random passwords using WebCrypto getRandomValues() directly in your browser RAM.',
+            'processor_type' => 'client',
+            'keywords' => array("password generator","strong password maker","random password csprng"),
+            'schema_type' => 'WebApplication',
+            'version' => '1.0.0'
+        );
+        $tools['unix-timestamp-converter'] = array(
+            'id' => 'unix-timestamp-converter',
+            'name' => 'Unix Epoch & ISO-8601 Timestamp Converter',
+            'name_bn' => 'Unix Timestamp Converter',
+            'center' => 'productivity',
+            'category' => 'Generators & Utils',
+            'icon' => 'Clock',
+            'short_desc' => 'Convert Unix timestamps (seconds/milliseconds) to UTC, Asia/Dhaka (BDT), and ISO-8601 dates instantly.',
+            'processor_type' => 'client',
+            'keywords' => array("unix timestamp","epoch converter","bdt time converter","iso 8601"),
+            'schema_type' => 'WebApplication',
+            'version' => '1.0.0'
+        );
+        $tools['color-contrast-checker'] = array(
+            'id' => 'color-contrast-checker',
+            'name' => 'WCAG Color Contrast & Luminance Checker',
+            'name_bn' => 'Color Contrast Checker',
+            'center' => 'color-design',
+            'category' => 'Generators & Utils',
+            'icon' => 'Palette',
+            'short_desc' => 'Verify WCAG 2.1 AA/AAA contrast ratios between foreground and background HEX colors.',
+            'processor_type' => 'client',
+            'keywords' => array("wcag contrast checker","color contrast ratio","accessibility color"),
+            'schema_type' => 'WebApplication',
+            'version' => '1.0.0'
+        );
+        $tools['csv-json-converter'] = array(
+            'id' => 'csv-json-converter',
+            'name' => 'CSV to JSON & JSON to CSV Converter',
+            'name_bn' => 'CSV JSON Converter',
+            'center' => 'data-json',
+            'category' => 'Encoders & Parsers',
+            'icon' => 'Database',
+            'short_desc' => 'Convert structured CSV datasets cleanly into JSON arrays and export JSON tables back to RFC 4180 CSV.',
+            'processor_type' => 'client',
+            'keywords' => array("csv to json","json to csv","csv parser"),
+            'schema_type' => 'WebApplication',
+            'version' => '1.0.0'
+        );
+        $tools['regex-tester'] = array(
+            'id' => 'regex-tester',
+            'name' => 'JavaScript Regular Expression (Regex) Tester',
+            'name_bn' => 'Regex Tester',
+            'center' => 'programming',
+            'category' => 'Web & JSON Lab',
+            'icon' => 'Terminal',
+            'short_desc' => 'Test regular expression patterns, flags, and capture groups against sample strings in real time.',
+            'processor_type' => 'client',
+            'keywords' => array("regex tester","regexp debugger","regular expression match"),
+            'schema_type' => 'WebApplication',
+            'version' => '1.0.0'
+        );
+        $tools['slug-generator'] = array(
+            'id' => 'slug-generator',
+            'name' => 'SEO URL Slug & Clean Filename Generator',
+            'name_bn' => 'URL Slug Generator',
+            'center' => 'seo',
+            'category' => 'Generators & Utils',
+            'icon' => 'Link',
+            'short_desc' => 'Transform titles and headlines into clean, lowercase, hyphenated SEO-friendly URL slugs and filenames.',
+            'processor_type' => 'client',
+            'keywords' => array("url slug generator","seo permalink maker","clean filename"),
+            'schema_type' => 'WebApplication',
+            'version' => '1.0.0'
+        );
+        $tools['hash-generator'] = array(
+            'id' => 'hash-generator',
+            'name' => 'Multi-Algorithm Hash Digest Generator (SHA-1, SHA-256, SHA-512)',
+            'name_bn' => 'Multi-Hash Generator',
+            'center' => 'cybersecurity',
+            'category' => 'Hashing',
+            'icon' => 'ShieldCheck',
+            'short_desc' => 'Generate SHA-1, SHA-256, and SHA-512 cryptographic digests simultaneously inside WebCrypto.',
+            'processor_type' => 'client',
+            'keywords' => array("hash generator","sha256 sha512","multi hash digest"),
+            'schema_type' => 'WebApplication',
+            'version' => '1.0.0'
+        );
+        $tools['json-formatter'] = array(
+            'id' => 'json-formatter',
+            'name' => 'JSON Formatter, Beautifier & Minifier',
+            'name_bn' => 'JSON Formatter',
+            'center' => 'data-json',
+            'category' => 'JSON Tools',
+            'icon' => 'Code',
+            'short_desc' => 'Pretty-print, indent, minify, and syntax-check JSON payloads cleanly in browser RAM.',
+            'processor_type' => 'client',
+            'keywords' => array("json formatter","beautify json","json pretty print"),
+            'schema_type' => 'WebApplication',
+            'version' => '1.0.0'
+        );
+        $tools['json-validator'] = array(
+            'id' => 'json-validator',
+            'name' => 'JSON Syntax & Schema Validator',
+            'name_bn' => 'JSON Validator',
+            'center' => 'data-json',
+            'category' => 'JSON Tools',
+            'icon' => 'CheckSquare',
+            'short_desc' => 'Verify RFC 8259 JSON syntax compliance, count top-level keys/items, and pinpoint parse errors.',
+            'processor_type' => 'client',
+            'keywords' => array("json validator","validate json","json syntax check"),
+            'schema_type' => 'WebApplication',
+            'version' => '1.0.0'
+        );
+        $tools['uuid-generator'] = array(
+            'id' => 'uuid-generator',
+            'name' => 'Cryptographic UUID v4 Generator',
+            'name_bn' => 'UUID v4 Generator',
+            'center' => 'programming',
+            'category' => 'Generators & Utils',
+            'icon' => 'Hash',
+            'short_desc' => 'Generate batch RFC 4122 version 4 UUIDs using WebCrypto CSPRNG with zero server calls.',
+            'processor_type' => 'client',
+            'keywords' => array("uuid generator","uuid v4","guid generator"),
+            'schema_type' => 'WebApplication',
+            'version' => '1.0.0'
+        );
+        $tools['ohms-law-calculator'] = array(
+            'id' => 'ohms-law-calculator',
+            'name' => 'Ohm\'s Law Voltage, Current & Power Calculator',
+            'name_bn' => 'Ohm\'s Law Calculator',
+            'center' => 'electronics',
+            'category' => 'Engineering',
+            'icon' => 'Cpu',
+            'short_desc' => 'Calculate voltage (V), current (I), resistance (R), and power dissipation (W) cleanly.',
+            'processor_type' => 'client',
+            'keywords' => array("ohms law calculator","voltage current resistance","watts calculator"),
+            'schema_type' => 'WebApplication',
+            'version' => '1.0.0'
+        );
+        $tools['resistor-color-code'] = array(
+            'id' => 'resistor-color-code',
+            'name' => '4-Band Resistor Color Code Decoder',
+            'name_bn' => 'Resistor Color Code Decoder',
+            'center' => 'electronics',
+            'category' => 'Engineering',
+            'icon' => 'Cpu',
+            'short_desc' => 'Decode 4-band resistor colors into exact Ohm / kOhm / MOhm values and tolerance.',
+            'processor_type' => 'client',
+            'keywords' => array("resistor color code","resistor calculator","electronics ohm decoder"),
+            'schema_type' => 'WebApplication',
+            'version' => '1.0.0'
+        );
+        $tools['gcode-stats'] = array(
+            'id' => 'gcode-stats',
+            'name' => 'CNC G-Code Move & Line Analyzer',
+            'name_bn' => 'CNC G-Code Analyzer',
+            'center' => 'cnc-fabrication',
+            'category' => 'Engineering',
+            'icon' => 'Layers',
+            'short_desc' => 'Analyze CNC G-Code programs for G0 rapid moves, G1 linear feeds, and G2/G3 arc counts.',
+            'processor_type' => 'client',
+            'keywords' => array("gcode analyzer","cnc gcode stats","g0 g1 counter"),
+            'schema_type' => 'WebApplication',
+            'version' => '1.0.0'
+        );
         $tools['md5-hash-generator'] = array(
             'id' => 'md5-hash-generator',
             'name'             => 'MD5 Message Digest Generator',
@@ -6961,8 +7195,80 @@ final class UniversalToolRegistry {
         return self::$cached_catalog;
     }
 
+    /**
+     * Return ONLY verified working tools + published DB custom tools for public directory,
+     * Homepage, Search, and XML Sitemaps (prevents AdSense Thin/Doorway Content issues).
+     */
+    public static function get_verified_tools(): array {
+        $all      = self::get_all_tools();
+        $verified = array();
+        $db_tools = self::get_database_custom_tools();
+
+        foreach ( VerifiedToolsCatalog::get_verified_ids() as $vid ) {
+            if ( isset( $all[ $vid ] ) ) {
+                $t              = $all[ $vid ];
+                $t['pillar']    = VerifiedToolsCatalog::resolve_pillar_slug( $vid, (string) ( $t['category'] ?? '' ) );
+                $t['category']  = VerifiedToolsCatalog::get_pillar_label( $t['pillar'] );
+                $t['verified']  = true;
+                $verified[ $vid ] = $t;
+            }
+        }
+
+        foreach ( $db_tools as $slug => $dbt ) {
+            $dbt['pillar']       = VerifiedToolsCatalog::resolve_pillar_slug( (string) $slug, (string) ( $dbt['category'] ?? '' ) );
+            $dbt['verified']     = true;
+            $verified[ $slug ]   = $dbt;
+        }
+
+        // Include manually published `tools` CPT posts
+        $cpt_posts = get_posts( array(
+            'post_type'      => 'tools',
+            'post_status'    => 'publish',
+            'posts_per_page' => 100,
+        ) );
+        foreach ( $cpt_posts as $cp ) {
+            $cslug = $cp->post_name;
+            if ( '' === $cslug || isset( $verified[ $cslug ] ) ) {
+                continue;
+            }
+            $raw_cat            = (string) ( get_post_meta( $cp->ID, '_hs_tool_category', true ) ?: 'Developer Utilities' );
+            $pillar             = VerifiedToolsCatalog::resolve_pillar_slug( $cslug, $raw_cat );
+            $verified[ $cslug ] = array(
+                'id'             => $cslug,
+                'name'           => $cp->post_title,
+                'name_bn'        => $cp->post_title,
+                'center'         => (string) ( get_post_meta( $cp->ID, '_hs_tool_center', true ) ?: 'web-dev' ),
+                'category'       => VerifiedToolsCatalog::get_pillar_label( $pillar ),
+                'pillar'         => $pillar,
+                'icon'           => 'Terminal',
+                'short_desc'     => wp_trim_words( wp_strip_all_tags( (string) $cp->post_excerpt ?: (string) $cp->post_content ), 24 ),
+                'processor_type' => 'client',
+                'pricing'        => (string) ( get_post_meta( $cp->ID, '_hs_tool_pricing', true ) ?: 'free' ),
+                'permalink'      => (string) get_permalink( $cp->ID ),
+                'verified'       => true,
+            );
+        }
+
+        return $verified;
+    }
+
+    /**
+     * Exact verification vs quarantine counts for WP-Admin Studio Health Overview.
+     *
+     * @return array{total_raw:int,verified_active:int,quarantined_clones:int}
+     */
+    public static function get_quarantine_stats(): array {
+        $raw_total = count( self::get_all_tools() );
+        $verified  = count( self::get_verified_tools() );
+        return array(
+            'total_raw'          => $raw_total,
+            'verified_active'    => $verified,
+            'quarantined_clones' => max( 0, $raw_total - $verified ),
+        );
+    }
+
     public static function search_tools( string $query, int $limit = 20 ): array {
-        $all = self::get_all_tools();
+        $all = self::get_verified_tools();
         $query_clean = strtolower( trim( $query ) );
 
         if ( empty( $query_clean ) ) {
@@ -7020,7 +7326,7 @@ final class UniversalToolRegistry {
      * Get Deterministic Tool of the Day based on Day of Year
      */
     public static function get_tool_of_the_day(): array {
-        $all = array_values( self::get_all_tools() );
+        $all = array_values( self::get_verified_tools() );
         if ( empty( $all ) ) {
             return array();
         }

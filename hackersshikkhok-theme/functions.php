@@ -14,13 +14,15 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-define( 'HS_THEME_VERSION', '5.0.5' );
+define( 'HS_THEME_VERSION', '6.3.0' );
 define( 'HS_THEME_DIR', get_template_directory() );
 define( 'HS_THEME_URI', get_template_directory_uri() );
 
 // 1. Core Infrastructure (Autoloader, Settings, Cache, Setup, Conditional Assets, Router, SEO)
 require_once HS_THEME_DIR . '/inc/core/autoloader.php';
 require_once HS_THEME_DIR . '/inc/core/settings-helper.php';
+require_once HS_THEME_DIR . '/inc/core/DesignSystemManager.php';
+require_once HS_THEME_DIR . '/inc/core/ui-components.php';
 require_once HS_THEME_DIR . '/inc/core/cache-helper.php';
 require_once HS_THEME_DIR . '/inc/core/theme-setup.php';
 require_once HS_THEME_DIR . '/inc/core/assets-loader.php';

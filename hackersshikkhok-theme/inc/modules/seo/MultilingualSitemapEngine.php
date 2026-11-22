@@ -19,8 +19,10 @@ declare(strict_types=1);
 
 namespace HackersShikkhok\Theme\Modules\SEO;
 
+use HackersShikkhok\Theme\Modules\Platform\CategoryArchitecture;
 use HackersShikkhok\Theme\Modules\SEO\TranslationLedger;
 use HackersShikkhok\Theme\Modules\Tools\UniversalToolRegistry;
+use HackersShikkhok\Theme\Modules\Tools\VerifiedToolsCatalog;
 
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
@@ -73,12 +75,16 @@ final class MultilingualSitemapEngine {
 
         if ( 'index' === $type ) {
             self::render_sitemap_index();
+        } elseif ( 'categories' === $type ) {
+            self::render_categories_sitemap();
         } elseif ( 'bn' === $type || 'en' === $type ) {
             self::render_language_sitemap( $type );
         } elseif ( 'tools' === $type ) {
             self::render_tools_sitemap();
         } elseif ( 'courses' === $type ) {
             self::render_courses_sitemap();
+        } elseif ( 'forum' === $type ) {
+            self::render_cpt_sitemap( 'hs_question', 0.85 );
         } elseif ( 'reviews' === $type ) {
             self::render_cpt_sitemap( 'device_review', 0.90 );
         } elseif ( 'prices' === $type ) {
@@ -91,6 +97,8 @@ final class MultilingualSitemapEngine {
             self::render_cpt_sitemap( 'page', 0.80 );
         } elseif ( 'tutorials' === $type ) {
             self::render_cpt_sitemap( 'tutorials', 0.85 );
+        } elseif ( 'notices' === $type ) {
+            self::render_cpt_sitemap( 'hs_notice', 0.70 );
         } elseif ( 'code' === $type ) {
             self::render_cpt_sitemap( 'code', 0.80 );
         } elseif ( 'cve' === $type ) {
@@ -105,13 +113,15 @@ final class MultilingualSitemapEngine {
         return array(
             'Master Index'        => home_url( '/sitemap_index.xml' ),
             'Standard XML'        => home_url( '/sitemap.xml' ),
+            'Pillar Categories'   => home_url( '/sitemap-categories.xml' ),
             'Articles & Posts'    => home_url( '/sitemap-posts.xml' ),
             'Core Pages & Legal'  => home_url( '/sitemap-pages.xml' ),
             'Device Reviews'      => home_url( '/sitemap-reviews.xml' ),
             'Device Prices'       => home_url( '/sitemap-prices.xml' ),
             'Tech News'           => home_url( '/sitemap-news.xml' ),
-            '2,024+ Dev Tools'    => home_url( '/sitemap-tools.xml' ),
+            'Verified Dev Tools'  => home_url( '/sitemap-tools.xml' ),
             'Academy Courses'     => home_url( '/sitemap-courses.xml' ),
+            'Community Forum Q&A' => home_url( '/sitemap-forum.xml' ),
             'Tutorials'           => home_url( '/sitemap-tutorials.xml' ),
             'Code Library'        => home_url( '/sitemap-code.xml' ),
             'Bengali Articles'    => home_url( '/sitemap-bn.xml' ),
@@ -124,16 +134,19 @@ final class MultilingualSitemapEngine {
         echo '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
         
         $sitemaps = array(
-            'posts'   => current_time( 'c' ),
-            'pages'   => current_time( 'c' ),
-            'reviews' => current_time( 'c' ),
-            'prices'  => current_time( 'c' ),
-            'news'    => current_time( 'c' ),
-            'tools'   => current_time( 'c' ),
-            'courses' => current_time( 'c' ),
-            'tutorials'=> current_time( 'c' ),
-            'bn'      => current_time( 'c' ),
-            'en'      => current_time( 'c' ),
+            'categories' => current_time( 'c' ),
+            'posts'      => current_time( 'c' ),
+            'pages'      => current_time( 'c' ),
+            'reviews'    => current_time( 'c' ),
+            'prices'     => current_time( 'c' ),
+            'news'       => current_time( 'c' ),
+            'tools'      => current_time( 'c' ),
+            'courses'    => current_time( 'c' ),
+            'forum'      => current_time( 'c' ),
+            'tutorials'  => current_time( 'c' ),
+            'notices'    => current_time( 'c' ),
+            'bn'         => current_time( 'c' ),
+            'en'         => current_time( 'c' ),
         );
 
         foreach ( $sitemaps as $slug => $lastmod ) {
@@ -144,6 +157,30 @@ final class MultilingualSitemapEngine {
         }
 
         echo '</sitemapindex>';
+    }
+
+    private static function render_categories_sitemap(): void {
+        echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
+        echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+
+        $now_iso = current_time( 'c' );
+        $pillars = class_exists( CategoryArchitecture::class )
+            ? CategoryArchitecture::get_pillar_categories( true )
+            : array();
+
+        foreach ( $pillars as $cat ) {
+            if ( empty( $cat['url'] ) || 'uncategorized' === ( $cat['slug'] ?? '' ) ) {
+                continue;
+            }
+            echo "  <url>\n";
+            echo '    <loc>' . esc_url( (string) $cat['url'] ) . "</loc>\n";
+            echo '    <lastmod>' . esc_html( $now_iso ) . "</lastmod>\n";
+            echo "    <changefreq>weekly</changefreq>\n";
+            echo "    <priority>0.85</priority>\n";
+            echo "  </url>\n";
+        }
+
+        echo '</urlset>';
     }
 
     private static function render_cpt_sitemap( string $cpt, float $priority = 0.85 ): void {
@@ -226,8 +263,11 @@ final class MultilingualSitemapEngine {
                 $lastmod   = get_the_modified_date( 'c' );
                 $title     = get_the_title();
 
-                if ( 'en' === $lang ) {
-                    $permalink = str_replace( home_url( '/' ), home_url( '/en/' ), $permalink );
+                if ( class_exists( TranslationLedger::class ) ) {
+                    $alts = TranslationLedger::get_translation_alternates( (int) $post_id );
+                    if ( ! empty( $alts[ $lang ] ) ) {
+                        $permalink = $alts[ $lang ];
+                    }
                 }
 
                 echo "  <url>\n";
@@ -259,72 +299,96 @@ final class MultilingualSitemapEngine {
         echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
         echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">' . "\n";
 
+        $now_iso       = current_time( 'c' );
+        $most_used     = class_exists( VerifiedToolsCatalog::class ) ? VerifiedToolsCatalog::get_most_used_ids() : array();
         $emitted_slugs = array();
 
-        // 1. Output published WordPress CPT tools
+        // 0. Main Verified Tools Hub
+        echo "  <url>\n";
+        echo '    <loc>' . esc_url( home_url( '/tools/' ) ) . "</loc>\n";
+        echo '    <lastmod>' . esc_html( $now_iso ) . "</lastmod>\n";
+        echo "    <changefreq>daily</changefreq>\n";
+        echo "    <priority>0.95</priority>\n";
+        echo "  </url>\n";
+
+        // 1. Output verified, indexable WordPress CPT tools
         $args = array(
             'post_type'      => 'tools',
             'post_status'    => 'publish',
-            'posts_per_page' => 500,
+            'posts_per_page' => 250,
             'orderby'        => 'title',
             'order'          => 'ASC',
             'no_found_rows'  => true,
+            'meta_query'     => array(
+                'relation' => 'OR',
+                array(
+                    'key'     => '_hs_seo_noindex',
+                    'value'   => '1',
+                    'compare' => '!=',
+                ),
+                array(
+                    'key'     => '_hs_seo_noindex',
+                    'compare' => 'NOT EXISTS',
+                ),
+            ),
         );
 
         $query = new \WP_Query( $args );
         if ( $query->have_posts() ) {
             while ( $query->have_posts() ) {
                 $query->the_post();
-                $slug = get_post_field( 'post_name', get_the_ID() );
+                $slug = (string) get_post_field( 'post_name', get_the_ID() );
+                if ( '' === $slug ) {
+                    continue;
+                }
+                if ( class_exists( VerifiedToolsCatalog::class ) && ! VerifiedToolsCatalog::is_verified_tool( $slug ) ) {
+                    continue;
+                }
                 $emitted_slugs[ $slug ] = true;
 
                 $svg_banner = home_url( '/wp-json/hackersshikkhok/v1/tools/banner/' . sanitize_key( $slug ) );
                 $tool_title = get_the_title();
+                $prio       = in_array( $slug, $most_used, true ) ? '0.90' : '0.85';
 
                 echo "  <url>\n";
-                echo '    <loc>' . esc_url( get_permalink() ) . "</loc>\n";
+                echo '    <loc>' . esc_url( home_url( '/tools/' . rawurlencode( $slug ) . '/' ) ) . "</loc>\n";
                 echo '    <lastmod>' . esc_html( get_the_modified_date( 'c' ) ) . "</lastmod>\n";
-                echo "    <changefreq>daily</changefreq>\n";
-                echo "    <priority>0.9</priority>\n";
+                echo "    <changefreq>weekly</changefreq>\n";
+                echo '    <priority>' . esc_html( $prio ) . "</priority>\n";
                 echo "    <image:image>\n";
                 echo '      <image:loc>' . esc_url( $svg_banner ) . "</image:loc>\n";
-                echo '      <image:title>' . esc_html( $tool_title ) . " — HackersShikkhok Free Cyber Security Tool</image:title>\n";
-                echo "      <image:caption>Interactive Vector Architecture Diagram &amp; 100% Client-Side Privacy</image:caption>\n";
+                echo '      <image:title>' . esc_html( $tool_title ) . " — HackersShikkhok Verified Tool</image:title>\n";
+                echo "      <image:caption>Verified In-Browser Security &amp; Developer Utility</image:caption>\n";
                 echo "    </image:image>\n";
                 echo "  </url>\n";
             }
             wp_reset_postdata();
         }
 
-        // 2. Output Registry-based Virtual Tools
-        if ( class_exists( '\HackersShikkhok\Theme\Modules\Tools\UniversalToolRegistry' ) ) {
-            $all_tools = UniversalToolRegistry::get_all_tools();
-            $now_iso = current_time( 'c' );
-            $site_url = home_url( '/' );
+        // 2. Output Verified Algorithmic Registry Tools ONLY (excludes quarantined clones)
+        if ( class_exists( UniversalToolRegistry::class ) ) {
+            $verified_tools = UniversalToolRegistry::get_verified_tools();
+            $site_url       = home_url( '/' );
 
-            $count = 0;
-            foreach ( $all_tools as $slug => $tool ) {
+            foreach ( $verified_tools as $slug => $tool ) {
                 if ( isset( $emitted_slugs[ $slug ] ) ) {
                     continue;
                 }
-                if ( $count > 1500 ) {
-                    break;
-                }
-                $count++;
 
-                $tool_url   = trailingslashit( $site_url . 'tools/' . sanitize_key( $slug ) );
-                $tool_name  = $tool['name'] ?? ucfirst( str_replace( '-', ' ', $slug ) );
-                $svg_banner = home_url( '/wp-json/hackersshikkhok/v1/tools/banner/' . sanitize_key( $slug ) );
+                $tool_url   = trailingslashit( $site_url . 'tools/' . sanitize_key( (string) $slug ) );
+                $tool_name  = $tool['name'] ?? ucfirst( str_replace( '-', ' ', (string) $slug ) );
+                $svg_banner = home_url( '/wp-json/hackersshikkhok/v1/tools/banner/' . sanitize_key( (string) $slug ) );
+                $prio       = in_array( (string) $slug, $most_used, true ) ? '0.90' : '0.85';
 
                 echo "  <url>\n";
                 echo '    <loc>' . esc_url( $tool_url ) . "</loc>\n";
                 echo '    <lastmod>' . esc_html( $now_iso ) . "</lastmod>\n";
-                echo "    <changefreq>daily</changefreq>\n";
-                echo "    <priority>0.9</priority>\n";
+                echo "    <changefreq>weekly</changefreq>\n";
+                echo '    <priority>' . esc_html( $prio ) . "</priority>\n";
                 echo "    <image:image>\n";
                 echo '      <image:loc>' . esc_url( $svg_banner ) . "</image:loc>\n";
-                echo '      <image:title>' . esc_html( $tool_name ) . " — Free Online Developer Tool</image:title>\n";
-                echo "      <image:caption>Client-Side WebWorker Execution &amp; Instant Vector Architecture Diagram</image:caption>\n";
+                echo '      <image:title>' . esc_html( (string) $tool_name ) . " — Verified Online Developer Tool</image:title>\n";
+                echo "      <image:caption>Browser-Executed Algorithmic Utility with Zero Uploads</image:caption>\n";
                 echo "    </image:image>\n";
                 echo "  </url>\n";
             }

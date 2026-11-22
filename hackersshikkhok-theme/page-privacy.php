@@ -28,7 +28,7 @@ get_header();
             <section style="margin-bottom:25px;">
                 <h3 style="color:#00f5d4; font-size:18px; margin-bottom:8px;">2. Client-Side Browser Sandbox Execution</h3>
                 <p>
-                    All 2,024+ developer utilities, cryptographic decoders, CSS neon generators, and APK scaffolding tools execute entirely inside your local browser runtime via Web Workers and WebAssembly. Your payloads, certificates, and code inputs never leave your device or touch our remote servers.
+                    Our verified client-side developer utilities, cryptographic decoders, CSS neon generators, and APK scaffolding tools execute entirely inside your local browser runtime via Web Workers and WebAssembly. Your payloads, certificates, and code inputs never leave your device or touch our remote servers.
                 </p>
             </section>
 

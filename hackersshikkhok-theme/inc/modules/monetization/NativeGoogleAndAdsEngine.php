@@ -40,19 +40,20 @@ final class NativeGoogleAndAdsEngine {
         <?php
     }
 
-    public static function inject_article_ads_safely( string $content ): string {
+    public static function inject_article_ads_safely( mixed $content ): string {
+        $content_str = is_string( $content ) ? $content : ( is_scalar( $content ) ? (string) $content : '' );
         if ( is_admin() || is_404() || is_page( array( 'login', 'register', 'dashboard', 'messages' ) ) ) {
-            return $content;
+            return $content_str;
         }
         $ads_enabled  = (bool) get_option( 'hs_ads_master_enabled', false );
         $publisher_id = sanitize_text_field( (string) get_option( 'hs_adsense_publisher_id', '' ) );
         if ( ! $ads_enabled || '' === $publisher_id ) {
-            return $content;
+            return $content_str;
         }
         $ad_box = sprintf(
             '<aside class="hs-cls-safe-ad-slot" aria-label="Sponsored Advertisement" style="min-height:250px;margin:24px 0;padding:12px;background:#0b1120;border:1px solid rgba(0,245,212,0.18);border-radius:12px;text-align:center;" data-publisher="%s"></aside>',
             esc_attr( $publisher_id )
         );
-        return $content . $ad_box;
+        return $content_str . $ad_box;
     }
 }

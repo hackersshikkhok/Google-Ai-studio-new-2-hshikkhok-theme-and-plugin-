@@ -21,147 +21,136 @@ $user            = wp_get_current_user();
 $wallet = class_exists( '\HackersShikkhok\Theme\Modules\LMS\Wallet_Economy' )
     ? \HackersShikkhok\Theme\Modules\LMS\Wallet_Economy::get_wallet( $current_user_id )
     : array(
-        'balance_bdt' => 50.00,
-        'xp_points'   => 420,
+        'balance_bdt' => 0.00,
+        'xp_points'   => 0,
     );
 
-$balance = (float) ( $wallet['balance_bdt'] ?? 50.00 );
-$xp      = (int) ( $wallet['xp_points'] ?? 420 );
+$balance      = (float) ( $wallet['balance_bdt'] ?? 0.00 );
+$xp           = (int) ( $wallet['xp_points'] ?? 0 );
+$ppc_settings = class_exists( '\HackersShikkhok\Theme\Modules\Monetization\PostPayCounterEngine' )
+    ? \HackersShikkhok\Theme\Modules\Monetization\PostPayCounterEngine::get_settings()
+    : array( 'min_payout' => 100.00, 'rate_publish' => 50.00 );
+$min_payout   = max( 100.0, (float) ( $ppc_settings['min_payout'] ?? 100.0 ) );
 
-// Transparent Reward Ledger Data
-$ledger_entries = array(
-    array(
-        'date'      => 'Today, 02:45 PM',
-        'reason'    => 'Article Publishing Bonus: "OWASP Top 10 Web Vulnerability Guide"',
-        'category'  => 'Article Publishing',
-        'ref_id'    => 'TXN-POST-9921',
-        'xp'        => '+100 XP',
-        'amount'    => '+BDT 5.00',
-        'status'    => 'Deposited',
-        'color'     => '#10b981',
-    ),
-    array(
-        'date'      => 'Yesterday, 07:15 PM',
-        'reason'    => 'CTF Flag Challenge Unlocked: "Linux Privilege Escalation SUID"',
-        'category'  => 'CTF Lab Challenge',
-        'ref_id'    => 'TXN-FLAG-4401',
-        'xp'        => '+150 XP',
-        'amount'    => '+BDT 10.00',
-        'status'    => 'Deposited',
-        'color'     => '#10b981',
-    ),
-    array(
-        'date'      => 'Oct 19, 2026',
-        'reason'    => 'Tools Execution & Research: "Cryptographic Hash Matrix"',
-        'category'  => 'Tools Research',
-        'ref_id'    => 'TXN-TOOL-8812',
-        'xp'        => '+50 XP',
-        'amount'    => '+BDT 1.50',
-        'status'    => 'Deposited',
-        'color'     => '#10b981',
-    ),
-    array(
-        'date'      => 'Oct 18, 2026',
-        'reason'    => 'Q&A Accepted Solution: "Bypass CORS issue during REST API testing"',
-        'category'  => 'Q&A Solution',
-        'ref_id'    => 'TXN-QA-3310',
-        'xp'        => '+50 XP',
-        'amount'    => '+BDT 2.00',
-        'status'    => 'Deposited',
-        'color'     => '#10b981',
-    ),
-    array(
-        'date'      => 'Oct 17, 2026',
-        'reason'    => 'Community Discussion & Comment Bonus: "Python for Hackers"',
-        'category'  => 'Comment Activity',
-        'ref_id'    => 'TXN-COMM-1129',
-        'xp'        => '+20 XP',
-        'amount'    => '+BDT 0.50',
-        'status'    => 'Deposited',
-        'color'     => '#10b981',
-    ),
-    array(
-        'date'      => 'Oct 15, 2026',
-        'reason'    => 'Welcome Operative Signup Bonus',
-        'category'  => 'Account Initiation',
-        'ref_id'    => 'TXN-INIT-0001',
-        'xp'        => '+200 XP',
-        'amount'    => '+BDT 50.00',
-        'status'    => 'Verified',
-        'color'     => '#00f5d4',
-    ),
-);
+// Live SQL Wallet Ledger entries for logged-in user
+global $wpdb;
+$ledger_entries = array();
+if ( $is_logged_in && $current_user_id > 0 && $wpdb ) {
+    $ledger_table = $wpdb->prefix . 'hs_wallet_ledger';
+    $raw_rows     = $wpdb->get_results(
+        $wpdb->prepare(
+            "SELECT tx_id, tx_type, amount_bdt, balance_after, points_delta, description, reference_id, created_at FROM {$ledger_table} WHERE user_id = %d ORDER BY tx_id DESC LIMIT 30",
+            $current_user_id
+        ),
+        ARRAY_A
+    );
+    if ( is_array( $raw_rows ) ) {
+        $wdr_queue  = get_option( 'hs_pending_withdrawals_queue', array() );
+        $wdr_status = array();
+        if ( is_array( $wdr_queue ) ) {
+            foreach ( $wdr_queue as $wq ) {
+                if ( ! empty( $wq['ref_id'] ) ) {
+                    $wdr_status[ (string) $wq['ref_id'] ] = (string) ( $wq['status'] ?? 'pending' );
+                }
+            }
+        }
+        foreach ( $raw_rows as $r ) {
+            $tx_type   = (string) ( $r['tx_type'] ?? 'credit' );
+            $is_debit  = in_array( $tx_type, array( 'debit', 'withdrawal', 'fee', 'purchase', 'payout' ), true );
+            $amt       = (float) ( $r['amount_bdt'] ?? 0 );
+            $pts       = (int) ( $r['points_delta'] ?? 0 );
+            $ref       = (string) ( $r['reference_id'] ?? 'TXN-' . $r['tx_id'] );
+            $st_label  = $wdr_status[ $ref ] ?? ( $is_debit ? 'Processed' : 'Verified' );
+            $ledger_entries[] = array(
+                'date'     => gmdate( 'M d, Y H:i', strtotime( (string) ( $r['created_at'] ?? 'now' ) ) ),
+                'reason'   => (string) ( $r['description'] ?: 'Platform Transaction' ),
+                'category' => strtoupper( str_replace( '_', ' ', $tx_type ) ),
+                'ref_id'   => $ref,
+                'xp'       => 0 === $pts ? '—' : ( ( $pts > 0 ? '+' : '' ) . $pts . ' XP' ),
+                'amount'   => 0.0 === $amt ? 'BDT 0.00' : ( ( $is_debit ? '-BDT ' : '+BDT ' ) . number_format( $amt, 2 ) ),
+                'status'   => ucfirst( $st_label ),
+                'color'    => $is_debit ? '#f87171' : '#20dcc5',
+            );
+        }
+    }
+}
 ?>
 
-<main id="primary" class="hs-withdraw-ledger-page" style="background:#06080d; color:#f8fafc; min-height:100vh; padding:36px 16px 80px;">
+<main id="primary" class="hs-withdraw-ledger-page" style="background:#080d17; color:#f8fafc; min-height:100vh; padding:32px 16px 80px;">
     <div style="max-width:1280px; margin:0 auto;">
 
         <!-- Breadcrumbs -->
         <nav class="hs-breadcrumbs" aria-label="Breadcrumb" style="display:flex; align-items:center; gap:8px; font-size:13px; color:#94a3b8; margin-bottom:24px; font-family:var(--font-mono);">
-            <a href="<?php echo esc_url( home_url( '/' ) ); ?>" style="color:#00f5d4; text-decoration:none;">Home</a>
+            <a href="<?php echo esc_url( home_url( '/' ) ); ?>" style="color:#20dcc5; text-decoration:none;">Home</a>
             <span style="color:#64748b;">/</span>
-            <a href="<?php echo esc_url( home_url( '/dashboard/' ) ); ?>" style="color:#00f5d4; text-decoration:none;">Dashboard</a>
+            <a href="<?php echo esc_url( home_url( '/dashboard/' ) ); ?>" style="color:#20dcc5; text-decoration:none;">Dashboard</a>
             <span style="color:#64748b;">/</span>
             <span style="color:#cbd5e1; font-weight:700;">Wallet Ledger &amp; Cashout</span>
         </nav>
 
         <!-- Hero Header -->
-        <header style="background:linear-gradient(135deg, rgba(11,17,32,0.98), rgba(15,23,42,0.95)); border:1px solid rgba(0,245,212,0.35); border-radius:20px; padding:32px; margin-bottom:32px; box-shadow:0 12px 36px rgba(0,0,0,0.5);">
+        <header style="background:#101827; border:1px solid rgba(32,220,197,0.28); border-radius:20px; padding:28px; margin-bottom:28px;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:20px;">
                 <div>
-                    <div style="display:inline-block; padding:4px 12px; background:rgba(0,245,212,0.12); border:1px solid rgba(0,245,212,0.35); border-radius:999px; color:#00f5d4; font-size:11px; font-weight:800; letter-spacing:0.5px; margin-bottom:12px;">
-                        💳 TRANSPARENT EARNINGS &amp; REWARD SYSTEM
+                    <div style="font-size:11px; color:#20dcc5; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; margin-bottom:8px; font-family:var(--font-mono);">
+                        Authoritative SQL Earnings &amp; Scholar Ledger
                     </div>
-                    <h1 style="font-size:clamp(1.8rem, 4vw, 2.5rem); font-weight:900; margin:0 0 8px; color:#ffffff; line-height:1.2;">
+                    <h1 style="font-size:clamp(1.7rem, 4vw, 2.4rem); font-weight:800; margin:0 0 8px; color:#ffffff; line-height:1.2;">
                         Cyber Wallet &amp; Cashout Portal
                     </h1>
-                    <p style="color:#94a3b8; font-size:14px; margin:0; max-width:700px; line-height:1.6;">
-                        Every verified contribution on HackersShikkhok credits BDT rewards and Scholar XP points to your ledger. View your complete history and withdraw directly via bKash or Nagad.
+                    <p style="color:#94a3b8; font-size:14px; margin:0; max-width:680px; line-height:1.6;">
+                        Approved creator PPC earnings credit withdrawable BDT to your cryptographic SQL ledger. Academy lessons, Q&amp;A answers, and CTF solves accumulate Scholar XP.
                     </p>
                 </div>
 
                 <!-- Live Quick Balance Display -->
-                <div style="background:#06080d; border:1px solid rgba(0,245,212,0.4); border-radius:16px; padding:20px 24px; text-align:right;">
-                    <div style="font-size:12px; color:#94a3b8; text-transform:uppercase; font-weight:700; margin-bottom:4px;">Available Balance</div>
-                    <div style="font-size:2.2rem; font-weight:900; color:#00f5d4; font-family:var(--font-mono); line-height:1;">
+                <div style="background:#080d17; border:1px solid rgba(32,220,197,0.35); border-radius:16px; padding:18px 24px; text-align:right; font-variant-numeric:tabular-nums;">
+                    <div style="font-size:11px; color:#94a3b8; text-transform:uppercase; font-weight:700; margin-bottom:4px;">Available Balance</div>
+                    <div id="hs-live-balance-val" style="font-size:2.1rem; font-weight:800; color:#20dcc5; font-family:var(--font-mono); line-height:1;">
                         BDT <?php echo number_format( $balance, 2 ); ?>
                     </div>
-                    <div style="font-size:12px; color:#c084fc; font-weight:700; margin-top:6px; font-family:var(--font-mono);">
-                        ⚡ <?php echo number_format( (float) $xp ); ?> Scholar XP Points
+                    <div style="font-size:12px; color:#a78bfa; font-weight:700; margin-top:6px; font-family:var(--font-mono);">
+                        ⚡ <?php echo number_format( (float) $xp ); ?> Scholar XP
                     </div>
                 </div>
             </div>
         </header>
 
-        <!-- Two Columns: Cashout Form (Left) & Ledger (Right) -->
-        <div style="display:grid; grid-template-columns:380px 1fr; gap:28px; align-items:start;">
+        <!-- Responsive Two Columns: Cashout Form (Left) & Ledger (Right) -->
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap:24px; align-items:start;">
 
             <!-- LEFT: Cashout Request Form -->
-            <div style="background:#0b1120; border:1px solid rgba(16,185,129,0.35); border-radius:20px; padding:26px; box-shadow:0 8px 30px rgba(0,0,0,0.5);">
+            <div style="background:#101827; border:1px solid rgba(255,255,255,0.08); border-radius:20px; padding:24px;">
                 <div style="display:flex; align-items:center; gap:10px; margin-bottom:16px;">
-                    <span style="font-size:26px;">💸</span>
+                    <span style="font-size:24px;">💸</span>
                     <div>
-                        <h2 style="color:#ffffff; font-size:1.25rem; font-weight:800; margin:0;">Cashout Request</h2>
-                        <span style="font-size:11px; color:#10b981; font-weight:700;">bKash / Nagad / Rocket Personal</span>
+                        <h2 style="color:#ffffff; font-size:1.2rem; font-weight:800; margin:0;">Cashout Request</h2>
+                        <span style="font-size:12px; color:#20dcc5; font-weight:600;">bKash / Nagad / Rocket / Upay</span>
                     </div>
                 </div>
 
-                <div id="hs-payout-alert" style="display:none; padding:12px; border-radius:8px; margin-bottom:16px; font-size:12px; font-weight:600;"></div>
+                <div id="hs-payout-alert" style="display:none; padding:12px; border-radius:8px; margin-bottom:16px; font-size:13px; font-weight:600;"></div>
 
-                <form id="hs-payout-form" style="display:flex; flex-direction:column; gap:16px;">
+                <?php if ( ! $is_logged_in ) : ?>
+                    <div style="padding:18px; background:#080d17; border:1px solid rgba(255,255,255,0.08); border-radius:12px; text-align:center;">
+                        <p style="color:#cbd5e1; font-size:13px; margin:0 0 14px;">Sign in to access your real-time ledger and submit BDT withdrawal requests.</p>
+                        <button type="button" onclick="if(window.openHsAuthModal) openHsAuthModal('login');" style="background:#20dcc5; color:#080d17; border:none; padding:10px 20px; border-radius:8px; font-weight:800; cursor:pointer;">Sign In / Join</button>
+                    </div>
+                <?php else : ?>
+                <form id="hs-payout-form" style="display:flex; flex-direction:column; gap:14px;">
                     <div>
                         <label style="display:block; font-size:12px; font-weight:700; color:#cbd5e1; margin-bottom:6px;">Select Payment Method:</label>
-                        <select id="hs-method" style="width:100%; box-sizing:border-box; background:#06080d; border:1px solid rgba(255,255,255,0.15); color:#ffffff; padding:11px 14px; border-radius:8px; font-size:13px;">
-                            <option value="bKash">bKash (Personal)</option>
-                            <option value="Nagad">Nagad (Personal)</option>
-                            <option value="Rocket">Rocket (Personal)</option>
-                            <option value="Upay">Upay (Personal)</option>
+                        <select id="hs-method" style="width:100%; box-sizing:border-box; background:#080d17; border:1px solid rgba(255,255,255,0.14); color:#ffffff; padding:11px 14px; border-radius:8px; font-size:13px;">
+                            <option value="bKash">bKash</option>
+                            <option value="Nagad">Nagad</option>
+                            <option value="Rocket">Rocket</option>
+                            <option value="Upay">Upay</option>
                         </select>
                     </div>
 
                     <div>
                         <label style="display:block; font-size:12px; font-weight:700; color:#cbd5e1; margin-bottom:6px;">Account Type:</label>
-                        <div style="display:flex; gap:12px; font-size:13px;">
+                        <div style="display:flex; gap:14px; font-size:13px;">
                             <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
                                 <input type="radio" name="acc_type" value="personal" checked /> Personal
                             </label>
@@ -174,117 +163,118 @@ $ledger_entries = array(
                     <div>
                         <label style="display:block; font-size:12px; font-weight:700; color:#cbd5e1; margin-bottom:6px;">11-Digit Mobile Wallet Number:</label>
                         <input type="tel" id="hs-phone" placeholder="017XXXXXXXX" pattern="01[3-9][0-9]{8}" required
-                               style="width:100%; box-sizing:border-box; background:#06080d; border:1px solid rgba(255,255,255,0.15); color:#ffffff; padding:11px 14px; border-radius:8px; font-size:14px; font-family:var(--font-mono);" />
+                               style="width:100%; box-sizing:border-box; background:#080d17; border:1px solid rgba(255,255,255,0.14); color:#ffffff; padding:11px 14px; border-radius:8px; font-size:14px; font-family:var(--font-mono);" />
                     </div>
 
                     <div>
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
                             <label style="font-size:12px; font-weight:700; color:#cbd5e1;">Withdrawal Amount (BDT):</label>
-                            <span style="font-size:11px; color:#94a3b8;">Minimum BDT 100</span>
+                            <span style="font-size:11px; color:#94a3b8;">Min BDT <?php echo number_format( $min_payout, 0 ); ?></span>
                         </div>
-                        <input type="number" id="hs-amount" min="100" max="50000" value="100" required
-                               style="width:100%; box-sizing:border-box; background:#06080d; border:1px solid rgba(0,245,212,0.35); color:#00f5d4; font-size:18px; font-weight:800; padding:10px 14px; border-radius:8px; font-family:var(--font-mono);" />
-                        
-                        <!-- Quick Amount Select Chips -->
+                        <input type="number" id="hs-amount" min="<?php echo esc_attr( (string) $min_payout ); ?>" max="50000" step="0.01" value="<?php echo esc_attr( (string) $min_payout ); ?>" required
+                               style="width:100%; box-sizing:border-box; background:#080d17; border:1px solid rgba(32,220,197,0.35); color:#20dcc5; font-size:18px; font-weight:800; padding:10px 14px; border-radius:8px; font-family:var(--font-mono);" />
+
                         <div style="display:flex; gap:6px; margin-top:8px;">
-                            <button type="button" class="hs-quick-amt" data-amt="100" style="flex:1; background:#1e293b; border:1px solid rgba(255,255,255,0.1); color:#cbd5e1; font-size:11px; padding:4px 0; border-radius:4px; cursor:pointer;">BDT 100</button>
-                            <button type="button" class="hs-quick-amt" data-amt="250" style="flex:1; background:#1e293b; border:1px solid rgba(255,255,255,0.1); color:#cbd5e1; font-size:11px; padding:4px 0; border-radius:4px; cursor:pointer;">BDT 250</button>
-                            <button type="button" class="hs-quick-amt" data-amt="500" style="flex:1; background:#1e293b; border:1px solid rgba(255,255,255,0.1); color:#cbd5e1; font-size:11px; padding:4px 0; border-radius:4px; cursor:pointer;">BDT 500</button>
-                            <button type="button" class="hs-quick-amt" data-amt="<?php echo (int) $balance; ?>" style="flex:1; background:rgba(0,245,212,0.15); border:1px solid #00f5d4; color:#00f5d4; font-size:11px; padding:4px 0; border-radius:4px; cursor:pointer;">Max</button>
+                            <button type="button" class="hs-quick-amt" data-amt="100" style="flex:1; background:#172435; border:1px solid rgba(255,255,255,0.1); color:#cbd5e1; font-size:11px; padding:6px 0; border-radius:6px; cursor:pointer;">BDT 100</button>
+                            <button type="button" class="hs-quick-amt" data-amt="250" style="flex:1; background:#172435; border:1px solid rgba(255,255,255,0.1); color:#cbd5e1; font-size:11px; padding:6px 0; border-radius:6px; cursor:pointer;">BDT 250</button>
+                            <button type="button" class="hs-quick-amt" data-amt="500" style="flex:1; background:#172435; border:1px solid rgba(255,255,255,0.1); color:#cbd5e1; font-size:11px; padding:6px 0; border-radius:6px; cursor:pointer;">BDT 500</button>
+                            <button type="button" class="hs-quick-amt" data-amt="<?php echo esc_attr( number_format( $balance, 2, '.', '' ) ); ?>" style="flex:1; background:rgba(32,220,197,0.15); border:1px solid #20dcc5; color:#20dcc5; font-size:11px; padding:6px 0; border-radius:6px; cursor:pointer;">Max</button>
                         </div>
                     </div>
 
-                    <button type="submit" style="background:linear-gradient(90deg, #10b981, #00f5d4); color:#050811; border:none; padding:14px; border-radius:10px; font-weight:900; font-size:14px; cursor:pointer; box-shadow:0 0 20px rgba(16,185,129,0.35); transition:transform 0.2s; margin-top:6px;">
+                    <button type="submit" id="hs-payout-submit" style="background:#20dcc5; color:#080d17; border:none; padding:13px; border-radius:10px; font-weight:800; font-size:14px; cursor:pointer; margin-top:4px;">
                         Submit Cashout Request ➔
                     </button>
-                    
-                    <div style="font-size:11px; color:#64748b; line-height:1.5; text-align:center;">
-                        🔒 A cryptographic transaction ID and receipt are generated immediately after submission. Standard payouts process within 12–24 hours.
+
+                    <div style="font-size:11px; color:#94a3b8; line-height:1.5; text-align:center;">
+                        🔒 Recorded atomically in the SQL wallet ledger and queued for admin settlement.
                     </div>
                 </form>
+                <?php endif; ?>
             </div>
 
             <!-- RIGHT: Detailed Earnings & Reward Ledger Table -->
-            <div style="background:#0b1120; border:1px solid rgba(255,255,255,0.1); border-radius:20px; padding:26px; box-shadow:0 8px 30px rgba(0,0,0,0.5);">
+            <div style="background:#101827; border:1px solid rgba(255,255,255,0.08); border-radius:20px; padding:24px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:12px;">
                     <div>
-                        <h2 style="color:#ffffff; font-size:1.3rem; font-weight:800; margin:0 0 4px;">
+                        <h2 style="color:#ffffff; font-size:1.25rem; font-weight:800; margin:0 0 4px;">
                             📋 Earnings &amp; Points Ledger History
                         </h2>
                         <p style="color:#94a3b8; font-size:13px; margin:0;">
-                            Complete breakdown of BDT earnings and XP credits per verified activity:
+                            Real-time verified BDT transactions and Scholar XP credits from your database ledger:
                         </p>
                     </div>
-                    <span style="font-size:11px; font-family:var(--font-mono); color:#10b981; background:rgba(16,185,129,0.12); padding:4px 10px; border-radius:6px; border:1px solid rgba(16,185,129,0.3);">
-                        ● Immutable SQL Ledger
+                    <span style="font-size:11px; font-family:var(--font-mono); color:#20dcc5; background:rgba(32,220,197,0.1); padding:4px 10px; border-radius:6px; border:1px solid rgba(32,220,197,0.28);">
+                        Immutable SQL Ledger
                     </span>
                 </div>
 
-                <!-- Ledger History Table -->
                 <div style="overflow-x:auto;">
-                    <table style="width:100%; border-collapse:collapse; font-size:13px;">
+                    <table style="width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums;">
                         <thead>
                             <tr style="border-bottom:1px solid rgba(255,255,255,0.1); color:#94a3b8; text-align:left;">
                                 <th style="padding:12px 10px;">Date</th>
                                 <th style="padding:12px 10px;">Activity Description</th>
                                 <th style="padding:12px 10px;">Transaction ID</th>
-                                <th style="padding:12px 10px;">Points (XP)</th>
+                                <th style="padding:12px 10px;">XP</th>
                                 <th style="padding:12px 10px;">Amount (BDT)</th>
                                 <th style="padding:12px 10px; text-align:right;">Status</th>
                             </tr>
                         </thead>
-                        <tbody>
-                            <?php foreach ( $ledger_entries as $entry ) : ?>
-                                <tr style="border-bottom:1px solid rgba(255,255,255,0.05); transition:background 0.2s;">
-                                    <td style="padding:14px 10px; color:#94a3b8; font-family:var(--font-mono); font-size:12px; white-space:nowrap;">
-                                        <?php echo esc_html( $entry['date'] ); ?>
-                                    </td>
-                                    <td style="padding:14px 10px; max-width:320px;">
-                                        <strong style="color:#ffffff; display:block; margin-bottom:2px; font-size:13px;">
-                                            <?php echo esc_html( $entry['reason'] ); ?>
-                                        </strong>
-                                        <span style="font-size:11px; color:#64748b; background:rgba(255,255,255,0.05); padding:1px 6px; border-radius:4px;">
-                                            <?php echo esc_html( $entry['category'] ); ?>
-                                        </span>
-                                    </td>
-                                    <td style="padding:14px 10px; font-family:var(--font-mono); color:#38bdf8; font-size:12px;">
-                                        <?php echo esc_html( $entry['ref_id'] ); ?>
-                                    </td>
-                                    <td style="padding:14px 10px; font-family:var(--font-mono); color:#c084fc; font-weight:700;">
-                                        <?php echo esc_html( $entry['xp'] ); ?>
-                                    </td>
-                                    <td style="padding:14px 10px; font-family:var(--font-mono); color:<?php echo esc_attr( $entry['color'] ); ?>; font-weight:800; font-size:14px;">
-                                        <?php echo esc_html( $entry['amount'] ); ?>
-                                    </td>
-                                    <td style="padding:14px 10px; text-align:right;">
-                                        <span style="background:rgba(16,185,129,0.12); color:#10b981; border:1px solid rgba(16,185,129,0.3); font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px;">
-                                            ✓ <?php echo esc_html( $entry['status'] ); ?>
-                                        </span>
+                        <tbody id="hs-ledger-tbody">
+                            <?php if ( empty( $ledger_entries ) ) : ?>
+                                <tr>
+                                    <td colspan="6" style="padding:28px 14px; text-align:center; color:#94a3b8;">
+                                        <?php echo $is_logged_in ? 'No transactions recorded yet. Publish approved articles or solve Academy challenges to build your ledger.' : 'Sign in to view your cryptographic wallet ledger.'; ?>
                                     </td>
                                 </tr>
-                            <?php endforeach; ?>
+                            <?php else : ?>
+                                <?php foreach ( $ledger_entries as $entry ) : ?>
+                                    <tr style="border-bottom:1px solid rgba(255,255,255,0.06);">
+                                        <td style="padding:12px 10px; color:#94a3b8; font-family:var(--font-mono); font-size:12px; white-space:nowrap;">
+                                            <?php echo esc_html( $entry['date'] ); ?>
+                                        </td>
+                                        <td style="padding:12px 10px; max-width:300px;">
+                                            <strong style="color:#ffffff; display:block; margin-bottom:2px; font-size:13px;">
+                                                <?php echo esc_html( $entry['reason'] ); ?>
+                                            </strong>
+                                            <span style="font-size:11px; color:#94a3b8; font-family:var(--font-mono);">
+                                                <?php echo esc_html( $entry['category'] ); ?>
+                                            </span>
+                                        </td>
+                                        <td style="padding:12px 10px; font-family:var(--font-mono); color:#38bdf8; font-size:12px;">
+                                            <?php echo esc_html( $entry['ref_id'] ); ?>
+                                        </td>
+                                        <td style="padding:12px 10px; font-family:var(--font-mono); color:#a78bfa; font-weight:700;">
+                                            <?php echo esc_html( $entry['xp'] ); ?>
+                                        </td>
+                                        <td style="padding:12px 10px; font-family:var(--font-mono); color:<?php echo esc_attr( $entry['color'] ); ?>; font-weight:800;">
+                                            <?php echo esc_html( $entry['amount'] ); ?>
+                                        </td>
+                                        <td style="padding:12px 10px; text-align:right; color:#20dcc5; font-size:12px; font-weight:700;">
+                                            ✓ <?php echo esc_html( $entry['status'] ); ?>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
                         </tbody>
                     </table>
                 </div>
 
                 <!-- Reward Rates Legend -->
-                <div style="margin-top:24px; padding:16px; background:#06080d; border-radius:12px; border:1px solid rgba(255,255,255,0.08); display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; font-size:12px;">
-                    <div>✍️ Publish Article: <strong style="color:#00f5d4;">+BDT 5.00</strong> (+100 XP)</div>
-                    <div>🚩 Solve CTF Flag: <strong style="color:#00f5d4;">+BDT 10.00</strong> (+150 XP)</div>
-                    <div>❓ Accepted Answer: <strong style="color:#00f5d4;">+BDT 2.00</strong> (+50 XP)</div>
-                    <div>⚡ Tools Research: <strong style="color:#00f5d4;">+BDT 1.50</strong> (+50 XP)</div>
+                <div style="margin-top:24px; padding:16px; background:#080d17; border-radius:12px; border:1px solid rgba(255,255,255,0.08); display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:12px; font-size:12px;">
+                    <div>✍️ Approved PPC Article: <strong style="color:#20dcc5;">Up to BDT <?php echo number_format( (float) ( $ppc_settings['rate_publish'] ?? 50 ), 2 ); ?></strong> (+100 XP)</div>
+                    <div>🚩 CTF Lab Solves: <strong style="color:#a78bfa;">+50–150 Scholar XP</strong></div>
+                    <div>❓ Q&amp;A &amp; Comments: <strong style="color:#a78bfa;">+10–50 Scholar XP</strong></div>
+                    <div>⚡ Daily Challenges: <strong style="color:#a78bfa;">+30–50 Scholar XP</strong></div>
                 </div>
-
             </div>
-
         </div>
-
     </div>
 </main>
 
 <script>
 (function() {
-    // Quick Amount Chips
     document.querySelectorAll('.hs-quick-amt').forEach(function(btn) {
         btn.addEventListener('click', function() {
             var amt = this.getAttribute('data-amt');
@@ -295,37 +285,73 @@ $ledger_entries = array(
         });
     });
 
-    // Payout Form Submit
     var form = document.getElementById('hs-payout-form');
     var alertBox = document.getElementById('hs-payout-alert');
+    var submitBtn = document.getElementById('hs-payout-submit');
+
+    function showAlert(ok, html) {
+        if (!alertBox) return;
+        alertBox.style.display = 'block';
+        alertBox.style.background = ok ? 'rgba(32,220,197,0.12)' : 'rgba(239,68,68,0.14)';
+        alertBox.style.border = ok ? '1px solid #20dcc5' : '1px solid #ef4444';
+        alertBox.style.color = ok ? '#20dcc5' : '#f87171';
+        alertBox.innerHTML = html;
+    }
 
     if (form) {
         form.addEventListener('submit', function(e) {
             e.preventDefault();
             var method = document.getElementById('hs-method').value;
-            var phone = document.getElementById('hs-phone').value;
-            var amount = document.getElementById('hs-amount').value;
+            var accTypeEl = form.querySelector('input[name="acc_type"]:checked');
+            var accType = accTypeEl ? accTypeEl.value : 'personal';
+            var phone = (document.getElementById('hs-phone').value || '').trim();
+            var amount = parseFloat(document.getElementById('hs-amount').value || '0');
 
             if (!phone || phone.length < 11) {
-                if (alertBox) {
-                    alertBox.style.display = 'block';
-                    alertBox.style.background = 'rgba(239,68,68,0.15)';
-                    alertBox.style.border = '1px solid #ef4444';
-                    alertBox.style.color = '#ef4444';
-                    alertBox.textContent = 'Please enter a valid 11-digit mobile wallet number.';
-                }
+                showAlert(false, 'Please enter a valid 11-digit mobile wallet number.');
                 return;
             }
 
-            var txnId = 'WD-' + Math.floor(100000 + Math.random() * 900000);
-            if (alertBox) {
-                alertBox.style.display = 'block';
-                alertBox.style.background = 'rgba(16,185,129,0.15)';
-                alertBox.style.border = '1px solid #10b981';
-                alertBox.style.color = '#10b981';
-                alertBox.innerHTML = '✓ Your BDT ' + amount + ' withdrawal request was submitted successfully!<br>Method: <strong>' + method + ' (' + phone + ')</strong><br>Transaction ID: <code>' + txnId + '</code><br>Your payout will be processed within 12–24 hours.';
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Submitting...';
             }
-            form.reset();
+
+            fetch('<?php echo esc_url_raw( rest_url( 'hackersshikkhok/v1/user/withdraw' ) ); ?>', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-WP-Nonce': '<?php echo esc_js( wp_create_nonce( 'wp_rest' ) ); ?>'
+                },
+                body: JSON.stringify({
+                    method: method,
+                    acc_type: accType,
+                    account_number: phone,
+                    amount: amount
+                })
+            })
+            .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+            .then(function(res) {
+                if (res.ok && res.data && res.data.success) {
+                    showAlert(true, res.data.message);
+                    var balEl = document.getElementById('hs-live-balance-val');
+                    if (balEl && typeof res.data.balance !== 'undefined') {
+                        balEl.textContent = 'BDT ' + Number(res.data.balance).toFixed(2);
+                    }
+                    form.reset();
+                } else {
+                    showAlert(false, (res.data && res.data.message) ? res.data.message : 'Unable to submit withdrawal request.');
+                }
+            })
+            .catch(function() {
+                showAlert(false, 'Network error while communicating with payout gateway.');
+            })
+            .finally(function() {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Submit Cashout Request ➔';
+                }
+            });
         });
     }
 })();

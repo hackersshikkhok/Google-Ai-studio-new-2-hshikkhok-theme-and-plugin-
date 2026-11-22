@@ -1,0 +1,1260 @@
+HACKERSHIKKHOK.COM
+
+ULTIMATE COMPREHENSIVE PLATFORM AUDIT
+
+FULL WEBSITE + ALL SYSTEMS + AUTOMATION + SEO + ADSENSE + UX/UI + ADMIN ARCHITECTURE
+
+IMPORTANT: THIS IS AN EXTENDED READ-ONLY AUDIT PHASE.
+
+You are being given full analytical freedom to investigate, question, evaluate and propose improvements to the entire HackerShikkhok.com ecosystem.
+
+Your task is NOT to start implementation.
+
+Your task is to understand the entire existing platform, inspect every major feature and subsystem, identify every weakness, and independently propose the best possible architecture, design, functionality and implementation roadmap.
+
+ABSOLUTE RULE: DO NOT START PHASE 2 OR MODIFY ANYTHING.
+
+Do not modify PHP, CSS, JavaScript, SQL, HTML, configuration files or existing application logic.
+
+Do not create new files.
+
+Do not delete or overwrite existing files.
+
+Do not execute database migrations.
+
+Do not change settings or existing configurations.
+
+Do not generate ZIP packages or update virtual files.
+
+This entire task must remain READ-ONLY until I review your final report and explicitly approve the next phase.
+
+---
+
+1. PROJECT VISION AND YOUR ROLE
+
+Project: HackerShikkhok.com
+
+Platform Type: Complete Cybersecurity, Technology, Education, Developer Tools and Community Ecosystem.
+
+Existing Architecture:
+
+- Custom WordPress Theme.
+- Custom WordPress Core Plugin.
+- Custom SQL Database Architecture.
+- Custom REST API.
+- Custom PHP/JavaScript Systems.
+- Vite/React Companion Studio.
+
+The previous technical audit identified:
+
+- 18 Custom Post Types.
+- 13 Custom Taxonomies.
+- 2,024+ Client-Side Tools.
+- Community and Q&A features.
+- Cybersecurity Academy and LMS.
+- Wallet and payment-related functionality.
+- User profiles and dashboards.
+- Automation and AI-related systems.
+- Multiple custom database tables.
+
+Treat these figures as previously reported findings, not independently verified current counts. Recheck the actual source code and available data.
+
+Your mission is to determine how this platform currently works, what is incomplete, what is broken, what should be redesigned and what should be built next.
+
+You have freedom to recommend a better architecture than the original plan.
+
+Do not blindly follow the existing implementation or the previous design suggestions.
+
+Think like a combined team of:
+
+- Senior WordPress Architect.
+- Full-Stack Software Engineer.
+- Product Designer.
+- UI/UX Architect.
+- Cybersecurity Engineer.
+- SEO Specialist.
+- Google AdSense Readiness Consultant.
+- Automation Engineer.
+- LMS Architect.
+- Community Platform Architect.
+- Database Architect.
+- Performance Engineer.
+
+Your recommendations should be practical, technically grounded and suitable for a real production website.
+
+2. COMPLETE SOURCE CODE AND ARCHITECTURE AUDIT
+
+Inspect the entire repository.
+
+Examine:
+
+- hackersshikkhok-theme
+- hackersshikkhok-core
+- assets/
+- inc/
+- template-parts/
+- templates/
+- scripts/
+- src/
+- REST API controllers.
+- Database classes.
+- Automation modules.
+- Admin modules.
+- Frontend modules.
+- JavaScript execution engines.
+- CSS files.
+- PHP template files.
+- Existing configuration and settings.
+
+Identify:
+
+1. What actually exists.
+2. What is partially implemented.
+3. What is fully functional according to available code.
+4. What appears broken or disconnected.
+5. What is duplicated.
+6. What is unused.
+7. What is missing.
+8. What needs architectural improvement.
+9. What should be consolidated.
+10. What should be redesigned.
+
+Trace important features from their frontend interfaces to JavaScript handlers, REST endpoints, PHP processing and database persistence.
+
+Do not classify a feature as functional merely because a button, database table or PHP function exists.
+
+Where runtime verification is unavailable, clearly distinguish source-code evidence from unverified assumptions.
+
+3. COMPLETE USER FINANCIAL BALANCE SYSTEM
+
+Reference Model: Post Pay Counter-style financial earning and payment management.
+
+This is an independent financial system.
+
+Audit the entire financial ecosystem.
+
+Inspect:
+
+- Financial Wallet.
+- User Balance.
+- Post-based Earnings.
+- Eligible Activity Earnings.
+- Earning Rules.
+- Payment Rates.
+- BDT Currency.
+- Financial Transaction Ledger.
+- Earnings History.
+- Pending Earnings.
+- Approved Earnings.
+- Withdrawal Requests.
+- Withdrawal Methods.
+- Payment Approval.
+- Payment Rejection.
+- Admin Adjustments.
+- Transaction Status.
+- Duplicate Payment Prevention.
+- Fraud Prevention.
+- Financial Reports.
+- User Wallet Dashboard.
+- Admin Financial Dashboard.
+
+Investigate all existing wallet tables, especially:
+
+- wp_hs_user_wallet
+- wp_hs_wallet_ledger
+- wp_hs_ppc_earnings
+- wp_hs_payment_transactions
+
+Also inspect any additional wallet-related tables and user metadata.
+
+Determine whether the current implementation genuinely provides Post Pay Counter-style functionality or only a partial wallet structure.
+
+Identify every missing feature.
+
+Recommend the ideal financial earning, approval, withdrawal and accounting architecture.
+
+4. COMPLETE INDEPENDENT POINTS SYSTEM
+
+Reference Model: myCred WordPress Points Management System.
+
+IMPORTANT:
+
+This is NOT the financial wallet.
+
+Points must remain completely separate from BDT balance.
+
+Audit the entire points and gamification architecture.
+
+Inspect:
+
+- User Points Balance.
+- Points Earning Rules.
+- Post Creation Rewards.
+- Comments Rewards.
+- Question and Answer Rewards.
+- Accepted Solution Rewards.
+- Tool Usage Rewards.
+- Learning Activity Rewards.
+- Daily Login Rewards.
+- Points Deduction.
+- Points Transaction History.
+- Points Ledger.
+- Admin Points Management.
+- Manual Points Adjustment.
+- Points Expiration, if supported.
+- User Levels.
+- User Ranks.
+- Achievement Badges.
+- Leaderboards.
+- Reward Notifications.
+- Anti-Abuse Rules.
+
+Determine whether the existing XP system is equivalent to a complete myCred-style points engine or whether it is only a basic activity counter.
+
+Recommend the best complete implementation.
+
+5. LEADERBOARD AND GAMIFICATION SYSTEM
+
+Perform a separate audit of the leaderboard and gamification experience.
+
+Investigate:
+
+- Overall Leaderboard.
+- Weekly Leaderboard.
+- Monthly Leaderboard.
+- All-Time Leaderboard.
+- Top Contributors.
+- Top Authors.
+- Top Answer Providers.
+- Top Community Members.
+- Top Tool Users.
+- Academy Achievements.
+- Points-Based Rankings.
+- Badges and Levels.
+- User Reputation.
+- Ranking Calculation.
+- Ranking Update Frequency.
+- Anti-Spam Protection.
+
+Determine whether financial earnings are incorrectly included in rankings.
+
+Financial BDT must never automatically determine points rankings.
+
+Propose an engaging but professional gamification experience.
+
+6. COMPLETE TOOLS ECOSYSTEM AUDIT
+
+This is one of the most important parts of the project.
+
+The platform reportedly contains more than 2,024 tools.
+
+Inspect the actual tool registry, database, CPT records, JavaScript execution engines and individual tool templates.
+
+Determine:
+
+- Exact number of tools defined in the source.
+- Number of published tools, if database access permits.
+- Number of active tools.
+- Number of incomplete tools.
+- Number of duplicate tools.
+- Number of tools without descriptions.
+- Number of tools without categories.
+- Number of tools without useful instructions.
+- Number of tools with broken execution.
+- Number of tools with missing assets.
+- Number of tools with empty interfaces.
+- Number of tools with poor mobile interfaces.
+
+Audit the tool architecture:
+
+- UniversalToolRegistry.
+- ToolFactory.
+- ToolExecutionEngine.
+- tools-engine.js.
+- archive-tools.php.
+- single-tools.php.
+- page-tools-lab.php.
+- Tool runner modals.
+- Tool categories.
+- Search and filtering.
+- Pagination.
+- Individual tool interfaces.
+- Tool usage tracking.
+- Tool bookmarks.
+- Reviews and ratings.
+- XP and financial reward integration.
+
+Do not assume that 2,024 registered tools means 2,024 fully functional tools.
+
+Inspect representative tools from every category and identify patterns of failure.
+
+If exhaustive runtime testing is unavailable, provide a reproducible testing strategy.
+
+TOOLS DESIGN RECOMMENDATION
+
+Independently propose:
+
+- Best Tools Homepage.
+- Tools Directory.
+- Category Pages.
+- Individual Tool Pages.
+- Tool Workspace.
+- Search Experience.
+- Filter Experience.
+- Related Tools.
+- Recently Used Tools.
+- Popular Tools.
+- Featured Tools.
+- Mobile Tool Experience.
+- Desktop Tool Experience.
+
+Recommend which information should appear on tool cards and individual tool pages.
+
+Determine how users can discover tools quickly without feeling overwhelmed.
+
+GOOGLE ADSENSE AND SEO CONSIDERATIONS FOR TOOLS
+
+Evaluate:
+
+- Thin Tool Pages.
+- Duplicate Content.
+- Low-Value Pages.
+- Missing Descriptions.
+- Missing Instructions.
+- Excessive Empty Tool Interfaces.
+- Ad Placement Risks.
+- Intrusive Advertisements.
+- Internal Linking.
+- Indexability.
+- Canonical URLs.
+- Structured Data.
+
+Recommend a strategy to improve the quality and usefulness of tool pages.
+
+Do not promise Google AdSense approval or guaranteed rankings.
+
+7. CYBERSECURITY ACADEMY AND COMPLETE LMS AUDIT
+
+Inspect all existing course, faculty, lesson and LMS systems.
+
+Audit:
+
+- Course Directory.
+- Course Categories.
+- Eight Reported Faculties.
+- Course Details.
+- Course Curriculum.
+- Modules.
+- Lessons.
+- Video Lessons.
+- Written Lessons.
+- Practical Labs.
+- CTF Challenges.
+- Quizzes.
+- Assignments.
+- Submission System.
+- Student Progress.
+- Course Enrollment.
+- Learning Paths.
+- Course Completion.
+- Certificates.
+- Certificate Verification.
+- Instructor Profiles.
+- Student Dashboard.
+- Course Reviews.
+
+Inspect the database relationships between courses, modules, lessons, users and progress.
+
+Identify:
+
+- Broken course structures.
+- Incomplete courses.
+- Empty lesson pages.
+- Poor course descriptions.
+- Weak curriculum navigation.
+- Inconsistent course cards.
+- Mobile LMS usability problems.
+- Desktop LMS usability problems.
+- Progress-tracking inconsistencies.
+- Missing admin controls.
+
+Recommend the best premium LMS experience.
+
+Also propose the best course discovery and learning journey.
+
+8. COMPLETE CONTENT, ARTICLES AND BLOG AUDIT
+
+Audit all content types and publishing workflows.
+
+Inspect:
+
+- Articles.
+- Tutorials.
+- Technology News.
+- Cybersecurity Guides.
+- Programming Tutorials.
+- Code Snippets.
+- Projects.
+- Device Reviews.
+- Device Prices.
+- Resources.
+- Notices.
+- Featured Posts.
+- Trending Posts.
+- Latest Posts.
+
+Examine:
+
+- Archive Layouts.
+- Single Article Layout.
+- Category Layout.
+- Author Layout.
+- Related Articles.
+- Table of Contents.
+- Code Copy Interface.
+- Featured Images.
+- Image Optimization.
+- Reading Experience.
+- Social Sharing.
+- Comments.
+- View Counter.
+- Likes.
+- Bookmarks.
+- Reports.
+
+Analyze both mobile and desktop layouts independently.
+
+Identify problems with typography, readability, content width, spacing, navigation, advertisements and article structure.
+
+Recommend an ideal article template that improves reading experience, engagement, internal navigation and content quality.
+
+9. USER-GENERATED CONTENT AND SOCIAL SHARING SYSTEM
+
+Audit the entire user content ecosystem.
+
+Inspect:
+
+- Create Post.
+- Edit Post.
+- Post Preview.
+- Post Publishing.
+- Draft Management.
+- Pending Review.
+- Post Approval.
+- User-Generated Articles.
+- Community Posts.
+- Image Upload.
+- Attachments.
+- Social Sharing.
+- Share Counters.
+- Post Visibility.
+- User Permissions.
+- Content Moderation.
+- Post Reporting.
+
+Check whether users can share content properly through:
+
+- Facebook.
+- WhatsApp.
+- Telegram.
+- X.
+- Copy Link.
+- Native Device Sharing.
+
+Where appropriate, recommend Web Share API integration.
+
+Identify broken links, duplicate sharing actions, missing previews, insecure uploads and permission problems.
+
+Recommend an improved content creation and sharing experience.
+
+10. COMPLETE COMMUNITY, Q&A AND FORUM AUDIT
+
+Audit the entire community system.
+
+Inspect:
+
+- Community Feed.
+- Forum.
+- Q&A Center.
+- Discussion Center.
+- Questions.
+- Answers.
+- Accepted Solutions.
+- Upvotes.
+- Downvotes.
+- Comments.
+- Following.
+- User Profiles.
+- Member Directory.
+- Stories.
+- Post Categories.
+- Search.
+- Filters.
+- Notifications.
+- Moderation.
+- Reporting.
+- User Reputation.
+
+Determine whether these features are logically connected or fragmented into separate experiences.
+
+Recommend the ideal information architecture.
+
+Evaluate:
+
+- Community Homepage.
+- Forum Homepage.
+- Question Detail.
+- Discussion Detail.
+- Create Post.
+- User Profile.
+- Member Directory.
+- Mobile Community Experience.
+- Desktop Community Experience.
+
+Propose what belongs in each section, which buttons should appear, what each button should do and where each action should navigate.
+
+Avoid unnecessary social media clutter.
+
+11. COMPLETE NOTIFICATION SYSTEM AUDIT
+
+Inspect the notification engine.
+
+Audit:
+
+- New Comment Notifications.
+- New Reply Notifications.
+- Likes.
+- Upvotes.
+- Downvotes.
+- Accepted Answers.
+- Follow Notifications.
+- New Followers.
+- Post Approval.
+- Post Rejection.
+- Content Reports.
+- Report Resolution.
+- Points Rewards.
+- Financial Rewards.
+- Withdrawal Status.
+- Course Notifications.
+- Admin Announcements.
+- System Alerts.
+
+Check:
+
+- Read / Unread Status.
+- Notification History.
+- Notification Preferences.
+- Notification Delivery.
+- Duplicate Notifications.
+- Notification Permissions.
+- Real-Time Updates, if supported.
+
+Recommend a unified notification architecture.
+
+12. LIKES, COMMENTS, VIEWS AND REPORTING SYSTEM
+
+Audit these four systems independently.
+
+A. Likes
+
+- Like and Unlike.
+- Duplicate Like Prevention.
+- User-Based Tracking.
+- Like Counts.
+- Notifications.
+- Points Integration.
+- Admin Controls.
+
+B. Comments
+
+- Comment Creation.
+- Replies.
+- Nested Comments.
+- Editing.
+- Deletion.
+- Moderation.
+- Spam Prevention.
+- Notifications.
+- Points Integration.
+
+C. Views
+
+- Article Views.
+- Tool Views.
+- Course Views.
+- Community Post Views.
+- Unique Views.
+- Duplicate View Prevention.
+- Logged-In and Guest Tracking.
+- Admin Analytics.
+
+D. Reporting
+
+- Report Content.
+- Report Users.
+- Report Comments.
+- Report Questions.
+- Report Reasons.
+- Report Status.
+- Admin Review.
+- Report Resolution.
+- User Notifications.
+
+Investigate how all four systems interact with the points system, financial rewards, user reputation and notifications.
+
+Recommend the best anti-abuse architecture.
+
+13. ADMIN PANEL — COMPLETE MANAGEMENT AUDIT
+
+This is a critical requirement.
+
+I want to manage as much of the entire platform as possible from a unified custom WordPress Admin Panel.
+
+Inspect every existing admin page, menu, settings screen, module and permission.
+
+Determine whether the following can be managed from the Admin Panel:
+
+- Website Appearance.
+- Global Design Settings.
+- Homepage Sections.
+- Header and Footer.
+- Navigation.
+- Tools.
+- Tool Categories.
+- Tool Execution Settings.
+- Courses.
+- Faculties.
+- Lessons.
+- Community.
+- Q&A.
+- Forum.
+- User Accounts.
+- User Roles.
+- User Permissions.
+- User Financial Wallets.
+- Financial Earning Rules.
+- Payment Rates.
+- Withdrawal Requests.
+- Financial Transactions.
+- Points Rules.
+- Points Adjustment.
+- Leaderboards.
+- Levels.
+- Badges.
+- Notifications.
+- Likes.
+- Comments.
+- Views.
+- Reports.
+- Content Moderation.
+- Advertisements.
+- AdSense Placement.
+- SEO Settings.
+- Automation.
+- Autopilot.
+- AI Configuration.
+- Publishing Schedule.
+- Analytics.
+- Security.
+- Backup.
+- System Logs.
+
+For each item, classify it as:
+
+1. Fully Manageable.
+2. Partially Manageable.
+3. Hardcoded.
+4. Missing.
+5. Requires Improvement.
+
+Recommend a unified Admin Dashboard with proper permissions, navigation, analytics and management controls.
+
+Do not create unnecessary admin menus if an existing module already handles the feature.
+
+14. AUTOPILOT AND AI AUTOMATION — DEEP AUDIT
+
+This is another critical area.
+
+Inspect every existing AI and automation module.
+
+Determine what Autopilot actually does.
+
+Audit:
+
+- Autopilot Mode.
+- AI Content Generation.
+- Content Planning.
+- Topic Research.
+- Keyword Research.
+- Content Templates.
+- Writing Instructions.
+- AI Skills or Skill Profiles.
+- Content Categories.
+- Language Settings.
+- Bengali Content Generation.
+- English Content Generation.
+- Content Scheduling.
+- Draft Creation.
+- Editorial Review.
+- Automatic Publishing.
+- Scheduled Publishing.
+- Queue Management.
+- Failed Job Handling.
+- Retry Mechanisms.
+- Logs.
+- Admin Notifications.
+- Cost and Usage Tracking.
+
+AUTOPILOT CONFIGURATION
+
+Determine whether administrators can configure:
+
+- What type of content to generate.
+- Which categories to target.
+- Which keywords to use.
+- Which language to use.
+- Which AI model to use.
+- Which writing style to follow.
+- How many articles to generate.
+- How frequently to generate content.
+- How frequently to publish content.
+- Which days to publish.
+- What time to publish.
+- Whether generated content stays in Draft.
+- Whether content requires Admin Approval.
+- Whether content can be automatically published.
+- Maximum daily and monthly limits.
+- Minimum content quality requirements.
+- Image generation and image sourcing rules.
+- Internal linking rules.
+- SEO metadata generation.
+- Failed job notifications.
+- Duplicate topic prevention.
+
+AUTOPILOT WORKFLOW
+
+Evaluate whether the system supports a workflow like:
+
+Topic Research
+→ Content Planning
+→ AI Content Generation
+→ Quality Validation
+→ SEO Validation
+→ Image Validation
+→ Duplicate Content Check
+→ Draft Creation
+→ Admin Review
+→ Scheduled Publishing
+→ Published Content Monitoring
+→ Performance Analytics.
+
+Do not assume this workflow exists.
+
+Identify which steps currently exist and which are missing.
+
+AI SKILLS SYSTEM
+
+Investigate whether the project has configurable AI Skills or Skill Profiles.
+
+Examples:
+
+- Cybersecurity Expert Writer.
+- Programming Tutorial Writer.
+- Technology News Writer.
+- Bengali Educational Writer.
+- SEO Content Editor.
+- Product Review Writer.
+- Course Content Creator.
+
+Recommend how these skills should be configured, stored, managed and assigned to automation tasks.
+
+Also evaluate how the Autopilot should use these skills.
+
+IMPORTANT:
+
+Autopilot must not blindly publish low-quality, repetitive, fabricated or unverified AI-generated content.
+
+Recommend human approval controls, factual validation, source verification and editorial safeguards.
+
+15. GOOGLE ADSENSE READINESS AUDIT
+
+Evaluate the complete website against Google's current publicly documented publisher policies and AdSense requirements.
+
+Do not claim approval is guaranteed.
+
+Inspect:
+
+- Original and Useful Content.
+- Thin Content.
+- Duplicate Content.
+- Navigation.
+- About Page.
+- Contact Page.
+- Privacy Policy.
+- Terms.
+- Disclaimer.
+- Content Quality.
+- Tool Page Quality.
+- User-Generated Content Moderation.
+- Community Spam.
+- Copyright and Intellectual Property.
+- Misleading Buttons.
+- Accidental Ad Click Risks.
+- Ad Placement.
+- Ad Density.
+- Mobile Ad Experience.
+- Invalid Traffic Risks.
+- Restricted Content Risks.
+- Low-Value Pages.
+- Empty Pages.
+- Site Structure.
+
+Identify specific page types and sections that may create AdSense approval or policy risks.
+
+Recommend:
+
+- Which pages should be improved.
+- Which pages need original content.
+- Which pages need better navigation.
+- Which areas should not display advertisements.
+- Where advertisements could be placed responsibly.
+- What moderation controls are needed.
+
+Distinguish policy requirements from general best practices.
+
+If external research is available, consult current official Google AdSense and Google Publisher Policies documentation.
+
+16. COMPLETE SEO AND SEARCH ENGINE RANKING AUDIT
+
+IMPORTANT ARCHITECTURAL DECISION:
+
+We do NOT want to depend on external SEO plugins such as:
+
+- Yoast SEO.
+- Rank Math SEO.
+- All in One SEO.
+- Similar third-party SEO plugins.
+
+We want our own complete native SEO engine inside hackersshikkhok-theme / hackersshikkhok-core.
+
+Do not recommend making an external SEO plugin a required dependency.
+
+Audit the existing native SEO implementation.
+
+Inspect:
+
+- SEO Meta Titles.
+- Meta Descriptions.
+- Canonical URLs.
+- Open Graph.
+- Twitter Cards.
+- XML Sitemap.
+- Robots.txt.
+- Robots Meta.
+- Breadcrumbs.
+- Structured Data.
+- Article Schema.
+- Website Schema.
+- Organization Schema.
+- Person Schema.
+- Course Schema where appropriate.
+- SoftwareApplication Schema where appropriate.
+- Breadcrumb Schema.
+- Internal Linking.
+- Image Alt Text.
+- Heading Hierarchy.
+- Pagination SEO.
+- Archive SEO.
+- Search Result Indexing.
+- Duplicate URLs.
+- URL Structure.
+- Redirect Management.
+- 404 Handling.
+- Core Web Vitals.
+- Mobile SEO.
+- Crawlability.
+- Indexability.
+
+Identify every duplicate or conflicting SEO output.
+
+Recommend a complete native SEO management interface in our own Admin Panel.
+
+It should provide suitable SEO controls for:
+
+- Articles.
+- Tools.
+- Courses.
+- Community Content.
+- User Profiles where appropriate.
+- Categories.
+- Static Pages.
+
+Also recommend technical SEO reports, sitemap controls, structured data validation and search indexing diagnostics.
+
+Do not promise rankings. Focus on technical correctness, content quality and search accessibility.
+
+17. COMPLETE VISUAL DESIGN AND USER EXPERIENCE AUDIT
+
+Independently evaluate the current website's visual identity.
+
+Do not restrict yourself to the previous suggested design.
+
+You have freedom to propose a better visual direction if justified.
+
+The intended brand direction is:
+
+Premium Futuristic Cybersecurity + Professional Technology Ecosystem.
+
+Evaluate:
+
+- Brand Identity.
+- Color Palette.
+- Typography.
+- Bengali Font Rendering.
+- English Font Rendering.
+- Icons.
+- Buttons.
+- Cards.
+- Borders.
+- Shadows.
+- Gradients.
+- Backgrounds.
+- Animation.
+- Loading States.
+- Empty States.
+- Error States.
+- Navigation.
+- Footer.
+- Spacing.
+- Grid Systems.
+- Section Hierarchy.
+- Visual Consistency.
+
+Identify exactly:
+
+- Which colors should be used.
+- Where each color should be used.
+- Which colors should be avoided.
+- Which sections need gradients.
+- Where animations are useful.
+- Where animations are unnecessary.
+- Where icons should replace emojis.
+- What type of buttons each section needs.
+- What information each card should contain.
+- Which sections should be removed.
+- Which sections should be merged.
+- Which sections should be introduced.
+
+Avoid excessive neon, gaming-style visuals and decorative clutter.
+
+18. MOBILE AND DESKTOP EXPERIENCE — SEPARATE AUDIT
+
+Do not treat mobile responsiveness as simply shrinking the desktop layout.
+
+Inspect mobile and desktop independently.
+
+Test or evaluate:
+
+- 360px.
+- 375px.
+- 390px.
+- 430px.
+- 768px.
+- 1024px.
+- 1280px.
+- 1440px and above.
+
+For each major page, report:
+
+Mobile Problems:
+
+- Header.
+- Navigation.
+- Bottom Dock.
+- Cards.
+- Content Width.
+- Typography.
+- Images.
+- Buttons.
+- Forms.
+- Tool Interfaces.
+- Course Player.
+- Community Feed.
+- Dashboard.
+- Advertisements.
+
+Desktop Problems:
+
+- Header.
+- Navigation.
+- Content Width.
+- Sidebar.
+- Grid.
+- Cards.
+- Whitespace.
+- Typography.
+- Search.
+- Tool Workspace.
+- Course Player.
+- Dashboard.
+
+Recommend appropriate layouts for both.
+
+19. COMPLETE USER JOURNEY AND NAVIGATION AUDIT
+
+Map the actual user journey through the entire website.
+
+Examples:
+
+Homepage → Tools → Tool Details → Tool Execution.
+
+Homepage → Community → Question → Answer → Accepted Solution.
+
+Homepage → Academy → Course → Lesson → Quiz → Certificate.
+
+Homepage → Article → Share → Comment.
+
+User Registration → Profile → Dashboard → Wallet.
+
+User Registration → Profile → Points → Level → Leaderboard.
+
+Identify confusing navigation, unnecessary clicks, dead links, missing CTAs and disconnected features.
+
+Recommend exactly what each important button should do and where it should navigate.
+
+20. SECURITY, PERFORMANCE AND DATA INTEGRITY
+
+Audit:
+
+- Authentication.
+- Authorization.
+- User Capabilities.
+- REST API Permissions.
+- Nonce Validation.
+- Input Sanitization.
+- Output Escaping.
+- SQL Query Safety.
+- File Upload Security.
+- XSS.
+- CSRF.
+- Rate Limiting.
+- Abuse Prevention.
+- Wallet Integrity.
+- Points Integrity.
+- Duplicate Transactions.
+- Backup.
+- Logging.
+- Cron Jobs.
+- AI Job Reliability.
+- Database Query Performance.
+- Asset Loading.
+- Caching.
+- Core Web Vitals.
+
+Classify vulnerabilities and risks by severity.
+
+Never expose secrets, API keys or credentials in your report.
+
+21. NO EXTERNAL PLUGIN DEPENDENCY POLICY
+
+This is a mandatory architectural requirement.
+
+We want to build and manage our own integrated systems inside our existing custom WordPress Core Plugin and Theme.
+
+We do not want to depend on external plugins for:
+
+- SEO.
+- Points.
+- Wallet.
+- Leaderboards.
+- Community.
+- LMS.
+- Automation.
+- Notifications.
+- Content Management.
+- Analytics.
+- Admin Management.
+
+The objective is to implement these capabilities natively where technically appropriate.
+
+You may study the feature concepts and user experiences of established products such as Post Pay Counter and myCred, but do not copy their proprietary code or make them required dependencies.
+
+For every required system, recommend:
+
+- Which existing module should own it.
+- Which new module may be required.
+- Which database tables are needed.
+- Which APIs are needed.
+- Which admin controls are needed.
+- Which frontend interfaces are needed.
+- How it should integrate with the existing architecture.
+
+Do not create duplicate systems unnecessarily.
+
+Existing external plugins may be audited for compatibility, but our custom platform functionality must not depend on them.
+
+22. REQUIRED MASTER AUDIT REPORT
+
+After investigating all the above areas, deliver one comprehensive report.
+
+Organize it into these sections:
+
+A. Complete Architecture and Source Code Audit.
+
+B. Complete Feature Inventory.
+
+C. Financial Balance / Post Pay Counter-Style System Audit.
+
+D. Independent Points / myCred-Style System Audit.
+
+E. Leaderboard and Gamification Audit.
+
+F. Complete Tools Inventory and Functionality Audit.
+
+G. Academy and LMS Audit.
+
+H. Articles, Content and Publishing Audit.
+
+I. User-Generated Content and Sharing Audit.
+
+J. Community, Forum and Q&A Audit.
+
+K. Notifications Audit.
+
+L. Likes, Comments, Views and Reporting Audit.
+
+M. Admin Panel and Management Capabilities Audit.
+
+N. Autopilot and AI Automation Audit.
+
+O. Google AdSense Readiness Audit.
+
+P. Native SEO and Search Ranking Audit.
+
+Q. Complete UI/UX and Visual Design Audit.
+
+R. Separate Mobile and Desktop Audit.
+
+S. User Journey and Navigation Audit.
+
+T. Security, Performance and Database Audit.
+
+U. Missing Features and Technical Problems.
+
+V. Duplicate Systems and Architectural Conflicts.
+
+W. Recommended New Features and Improvements.
+
+X. Proposed Complete Future Architecture.
+
+Y. Recommended Database and Module Architecture.
+
+Z. Complete Phased Implementation Roadmap.
+
+23. REQUIRED FINDINGS FORMAT
+
+For every major subsystem, use this structure:
+
+1. Current Implementation.
+2. Evidence from Source Code.
+3. What Works.
+4. What Is Partially Working.
+5. What Is Broken.
+6. What Is Missing.
+7. User Experience Problems.
+8. Security and Performance Risks.
+9. Recommended Improvements.
+10. Proposed Final Design.
+11. Required Files or Modules.
+12. Implementation Priority.
+
+Use a status classification:
+
+- Fully Implemented.
+- Partially Implemented.
+- Needs Verification.
+- Broken.
+- Missing.
+- Recommended Enhancement.
+
+Also classify priorities:
+
+- Critical.
+- High.
+- Medium.
+- Low.
+
+Where possible, mention exact filenames, class names, functions, hooks, REST routes, database tables and relevant source locations.
+
+Do not make unsupported claims.
+
+If a feature cannot be verified because database access, runtime access or an external service is unavailable, clearly state the limitation.
+
+24. YOUR INDEPENDENT RECOMMENDATIONS
+
+Do not simply repeat my requirements.
+
+I want your independent professional judgment.
+
+If you believe:
+
+- A section should be moved.
+- A feature should be removed.
+- Two modules should be combined.
+- A system should be separated.
+- A different architecture would be better.
+- A better user journey is possible.
+- The existing database structure needs improvement.
+- The current homepage has too many sections.
+- Some tools should have a different page template.
+- The community should have a different navigation model.
+- Autopilot needs a safer publishing workflow.
+- The admin dashboard needs a different structure.
+
+Then explain your reasoning and recommend the better solution.
+
+You are free to challenge our previous design decisions.
+
+Do not implement your suggestions yet.
+
+25. FINAL DECISION AND APPROVAL GATE
+
+After completing the entire audit, prepare:
+
+1. Executive Summary.
+2. Critical Problems.
+3. Recommended Architecture.
+4. Recommended Design System.
+5. Complete Page-by-Page Design Blueprint.
+6. Complete Admin Management Blueprint.
+7. Complete Automation Blueprint.
+8. SEO and AdSense Improvement Plan.
+9. Financial Balance and Points Architecture.
+10. Tools, Community and Academy Improvement Plan.
+11. Final Prioritized Implementation Roadmap.
+
+Then explicitly explain:
+
+- What should be done first.
+- What should be done together.
+- What should be separated into independent phases.
+- Which changes are risky.
+- Which existing features must be preserved.
+- Which new features should be introduced.
+
+Finally, ask me for explicit approval to begin Phase 2.
+
+DO NOT START PHASE 2 AUTOMATICALLY.
+
+DO NOT MODIFY ANY FILES.
+
+DO NOT IMPLEMENT ANYTHING.
+
+DO NOT ASSUME THAT THIS AUDIT IS PERMISSION TO START DEVELOPMENT.
+
+Your only deliverable at this stage is the complete, evidence-based, professional audit report and your independent recommendations.
+
+Wait for my approval after presenting the complete report.
+
+END OF ULTIMATE COMPREHENSIVE AUDIT INSTRUCTION.

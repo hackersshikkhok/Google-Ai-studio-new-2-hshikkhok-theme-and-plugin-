@@ -187,15 +187,10 @@ $raw_notifs = get_user_meta( $current_user_id, '_hs_user_notifications', true );
 $my_notifs  = is_array( $raw_notifs ) ? array_values( $raw_notifs ) : array();
 $unread_notifs = count( array_filter( $my_notifs, static fn( $n ) => empty( $n['read'] ) ) );
 
-// 6. Real Wallet Ledger History
-$ledger_rows  = array();
-$ledger_table = $wpdb->prefix . 'hs_wallet_ledger';
-if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $ledger_table ) ) === $ledger_table ) {
-    $ledger_rows = $wpdb->get_results(
-        $wpdb->prepare( "SELECT * FROM {$ledger_table} WHERE user_id = %d ORDER BY tx_id DESC LIMIT 25", $current_user_id ),
-        ARRAY_A
-    ) ?: array();
-}
+// 6. Real Wallet Ledger History (with resolved clickable target URLs)
+$ledger_rows = class_exists( '\HackersShikkhok\Theme\Modules\Platform\UserEcosystem' )
+    ? \HackersShikkhok\Theme\Modules\Platform\UserEcosystem::get_user_ledger_with_links( $current_user_id, 30 )
+    : array();
 
 // 7. Real Chronological Activity Feed
 $activity_feed = array();
@@ -232,7 +227,7 @@ foreach ( array_slice( $ledger_rows, 0, 5 ) as $lr ) {
         'text' => (string) ( $lr['description'] ?? 'Wallet transaction' ) . ( (int) $lr['points_delta'] > 0 ? ' (+' . (int) $lr['points_delta'] . ' XP)' : '' ),
         'date' => gmdate( 'M d, Y', strtotime( (string) $lr['created_at'] ) ),
         'ts'   => strtotime( (string) $lr['created_at'] ),
-        'url'  => home_url( '/dashboard/?tab=wallet' ),
+        'url'  => (string) ( $lr['target_url'] ?? home_url( '/balance/' ) ),
     );
 }
 usort( $activity_feed, static fn( $a, $b ) => ( $b['ts'] ?? 0 ) <=> ( $a['ts'] ?? 0 ) );
@@ -635,7 +630,12 @@ if ( ! in_array( $active_tab, $valid_tabs, true ) ) {
                                     <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
                                         <td style="padding:10px 8px; color:#929FB2;"><?php echo esc_html( gmdate( 'M d, Y', strtotime( (string) $lr['created_at'] ) ) ); ?></td>
                                         <td style="padding:10px 8px; color:#8B7CFF; text-transform:uppercase; font-weight:700;"><?php echo esc_html( (string) $lr['tx_type'] ); ?></td>
-                                        <td style="padding:10px 8px; color:#E8EEF7;"><?php echo esc_html( (string) $lr['description'] ); ?></td>
+                                        <td style="padding:10px 8px; color:#E8EEF7;">
+                                            <a href="<?php echo esc_url( (string) ( $lr['target_url'] ?? home_url( '/balance/' ) ) ); ?>" style="color:#E8EEF7; text-decoration:none; font-weight:600;">
+                                                <?php echo esc_html( (string) $lr['description'] ); ?>
+                                                <span style="color:#20DCC5; font-size:11px; margin-left:4px;"><?php echo esc_html( (string) ( $lr['target_label'] ?? 'View →' ) ); ?></span>
+                                            </a>
+                                        </td>
                                         <td style="padding:10px 8px; color:#20DCC5;" class="hs-tabular"><?php echo number_format( (float) $lr['amount_bdt'], 2 ); ?></td>
                                         <td style="padding:10px 8px; color:#EABF57;" class="hs-tabular">+<?php echo (int) $lr['points_delta']; ?></td>
                                         <td style="padding:10px 8px; color:#E8EEF7;" class="hs-tabular"><?php echo number_format( (float) $lr['balance_after'], 2 ); ?></td>

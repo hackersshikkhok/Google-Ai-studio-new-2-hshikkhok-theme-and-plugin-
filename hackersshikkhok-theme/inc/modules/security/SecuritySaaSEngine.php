@@ -28,7 +28,7 @@ final class SecuritySaaSEngine {
     public static function register(): void {
         add_action( 'init', array( self::class, 'register_rewrites' ) );
         add_filter( 'query_vars', array( self::class, 'register_query_vars' ) );
-        add_action( 'template_include', array( self::class, 'handle_template_routing' ) );
+        add_filter( 'template_include', array( self::class, 'handle_template_routing' ) );
         add_action( 'rest_api_init', array( self::class, 'register_rest_routes' ) );
 
         // Background Cron worker (scheduled by Core Plugin CronManager)
@@ -70,7 +70,8 @@ final class SecuritySaaSEngine {
         return $vars;
     }
 
-    public static function handle_template_routing( string $template ): string {
+    public static function handle_template_routing( mixed $template ): string {
+        $template_str = is_string( $template ) ? $template : '';
         if ( get_query_var( 'hs_cyber_command' ) ) {
             $theme_template = locate_template( array( 'page-cyber-command.php' ) );
             if ( $theme_template ) {
@@ -82,7 +83,7 @@ final class SecuritySaaSEngine {
                 return $plugin_template;
             }
         }
-        return $template;
+        return $template_str;
     }
 
     public static function register_rest_routes(): void {

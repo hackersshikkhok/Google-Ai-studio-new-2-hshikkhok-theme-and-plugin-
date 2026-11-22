@@ -83,16 +83,19 @@ final class UniversalInteractionEngine {
             update_user_meta( $user_id, '_hs_blocked_users', array_values( array_unique( $blocked ) ) );
             $result_state = 'blocked';
         } elseif ( 'report' === $action ) {
-            $reason = sanitize_text_field( (string) $request->get_param( 'reason' ) ?: 'General policy violation' );
+            $reason  = sanitize_text_field( (string) $request->get_param( 'reason' ) ?: 'General policy violation' );
+            $details = sanitize_textarea_field( (string) $request->get_param( 'details' ) ?: '' );
             $reports = (array) get_option( '_hs_reported_content_queue', array() );
-            $reports[] = array(
-                'reporter_id' => $user_id,
-                'target_id'   => $object_id,
-                'reason'      => $reason,
-                'reported_at' => gmdate( 'Y-m-d H:i:s' ),
-                'status'      => 'pending_moderation',
-            );
-            update_option( '_hs_reported_content_queue', $reports );
+            array_unshift( $reports, array(
+                'post_id'      => $object_id,
+                'user_id'      => $user_id,
+                'target_label' => get_the_title( $object_id ) ?: 'Content #' . $object_id,
+                'reason'       => $reason,
+                'details'      => $details,
+                'reported_at'  => gmdate( 'Y-m-d H:i:s' ),
+                'status'       => 'open',
+            ) );
+            update_option( '_hs_reported_content_queue', array_slice( $reports, 0, 200 ) );
             $result_state = 'reported';
         }
 

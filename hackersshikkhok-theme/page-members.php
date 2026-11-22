@@ -1,7 +1,7 @@
 <?php
 /**
  * Template Name: Community Member Directory
- * Brand: HackersShikkhok (https://hackersshikkhok.com)
+ * Mobile-First · Light/Dark Auto Parity · Community Pillar Accents
  */
 
 declare(strict_types=1);
@@ -66,20 +66,20 @@ usort( $members, static function ( array $a, array $b ) use ( $sort_by ): int {
 } );
 ?>
 
-<main id="primary" class="site-main" style="background:#080D17; color:#E8EEF7; min-height:100vh; padding:28px 16px 90px;">
-    <div style="max-width:1320px; margin:0 auto;">
+<main id="primary" class="site-main hs-portal-shell">
+    <div class="hs-portal-container">
 
-        <header style="background:#101827; border:1px solid rgba(32,220,197,0.28); border-radius:18px; padding:26px; margin-bottom:22px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:18px;">
+        <header class="hs-portal-hero" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:18px;">
             <div>
-                <span style="font-size:11px; font-weight:800; color:#20DCC5; background:rgba(32,220,197,0.12); padding:3px 10px; border-radius:6px; font-family:var(--font-mono);">👥 COMMUNITY DIRECTORY</span>
-                <h1 style="font-size:clamp(1.5rem, 3vw, 2.2rem); font-weight:900; color:#E8EEF7; margin:10px 0 6px;">Researchers, Contributors &amp; Mentors</h1>
-                <p style="color:#929FB2; font-size:13px; margin:0;">Discover security analysts, full-stack authors, and top Q&amp;A problem solvers.</p>
+                <span class="hs-portal-kicker hs-portal-kicker--community">👥 COMMUNITY DIRECTORY</span>
+                <h1 class="hs-portal-title">Researchers, Contributors &amp; Mentors</h1>
+                <p class="hs-portal-subtitle">Discover security analysts, full-stack authors, and top Q&amp;A problem solvers.</p>
             </div>
 
             <form method="get" action="<?php echo esc_url( home_url( '/members/' ) ); ?>" style="display:flex; gap:8px; flex-wrap:wrap;">
-                <input type="search" name="mq" value="<?php echo esc_attr( $search_q ); ?>" placeholder="Search members..." style="background:#080D17; border:1px solid rgba(255,255,255,0.15); color:#E8EEF7; padding:9px 14px; border-radius:8px; font-size:13px; min-width:210px;" />
+                <input type="search" name="mq" value="<?php echo esc_attr( $search_q ); ?>" placeholder="Search members..." style="background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); color:var(--hs-text-main); padding:9px 14px; border-radius:9px; font-size:13px; min-width:210px;" />
                 <input type="hidden" name="sort" value="<?php echo esc_attr( $sort_by ); ?>" />
-                <button type="submit" style="padding:9px 18px; background:#20DCC5; color:#080D17; font-weight:800; border:none; border-radius:8px; cursor:pointer; font-size:13px;">Search</button>
+                <button type="submit" class="hs-btn-pillar hs-btn-pillar--community">Search</button>
             </form>
         </header>
 
@@ -91,41 +91,41 @@ usort( $members, static function ( array $a, array $b ) use ( $sort_by ): int {
         </div>
 
         <?php if ( empty( $members ) ) : ?>
-            <div style="background:#101827; border:1px dashed rgba(255,255,255,0.12); border-radius:16px; padding:40px; text-align:center; color:#929FB2;">
+            <div class="hs-surface-card" style="border-style:dashed; padding:36px; text-align:center; color:var(--hs-text-muted);">
                 No matching members found for "<?php echo esc_html( $search_q ); ?>".
             </div>
         <?php else : ?>
-            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap:18px;">
+            <div class="hs-ds-grid hs-ds-grid--3">
                 <?php foreach ( $members as $m ) :
                     $is_fol = in_array( $m['id'], $following, true );
                 ?>
-                    <article style="background:#101827; border:1px solid rgba(255,255,255,0.08); border-radius:16px; padding:20px; display:flex; flex-direction:column; justify-content:space-between; gap:14px;">
+                    <article class="hs-card hs-card--standard" data-pillar="community">
                         <div>
-                            <div style="display:flex; align-items:center; gap:14px; margin-bottom:12px;">
-                                <img src="<?php echo esc_url( $m['avatar'] ); ?>" alt="<?php echo esc_attr( $m['name'] ); ?>" style="width:54px; height:54px; border-radius:50%; border:2px solid #20DCC5; object-fit:cover; flex-shrink:0;" loading="lazy" />
+                            <div style="display:flex; align-items:center; gap:12px; margin-bottom:10px;">
+                                <img src="<?php echo esc_url( $m['avatar'] ); ?>" alt="<?php echo esc_attr( $m['name'] ); ?>" style="width:52px; height:52px; border-radius:50%; border:2px solid var(--hs-platform-community); object-fit:cover; flex-shrink:0;" loading="lazy" />
                                 <div style="min-width:0;">
-                                    <h3 style="margin:0 0 3px; font-size:1.05rem; font-weight:800;">
-                                        <a href="<?php echo esc_url( $m['url'] ); ?>" style="color:#E8EEF7; text-decoration:none;"><?php echo esc_html( $m['name'] ); ?></a>
+                                    <h3 class="hs-card__title" style="margin:0 0 2px;">
+                                        <a href="<?php echo esc_url( $m['url'] ); ?>"><?php echo esc_html( $m['name'] ); ?></a>
                                     </h3>
-                                    <span style="font-size:11px; color:#8B7CFF; font-weight:700;"><?php echo esc_html( $m['rank'] ); ?></span>
+                                    <span class="hs-card__badge"><?php echo esc_html( $m['rank'] ); ?></span>
                                 </div>
                             </div>
-                            <p style="color:#929FB2; font-size:12.5px; line-height:1.5; margin:0 0 12px;">
+                            <p class="hs-card__excerpt" style="margin:0 0 10px;">
                                 <?php echo esc_html( wp_trim_words( $m['bio'], 18, '...' ) ); ?>
                             </p>
                         </div>
 
                         <div>
-                            <div class="hs-tabular" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; background:#080D17; border-radius:10px; padding:10px; text-align:center; font-size:11px; margin-bottom:12px;">
-                                <div><strong style="display:block; color:#20DCC5; font-size:14px;"><?php echo number_format( $m['xp'] ); ?></strong><span style="color:#929FB2;">XP</span></div>
-                                <div><strong style="display:block; color:#E8EEF7; font-size:14px;"><?php echo (int) $m['posts']; ?></strong><span style="color:#929FB2;">Posts</span></div>
-                                <div><strong style="display:block; color:#EABF57; font-size:14px;"><?php echo (int) $m['answers']; ?></strong><span style="color:#929FB2;">Answers</span></div>
+                            <div class="hs-surface-sub hs-tabular" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; padding:9px; text-align:center; font-size:11px; margin-bottom:12px;">
+                                <div><strong style="display:block; color:var(--hs-platform-community); font-size:14px;"><?php echo number_format( $m['xp'] ); ?></strong><span style="color:var(--hs-text-muted);">XP</span></div>
+                                <div><strong style="display:block; color:var(--hs-text-main); font-size:14px;"><?php echo (int) $m['posts']; ?></strong><span style="color:var(--hs-text-muted);">Posts</span></div>
+                                <div><strong style="display:block; color:var(--hs-platform-editorial); font-size:14px;"><?php echo (int) $m['answers']; ?></strong><span style="color:var(--hs-text-muted);">Answers</span></div>
                             </div>
 
                             <div style="display:flex; gap:8px;">
-                                <a href="<?php echo esc_url( $m['url'] ); ?>" style="flex:1; text-align:center; padding:8px; background:#172435; color:#E8EEF7; border-radius:8px; font-size:12px; font-weight:700; text-decoration:none;">Profile</a>
+                                <a href="<?php echo esc_url( $m['url'] ); ?>" class="hs-btn-ghost" style="flex:1; min-height:36px; padding:6px; font-size:12px;">Profile</a>
                                 <?php if ( $current_id > 0 && $current_id !== $m['id'] ) : ?>
-                                    <button type="button" onclick="hsMemberFollow(<?php echo (int) $m['id']; ?>, this)" style="flex:1; padding:8px; border-radius:8px; border:1px solid rgba(32,220,197,0.35); background:<?php echo $is_fol ? '#20DCC5' : 'transparent'; ?>; color:<?php echo $is_fol ? '#080D17' : '#20DCC5'; ?>; font-size:12px; font-weight:700; cursor:pointer;">
+                                    <button type="button" onclick="hsMemberFollow(<?php echo (int) $m['id']; ?>, this)" style="flex:1; min-height:36px; padding:6px; border-radius:9px; border:1px solid var(--hs-platform-community); background:<?php echo $is_fol ? 'var(--hs-platform-community)' : 'transparent'; ?>; color:<?php echo $is_fol ? '#FFFFFF' : 'var(--hs-platform-community)'; ?>; font-size:12px; font-weight:700; cursor:pointer;">
                                         <?php echo $is_fol ? '✓ Following' : '+ Follow'; ?>
                                     </button>
                                 <?php endif; ?>
@@ -149,8 +149,8 @@ function hsMemberFollow(targetId, btn) {
     .then(function(res) {
         if (res && res.success) {
             btn.textContent = res.followed ? '✓ Following' : '+ Follow';
-            btn.style.background = res.followed ? '#20DCC5' : 'transparent';
-            btn.style.color = res.followed ? '#080D17' : '#20DCC5';
+            btn.style.background = res.followed ? 'var(--hs-platform-community)' : 'transparent';
+            btn.style.color = res.followed ? '#FFFFFF' : 'var(--hs-platform-community)';
         }
     });
 }

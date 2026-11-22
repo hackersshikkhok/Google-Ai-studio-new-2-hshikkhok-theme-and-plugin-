@@ -2,202 +2,177 @@
 /**
  * Single Device Price Template - HackersShikkhok
  * CPT: device_price (URL: /device-prices/{slug}/)
- * Package: HackersShikkhok Theme
- * Brand: HackersShikkhok (https://hackersshikkhok.com)
- * 
- * Google Product Offer Schema Ready, Verified Bangladesh BDT Pricing,
- * RAM/Storage Variant Breakdown, Cross-linked to Full Review.
+ * Mobile-First · Light/Dark Auto Parity · Unified Tokens · Guarded AdSense
  */
 
 declare(strict_types=1);
 
 get_header();
 
-global $post;
-$post_id       = get_the_ID();
-$device_name   = get_post_meta( $post_id, '_hs_price_device_name', true ) ?: get_the_title();
-$price_bdt     = get_post_meta( $post_id, '_hs_price_bdt', true ) ?: 'BDT 42,999';
-$price_type    = get_post_meta( $post_id, '_hs_price_type', true ) ?: 'Official';
-$variants_json = get_post_meta( $post_id, '_hs_price_variants_json', true );
-$availability  = get_post_meta( $post_id, '_hs_price_availability', true ) ?: 'Available in Bangladesh';
-$verified_date = get_post_meta( $post_id, '_hs_price_last_verified', true ) ?: get_the_modified_date( 'Y-m-d' );
-$source_note   = get_post_meta( $post_id, '_hs_price_source', true ) ?: 'Official Brand Showrooms & Authorized Outlets';
-$quick_specs   = get_post_meta( $post_id, '_hs_price_quick_specs', true );
-$review_url    = get_post_meta( $post_id, '_hs_related_review_url', true );
+while ( have_posts() ) :
+    the_post();
+    $post_id       = (int) get_the_ID();
+    $device_name   = (string) ( get_post_meta( $post_id, '_hs_price_device_name', true ) ?: get_the_title() );
+    $price_bdt     = (string) ( get_post_meta( $post_id, '_hs_price_bdt', true ) ?: 'BDT 42,999' );
+    $price_type    = (string) ( get_post_meta( $post_id, '_hs_price_type', true ) ?: 'Official' );
+    $variants_json = (string) get_post_meta( $post_id, '_hs_price_variants_json', true );
+    $availability  = (string) ( get_post_meta( $post_id, '_hs_price_availability', true ) ?: 'Available in Bangladesh' );
+    $verified_date = (string) ( get_post_meta( $post_id, '_hs_price_last_verified', true ) ?: get_the_modified_date( 'Y-m-d' ) );
+    $source_note   = (string) ( get_post_meta( $post_id, '_hs_price_source', true ) ?: 'Official Brand Showrooms & Authorized Outlets' );
+    $quick_specs   = (string) get_post_meta( $post_id, '_hs_price_quick_specs', true );
+    $review_url    = (string) get_post_meta( $post_id, '_hs_related_review_url', true );
 
-$variants = array();
-if ( ! empty( $variants_json ) ) {
-    $decoded = json_decode( (string) $variants_json, true );
-    if ( is_array( $decoded ) ) {
-        $variants = $decoded;
+    $variants = array();
+    if ( '' !== $variants_json ) {
+        $decoded = json_decode( $variants_json, true );
+        if ( is_array( $decoded ) ) {
+            $variants = $decoded;
+        }
     }
-}
 
-$brands = get_the_terms( $post_id, 'device_brand' );
-$brand_name = ( ! empty( $brands ) && ! is_wp_error( $brands ) ) ? $brands[0]->name : 'Device';
+    $brands     = get_the_terms( $post_id, 'device_brand' );
+    $brand_name = ( ! empty( $brands ) && ! is_wp_error( $brands ) ) ? $brands[0]->name : 'Device';
+    $has_ad_eng = class_exists( '\HackersShikkhok\Theme\Modules\Monetization\AdSenseAutomationEngine' );
 ?>
 
-<main id="primary" class="site-main hs-single-price-page" style="background:#06080d; color:#f8fafc; min-height:100vh; padding:32px 16px 80px;">
-    <div style="max-width:1180px; margin:0 auto;">
+<main id="primary" class="site-main hs-single-price-page hs-portal-shell">
+    <div class="hs-portal-container">
 
-        <!-- Breadcrumb Navigation -->
-        <nav class="hs-breadcrumbs" aria-label="Breadcrumb" style="display:flex; align-items:center; gap:8px; font-size:13px; color:#94a3b8; margin-bottom:20px; font-family:var(--font-mono);">
-            <a href="<?php echo esc_url( home_url( '/' ) ); ?>" style="color:#00f5d4; text-decoration:none;">Home</a>
-            <span style="color:#64748b;">/</span>
-            <a href="<?php echo esc_url( home_url( '/device-prices/' ) ); ?>" style="color:#00f5d4; text-decoration:none;">Device Prices</a>
-            <span style="color:#64748b;">/</span>
-            <span style="color:#cbd5e1; font-weight:700;"><?php echo esc_html( $device_name ); ?></span>
+        <nav class="hs-breadcrumb" aria-label="Breadcrumb">
+            <a href="<?php echo esc_url( home_url( '/' ) ); ?>">Home</a>
+            <span>/</span>
+            <a href="<?php echo esc_url( home_url( '/device-prices/' ) ); ?>">Device Prices</a>
+            <span>/</span>
+            <span style="color:var(--hs-text-main);font-weight:700;"><?php echo esc_html( $device_name ); ?></span>
         </nav>
 
-        <!-- Price Showcase Header Banner -->
-        <header style="background:linear-gradient(135deg, rgba(11,17,32,0.98), rgba(15,23,42,0.95)); border:1px solid rgba(16,185,129,0.35); border-radius:20px; padding:32px; margin-bottom:24px; position:relative; overflow:hidden; box-shadow:0 12px 36px rgba(0,0,0,0.6);">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
-                <div style="display:flex; align-items:center; gap:8px;">
-                    <span style="background:rgba(16,185,129,0.12); color:#10b981; border:1px solid rgba(16,185,129,0.35); font-size:11px; font-weight:800; padding:3px 12px; border-radius:999px; text-transform:uppercase;">
-                        <?php echo esc_html( $brand_name ); ?> PRICE IN BANGLADESH
-                    </span>
-                    <span style="background:rgba(0,245,212,0.12); color:#00f5d4; border:1px solid rgba(0,245,212,0.3); font-size:11px; font-weight:800; padding:3px 10px; border-radius:999px;">
-                        <?php echo esc_html( $price_type ); ?>
-                    </span>
-                    <span style="background:rgba(245,158,11,0.12); color:#fbbf24; border:1px solid rgba(245,158,11,0.3); font-size:11px; font-weight:700; padding:3px 10px; border-radius:999px;">
-                        ● <?php echo esc_html( $availability ); ?>
-                    </span>
-                </div>
-                <div style="font-size:12px; color:#94a3b8; font-family:var(--font-mono);">
-                    Last Verified: <strong style="color:#00f5d4;"><?php echo esc_html( $verified_date ); ?></strong>
-                </div>
-            </div>
-
-            <h1 style="font-size:clamp(1.8rem, 4vw, 2.75rem); font-weight:900; color:#fff; margin:0 0 16px; line-height:1.2;">
-                <?php the_title(); ?>
-            </h1>
-
-            <!-- Big Glowing Price Display Card -->
-            <div style="background:#06080d; border:1px solid rgba(16,185,129,0.3); border-radius:16px; padding:20px 24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:18px;">
-                <div>
-                    <span style="font-size:12px; color:#94a3b8; font-weight:700; text-transform:uppercase; letter-spacing:0.5px;">Starting Verified Price</span>
-                    <div style="font-size:clamp(2rem, 5vw, 3rem); font-weight:900; color:#10b981; font-family:var(--font-mono); line-height:1.1; margin-top:4px;">
-                        <?php echo esc_html( $price_bdt ); ?>
+        <div class="hs-portal-split">
+            <div style="min-width:0;">
+                <header class="hs-portal-hero">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <span class="hs-portal-kicker hs-portal-kicker--tools"><?php echo esc_html( $brand_name ); ?> PRICE IN BD</span>
+                            <span class="hs-portal-kicker"><?php echo esc_html( $price_type ); ?></span>
+                            <span class="hs-portal-kicker hs-portal-kicker--community">● <?php echo esc_html( $availability ); ?></span>
+                        </div>
+                        <div style="font-size:12px; color:var(--hs-text-muted); font-family:var(--font-mono);">
+                            Last Verified: <strong style="color:var(--hs-platform-tools);"><?php echo esc_html( $verified_date ); ?></strong>
+                        </div>
                     </div>
-                    <div style="font-size:12px; color:#cbd5e1; margin-top:4px;">
-                        Source: <?php echo esc_html( $source_note ); ?>
-                    </div>
-                </div>
 
-                <?php if ( ! empty( $review_url ) ) : ?>
-                    <a href="<?php echo esc_url( home_url( $review_url ) ); ?>" style="padding:12px 24px; background:#00f5d4; color:#050811; font-weight:800; font-size:13px; border-radius:10px; text-decoration:none; box-shadow:0 0 16px rgba(0,245,212,0.35);">
-                        📖 Read In-Depth Device Review ➔
-                    </a>
+                    <h1 class="hs-portal-title"><?php the_title(); ?></h1>
+
+                    <div class="hs-surface-sub" style="margin:14px 0; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; border-left:4px solid var(--hs-platform-tools);">
+                        <div>
+                            <span style="font-size:11.5px; color:var(--hs-text-muted); font-weight:700; text-transform:uppercase; letter-spacing:0.4px;">Starting Verified Price</span>
+                            <div style="font-size:clamp(1.75rem, 4.5vw, 2.5rem); font-weight:900; color:var(--hs-platform-tools); font-family:var(--font-mono); line-height:1.1; margin-top:4px;">
+                                <?php echo esc_html( $price_bdt ); ?>
+                            </div>
+                            <div style="font-size:12px; color:var(--hs-text-muted); margin-top:4px;">
+                                Source: <?php echo esc_html( $source_note ); ?>
+                            </div>
+                        </div>
+
+                        <?php if ( '' !== $review_url ) : ?>
+                            <a href="<?php echo esc_url( home_url( $review_url ) ); ?>" class="hs-btn-pillar">
+                                📖 Read Full Review ➔
+                            </a>
+                        <?php endif; ?>
+                    </div>
+
+                    <?php if ( '' !== $quick_specs ) : ?>
+                        <div class="hs-surface-sub" style="font-size:13px; font-family:var(--font-mono);">
+                            <strong>Specs Snapshot:</strong> <?php echo esc_html( $quick_specs ); ?>
+                        </div>
+                    <?php endif; ?>
+                </header>
+
+                <?php if ( $has_ad_eng ) : ?>
+                    <?php \HackersShikkhok\Theme\Modules\Monetization\AdSenseAutomationEngine::render_ad_slot_guarded( 'price_single_top' ); ?>
+                <?php endif; ?>
+
+                <section class="hs-surface-card" style="margin-bottom:24px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+                        <div>
+                            <h2 style="font-size:1.2rem; font-weight:800; color:var(--hs-text-main); margin:0 0 4px;">📊 Available Variants &amp; Price Breakdown</h2>
+                            <p style="color:var(--hs-text-muted); font-size:13px; margin:0;">
+                                Official and retail prices across RAM &amp; storage configurations in Bangladesh.
+                            </p>
+                        </div>
+                        <span class="hs-portal-kicker hs-portal-kicker--tools">BDT Verified Ledger</span>
+                    </div>
+
+                    <div style="overflow-x:auto;">
+                        <table class="hs-specs-table">
+                            <thead>
+                                <tr>
+                                    <th>Variant (RAM / Storage)</th>
+                                    <th>Official Price (BDT)</th>
+                                    <th>Price Status</th>
+                                    <th>Availability</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php if ( ! empty( $variants ) ) : ?>
+                                    <?php foreach ( $variants as $v ) : ?>
+                                        <tr>
+                                            <td style="font-weight:700; color:var(--hs-platform-editorial); font-family:var(--font-mono);"><?php echo esc_html( (string) ( $v['variant'] ?? '8GB / 128GB' ) ); ?></td>
+                                            <td style="font-weight:900; color:var(--hs-platform-tools); font-family:var(--font-mono);"><?php echo esc_html( (string) ( $v['price'] ?? $price_bdt ) ); ?></td>
+                                            <td><span class="hs-portal-kicker"><?php echo esc_html( (string) ( $v['type'] ?? $price_type ) ); ?></span></td>
+                                            <td><?php echo esc_html( $availability ); ?></td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                <?php else : ?>
+                                    <tr>
+                                        <td style="font-weight:700; color:var(--hs-platform-editorial); font-family:var(--font-mono);">Base Variant</td>
+                                        <td style="font-weight:900; color:var(--hs-platform-tools); font-family:var(--font-mono);"><?php echo esc_html( $price_bdt ); ?></td>
+                                        <td><span class="hs-portal-kicker"><?php echo esc_html( $price_type ); ?></span></td>
+                                        <td><?php echo esc_html( $availability ); ?></td>
+                                    </tr>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <article class="entry-content hs-price-content hs-surface-card" style="padding:clamp(18px, 3vw, 32px); margin-bottom:24px; font-size:16px; line-height:1.8;">
+                    <h2 style="color:var(--hs-text-main); font-size:1.3rem; font-weight:800; margin-top:0;">
+                        <?php echo esc_html( $device_name ); ?> Price &amp; Market Analysis in Bangladesh
+                    </h2>
+                    <?php the_content(); ?>
+
+                    <div class="hs-surface-sub" style="margin-top:22px; border-left:4px solid var(--hs-platform-tools);">
+                        <strong style="color:var(--hs-platform-tools); font-size:13.5px;">🔍 Price Verification Policy:</strong>
+                        <p style="color:var(--hs-text-muted); font-size:13px; margin:6px 0 0; line-height:1.6;">
+                            HackersShikkhok regularly verifies pricing across authorized showrooms, official brand stores, and trusted retailers in Bangladesh.
+                        </p>
+                    </div>
+                </article>
+
+                <?php if ( '' !== $review_url ) : ?>
+                    <section class="hs-surface-card" style="margin-bottom:24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+                        <div>
+                            <div style="color:var(--hs-platform-editorial); font-weight:800; font-size:11.5px; text-transform:uppercase;">In-Depth Analysis</div>
+                            <h3 style="color:var(--hs-text-main); font-size:1.2rem; font-weight:800; margin:4px 0;">Read Full <?php echo esc_html( $device_name ); ?> Review</h3>
+                            <p style="color:var(--hs-text-muted); font-size:13px; margin:0;">Camera samples, battery benchmarks, pros, cons, and final verdict.</p>
+                        </div>
+                        <a href="<?php echo esc_url( home_url( $review_url ) ); ?>" class="hs-btn-pillar">
+                            View Full Review ➔
+                        </a>
+                    </section>
+                <?php endif; ?>
+
+                <?php if ( $has_ad_eng ) : ?>
+                    <?php \HackersShikkhok\Theme\Modules\Monetization\AdSenseAutomationEngine::render_ad_slot_guarded( 'price_single_bottom' ); ?>
                 <?php endif; ?>
             </div>
 
-            <?php if ( ! empty( $quick_specs ) ) : ?>
-                <div style="color:#cbd5e1; font-size:13px; font-family:var(--font-mono); background:rgba(255,255,255,0.04); padding:10px 16px; border-radius:8px; border:1px solid rgba(255,255,255,0.06);">
-                    <strong>Specs Snapshot:</strong> <?php echo esc_html( $quick_specs ); ?>
-                </div>
-            <?php endif; ?>
-        </header>
-
-        <!-- AdSense Slot (Top of Content) -->
-        <div class="hs-ad-slot-wrap" style="margin-bottom:28px; background:#080d1a; border:1px dashed rgba(255,255,255,0.1); border-radius:12px; padding:12px; text-align:center;">
-            <div style="font-size:10px; font-weight:700; color:#64748b; text-transform:uppercase; letter-spacing:1px; margin-bottom:6px;">Advertisement</div>
-            <div class="hs-ad-banner-placement" style="min-height:90px; display:flex; align-items:center; justify-content:center; color:#94a3b8; font-size:12px;">
-                <?php do_action( 'hs_render_ad_slot', 'price_single_top' ); ?>
-                <span style="color:#64748b;">[ AdSense Responsive Display Unit — Google Verified Placement ]</span>
-            </div>
-        </div>
-
-        <!-- Variant Comparison Pricing Table -->
-        <section style="background:#0b1120; border:1px solid rgba(0,245,212,0.25); border-radius:18px; padding:28px; margin-bottom:32px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; flex-wrap:wrap; gap:10px;">
-                <div>
-                    <h2 style="font-size:1.3rem; font-weight:800; color:#fff; margin:0 0 4px; display:flex; align-items:center; gap:8px;">
-                        <span style="color:#10b981;">📊</span> Available Variants &amp; Price Breakdown
-                    </h2>
-                    <p style="color:#94a3b8; font-size:13px; margin:0;">
-                        Official retail prices across different RAM and internal storage configurations in Bangladesh.
-                    </p>
-                </div>
-                <span style="font-size:11px; font-family:var(--font-mono); color:#10b981; background:rgba(16,185,129,0.1); padding:4px 10px; border-radius:6px; border:1px solid rgba(16,185,129,0.3);">
-                    BDT Verified Ledger
-                </span>
-            </div>
-
-            <div style="overflow-x:auto;">
-                <table style="width:100%; border-collapse:collapse; text-align:left; font-size:14px;">
-                    <thead>
-                        <tr style="border-bottom:1px solid rgba(255,255,255,0.1); color:#94a3b8;">
-                            <th style="padding:12px 14px;">Variant (RAM / Storage)</th>
-                            <th style="padding:12px 14px;">Official Price (BDT)</th>
-                            <th style="padding:12px 14px;">Price Status</th>
-                            <th style="padding:12px 14px;">Availability</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php if ( ! empty( $variants ) ) : ?>
-                            <?php foreach ( $variants as $v ) : ?>
-                                <tr style="border-bottom:1px solid rgba(255,255,255,0.05); color:#fff;">
-                                    <td style="padding:14px; font-weight:700; color:#00f5d4; font-family:var(--font-mono);"><?php echo esc_html( $v['variant'] ?? '8GB / 128GB' ); ?></td>
-                                    <td style="padding:14px; font-weight:900; color:#10b981; font-family:var(--font-mono); font-size:15px;"><?php echo esc_html( $v['price'] ?? $price_bdt ); ?></td>
-                                    <td style="padding:14px;"><span style="background:rgba(0,245,212,0.1); color:#00f5d4; padding:2px 8px; border-radius:4px; font-size:11px;"><?php echo esc_html( $v['type'] ?? $price_type ); ?></span></td>
-                                    <td style="padding:14px; color:#cbd5e1;"><?php echo esc_html( $availability ); ?></td>
-                                </tr>
-                            <?php endforeach; ?>
-                        <?php else : ?>
-                            <tr style="border-bottom:1px solid rgba(255,255,255,0.05); color:#fff;">
-                                <td style="padding:14px; font-weight:700; color:#00f5d4; font-family:var(--font-mono);">Base Variant</td>
-                                <td style="padding:14px; font-weight:900; color:#10b981; font-family:var(--font-mono); font-size:15px;"><?php echo esc_html( $price_bdt ); ?></td>
-                                <td style="padding:14px;"><span style="background:rgba(0,245,212,0.1); color:#00f5d4; padding:2px 8px; border-radius:4px; font-size:11px;"><?php echo esc_html( $price_type ); ?></span></td>
-                                <td style="padding:14px; color:#cbd5e1;"><?php echo esc_html( $availability ); ?></td>
-                            </tr>
-                        <?php endif; ?>
-                    </tbody>
-                </table>
-            </div>
-        </section>
-
-        <!-- Main Editorial Content & Price Assessment -->
-        <article class="entry-content hs-price-content" style="background:#0b1120; border:1px solid rgba(255,255,255,0.08); border-radius:18px; padding:36px; margin-bottom:32px; color:#e2e8f0; font-size:16px; line-height:1.8;">
-            <h3 style="color:#00f5d4; font-size:1.4rem; font-weight:800; margin-top:0;">
-                <?php echo esc_html( $device_name ); ?> Price &amp; Market Analysis in Bangladesh
-            </h3>
-            <?php the_content(); ?>
-
-            <div style="margin-top:28px; background:#070a14; border-left:4px solid #10b981; padding:18px 20px; border-radius:8px;">
-                <strong style="color:#10b981; font-size:14px;">🔍 Price Verification Policy:</strong>
-                <p style="color:#94a3b8; font-size:13px; margin:6px 0 0; line-height:1.6;">
-                    The HackersShikkhok team regularly verifies retail pricing across authorized showrooms, official brand stores, and trusted retailers. Regional prices may vary slightly depending on VAT, taxes, or retailer cashback promotions.
-                </p>
-            </div>
-        </article>
-
-        <!-- Cross-Link to Full Review -->
-        <?php if ( ! empty( $review_url ) ) : ?>
-            <section style="background:linear-gradient(135deg, rgba(0,245,212,0.12), rgba(123,44,191,0.15)); border:1px solid rgba(0,245,212,0.3); border-radius:18px; padding:28px; margin-bottom:32px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
-                <div>
-                    <div style="color:#00f5d4; font-weight:800; font-size:12px; text-transform:uppercase; letter-spacing:0.5px;">WANT COMPLETE IN-DEPTH ANALYSIS?</div>
-                    <h3 style="color:#ffffff; font-size:1.3rem; font-weight:800; margin:4px 0;">Read Full <?php echo esc_html( $device_name ); ?> Review</h3>
-                    <p style="color:#94a3b8; font-size:13px; margin:0;">
-                        Camera samples, battery longevity tests, gaming benchmarks, pros, cons and final verdict.
-                    </p>
-                </div>
-                <a href="<?php echo esc_url( home_url( $review_url ) ); ?>" style="padding:12px 24px; background:#00f5d4; color:#050811; font-weight:800; font-size:13px; border-radius:10px; text-decoration:none; box-shadow:0 0 16px rgba(0,245,212,0.4);">
-                    View Full Review ➔
-                </a>
-            </section>
-        <?php endif; ?>
-
-        <!-- AdSense Slot (Bottom) -->
-        <div class="hs-ad-slot-wrap" style="margin-bottom:32px; background:#080d1a; border:1px dashed rgba(255,255,255,0.1); border-radius:12px; padding:12px; text-align:center;">
-            <div style="font-size:10px; font-weight:700; color:#64748b; text-transform:uppercase; letter-spacing:1px; margin-bottom:6px;">Advertisement</div>
-            <div class="hs-ad-banner-placement" style="min-height:90px; display:flex; align-items:center; justify-content:center; color:#94a3b8; font-size:12px;">
-                <?php do_action( 'hs_render_ad_slot', 'price_single_bottom' ); ?>
-                <span style="color:#64748b;">[ AdSense Native In-Article Display — Verified Placement ]</span>
-            </div>
+            <?php get_sidebar(); ?>
         </div>
 
     </div>
 </main>
 
 <?php
+endwhile;
 get_footer();

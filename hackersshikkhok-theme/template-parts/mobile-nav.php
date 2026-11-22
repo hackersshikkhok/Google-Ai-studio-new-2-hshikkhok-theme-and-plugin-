@@ -24,6 +24,7 @@ $noti_count   = $is_logged_in && class_exists( '\HackersShikkhok\Theme\Modules\C
 
 $curr_uri   = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '/';
 $is_home    = is_front_page() || is_home();
+$is_dash    = str_contains( $curr_uri, '/dashboard' );
 $is_explore = str_contains( $curr_uri, '/explore' ) || str_contains( $curr_uri, '/platform-center' ) || str_contains( $curr_uri, '/center' ) || str_contains( $curr_uri, '/tools' ) || str_contains( $curr_uri, '/academy' );
 $is_comm    = str_contains( $curr_uri, '/forum' ) || str_contains( $curr_uri, '/community' ) || str_contains( $curr_uri, '/qa' ) || is_post_type_archive( 'hs_question' ) || is_singular( 'hs_question' );
 $is_profile = str_contains( $curr_uri, '/profile' ) || is_author() || $is_dash;
@@ -85,7 +86,7 @@ $is_profile = str_contains( $curr_uri, '/profile' ) || is_author() || $is_dash;
 
     <div class="hs-sheet-grid">
         <!-- 1. Write a Post -->
-        <a href="<?php echo esc_url( home_url( '/dashboard/?tab=create' ) ); ?>" class="hs-sheet-item" onclick="closeHsCreateSheet()">
+        <a href="<?php echo esc_url( home_url( '/new-post/' ) ); ?>" class="hs-sheet-item" onclick="closeHsCreateSheet()">
             <span class="hs-sheet-icon">✍️</span>
             <div class="hs-sheet-text">
                 <h4>Write a Post</h4>
@@ -116,7 +117,7 @@ $is_profile = str_contains( $curr_uri, '/profile' ) || is_author() || $is_dash;
             <span class="hs-sheet-icon">⚡</span>
             <div class="hs-sheet-text">
                 <h4>Submit a Tool</h4>
-                <p>Add a client-side security or developer tool to 2,024+ directory</p>
+                <p>Add a client-side security or developer utility to the Verified Tools Lab</p>
             </div>
         </a>
     </div>

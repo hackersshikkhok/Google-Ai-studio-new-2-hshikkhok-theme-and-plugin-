@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class Database {
-    public const DB_VERSION = '4.1.0';
+    public const DB_VERSION = '5.0.0';
 
     public static function register(): void {
         add_action( 'init', array( self::class, 'auto_check_schema' ), 5 );

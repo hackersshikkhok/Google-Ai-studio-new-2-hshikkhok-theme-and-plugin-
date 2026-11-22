@@ -2,8 +2,7 @@
 /**
  * Master Single Course Template - HackersShikkhok
  * CPT: hs_course
- * Dynamic Curriculum Loader, Instructor Profile, Persistent Enrollment & Progress,
- * Assignment Submission, Server-Validated Web Terminal & CTF Flag Verification.
+ * Mobile-First Tabbed LMS Workspace + Light/Dark CSS Tokens + Preserved Terminal/CTF/Assignment JS.
  */
 declare(strict_types=1);
 
@@ -14,19 +13,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 get_header();
 
 global $wpdb;
-$course_id       = get_the_ID();
-$course_slug     = get_post_field( 'post_name', $course_id ) ?: 'course';
-$title           = get_the_title( $course_id ) ?: 'Advanced Cybersecurity & Defensive Principles';
-$category        = get_post_meta( $course_id, '_hs_category_id', true ) ?: 'cybersecurity';
-$level           = (int) get_post_meta( $course_id, '_hs_level', true ) ?: 1;
-$duration        = (int) get_post_meta( $course_id, '_hs_duration_weeks', true ) ?: 6;
-$lessons_count   = (int) get_post_meta( $course_id, '_hs_curriculum_total_lessons', true ) ?: 12;
-$labs_count      = (int) get_post_meta( $course_id, '_hs_curriculum_total_labs', true ) ?: 3;
-$price_bdt       = (float) get_post_meta( $course_id, '_hs_price_bdt', true );
-$author_id       = (int) get_post_field( 'post_author', $course_id );
-$author_name     = get_the_author_meta( 'display_name', $author_id ) ?: 'HackersShikkhok Faculty';
-$author_bio      = get_the_author_meta( 'description', $author_id ) ?: 'Cybersecurity Architect & Defensive Engineering Instructor';
-$author_url      = get_author_posts_url( $author_id );
+$course_id     = get_the_ID();
+$course_slug   = get_post_field( 'post_name', $course_id ) ?: 'course';
+$title         = get_the_title( $course_id ) ?: 'Advanced Cybersecurity & Defensive Principles';
+$category      = sanitize_key( (string) ( get_post_meta( $course_id, '_hs_category_id', true ) ?: 'cyber-defense' ) );
+$level         = (int) get_post_meta( $course_id, '_hs_level', true ) ?: 1;
+$duration      = (int) get_post_meta( $course_id, '_hs_duration_weeks', true ) ?: 6;
+$lessons_count = (int) get_post_meta( $course_id, '_hs_curriculum_total_lessons', true ) ?: 12;
+$labs_count    = (int) get_post_meta( $course_id, '_hs_curriculum_total_labs', true ) ?: 3;
+$price_bdt     = (float) get_post_meta( $course_id, '_hs_price_bdt', true );
+$author_id     = (int) get_post_field( 'post_author', $course_id );
+$author_name   = get_the_author_meta( 'display_name', $author_id ) ?: 'HackersShikkhok Faculty';
+$author_bio    = get_the_author_meta( 'description', $author_id ) ?: 'Cybersecurity Architect & Defensive Engineering Instructor';
+$author_url    = get_author_posts_url( $author_id );
+$faculty_url   = home_url( '/courses/faculty/' . rawurlencode( $category ) . '/' );
 
 $current_user_id = get_current_user_id();
 $is_logged_in    = is_user_logged_in();
@@ -34,8 +34,7 @@ $rest_nonce      = wp_create_nonce( 'wp_rest' );
 $rest_base       = esc_url_raw( rest_url( 'hackersshikkhok/v1' ) );
 $login_url       = wp_login_url( get_permalink( $course_id ) ?: home_url( '/academy/' ) );
 
-// Load dynamic modules from _hs_modules_json or Course_Manager
-$modules = array();
+$modules  = array();
 $raw_mods = get_post_meta( $course_id, '_hs_modules_json', true );
 if ( ! empty( $raw_mods ) ) {
     $decoded = json_decode( (string) $raw_mods, true );
@@ -60,6 +59,12 @@ if ( empty( $modules ) && class_exists( '\HackersShikkhok\Theme\Modules\LMS\Cour
         }
     }
 }
+if ( empty( $modules ) && class_exists( '\HackersShikkhok\Theme\Modules\LMS\VerifiedCoursesSeed' ) ) {
+    $seed_course = \HackersShikkhok\Theme\Modules\LMS\VerifiedCoursesSeed::get_course_by_slug( $course_slug );
+    if ( $seed_course && ! empty( $seed_course['modules'] ) ) {
+        $modules = (array) $seed_course['modules'];
+    }
+}
 if ( empty( $modules ) ) {
     $modules = array(
         array(
@@ -81,7 +86,6 @@ if ( empty( $modules ) ) {
     );
 }
 
-// Persistent enrollment & lesson completion lookup
 $is_enrolled       = false;
 $completed_lessons = array();
 $overall_percent   = 0;
@@ -95,7 +99,7 @@ if ( $is_logged_in ) {
         $row = $wpdb->get_row( $wpdb->prepare( "SELECT completed_lessons, overall_percent FROM {$prog_table} WHERE user_id = %d AND course_id = %d LIMIT 1", $current_user_id, $course_id ), ARRAY_A );
         if ( $row ) {
             $is_enrolled = true;
-            $dec = json_decode( (string) $row['completed_lessons'], true );
+            $dec         = json_decode( (string) $row['completed_lessons'], true );
             if ( is_array( $dec ) ) {
                 $completed_lessons = $dec;
             }
@@ -108,94 +112,101 @@ if ( $is_logged_in ) {
 <style>
 .hs-course-workspace-grid {
     display: grid;
-    grid-template-columns: 1fr 460px;
-    gap: 28px;
+    grid-template-columns: minmax(0, 1fr) 440px;
+    gap: 24px;
     align-items: start;
 }
-@media (max-width: 960px) {
+@media (max-width: 1023px) {
     .hs-course-workspace-grid {
-        grid-template-columns: 1fr !important;
+        grid-template-columns: minmax(0, 1fr) !important;
     }
 }
 </style>
 
-<main id="primary" class="hs-single-course-page" style="background:#080D17; color:#E8EEF7; min-height:100vh; padding:32px 16px 80px;">
-    <div style="max-width:1300px; margin:0 auto;">
+<main id="primary" class="hs-portal-shell hs-single-course-page">
+    <div class="hs-portal-container" style="max-width:1300px;">
 
-        <nav class="hs-breadcrumbs" aria-label="Breadcrumb" style="display:flex; align-items:center; gap:8px; font-size:13px; color:#929FB2; margin-bottom:24px; font-family:var(--font-mono); flex-wrap:wrap;">
-            <a href="<?php echo esc_url( home_url( '/' ) ); ?>" style="color:#20DCC5; text-decoration:none;">Home</a>
-            <span>/</span>
-            <a href="<?php echo esc_url( home_url( '/academy/' ) ); ?>" style="color:#20DCC5; text-decoration:none;">Academy</a>
-            <span>/</span>
-            <span style="color:#E8EEF7; font-weight:700;"><?php echo esc_html( $title ); ?></span>
+        <nav class="hs-breadcrumb" aria-label="Breadcrumb">
+            <a href="<?php echo esc_url( home_url( '/' ) ); ?>">Home</a>
+            <span aria-hidden="true">/</span>
+            <a href="<?php echo esc_url( home_url( '/courses/' ) ); ?>">Academy Courses</a>
+            <span aria-hidden="true">/</span>
+            <a href="<?php echo esc_url( $faculty_url ); ?>"><?php echo esc_html( ucwords( str_replace( '-', ' ', $category ) ) ); ?></a>
+            <span aria-hidden="true">/</span>
+            <span style="color:var(--hs-text-main);font-weight:700;"><?php echo esc_html( $title ); ?></span>
         </nav>
 
-        <!-- Hero Card -->
-        <header style="background:linear-gradient(135deg, #101827, #172435); border:1px solid rgba(32,220,197,0.35); border-radius:24px; padding:32px; margin-bottom:28px; position:relative; overflow:hidden;">
-            <div style="position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg, #20DCC5, #8B7CFF, #EABF57);"></div>
-
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:24px;">
+        <!-- Course Hero Card -->
+        <header class="hs-portal-hero" style="border-top:3px solid var(--hs-platform-academy);">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:22px;">
                 <div style="max-width:780px;">
-                    <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
-                        <span style="background:rgba(32,220,197,0.12); color:#20DCC5; border:1px solid rgba(32,220,197,0.35); font-size:11px; font-weight:800; padding:3px 10px; border-radius:6px; text-transform:uppercase;">
-                            FACULTY: <?php echo esc_html( strtoupper( $category ) ); ?>
-                        </span>
-                        <span style="background:rgba(139,124,255,0.15); color:#8B7CFF; border:1px solid rgba(139,124,255,0.35); font-size:11px; font-weight:800; padding:3px 10px; border-radius:6px;">
-                            LEVEL <?php echo esc_html( (string) $level ); ?>
-                        </span>
-                        <span style="font-size:12px; color:#20DCC5; font-weight:700;">
-                            <?php echo $price_bdt > 0 ? esc_html( 'BDT ' . number_format( $price_bdt, 0 ) ) : '✓ Free Access · Certificate Eligible'; ?>
+                    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;font-size:12px;">
+                        <a href="<?php echo esc_url( $faculty_url ); ?>" class="hs-portal-kicker hs-portal-kicker--academy" style="text-decoration:none;">
+                            <?php echo esc_html( strtoupper( str_replace( '-', ' ', $category ) ) ); ?>
+                        </a>
+                        <span style="font-weight:700;color:var(--hs-platform-academy);">Level <?php echo esc_html( (string) $level ); ?></span>
+                        <span aria-hidden="true" style="color:var(--hs-text-muted);">·</span>
+                        <span style="color:var(--hs-platform-tools);font-weight:700;">
+                            <?php echo $price_bdt > 0 ? esc_html( 'BDT ' . number_format( $price_bdt, 0 ) ) : 'Free Access · Certificate Eligible'; ?>
                         </span>
                     </div>
 
-                    <h1 style="font-size:clamp(1.7rem, 3.8vw, 2.5rem); font-weight:900; color:#E8EEF7; margin:0 0 12px; line-height:1.2;">
-                        <?php echo esc_html( $title ); ?>
-                    </h1>
-                    <p style="color:#929FB2; font-size:15px; line-height:1.6; margin:0 0 18px;">
+                    <h1 class="hs-portal-title"><?php echo esc_html( $title ); ?></h1>
+                    <p class="hs-portal-subtitle" style="margin-bottom:16px;">
                         <?php echo esc_html( get_the_excerpt() ?: 'Hands-on cybersecurity and engineering course featuring structured modules, sandboxed terminal labs, assignments, and HMAC-verified certification.' ); ?>
                     </p>
 
-                    <div style="display:flex; align-items:center; gap:18px; flex-wrap:wrap; font-size:13px; color:#E8EEF7; font-family:var(--font-mono);">
+                    <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--hs-text-main);font-family:var(--font-mono);font-variant-numeric:tabular-nums;">
                         <span>⏱️ <?php echo (int) $duration; ?> Weeks</span>
                         <span>📚 <?php echo (int) $lessons_count; ?> Lessons</span>
                         <span>🧪 <?php echo (int) $labs_count; ?> CTF Labs</span>
-                        <span>📊 Progress: <strong id="hs-hero-prog-pct"><?php echo (int) $overall_percent; ?>%</strong></span>
+                        <span>📊 Progress: <strong id="hs-hero-prog-pct" style="color:var(--hs-platform-academy);"><?php echo (int) $overall_percent; ?>%</strong></span>
                     </div>
                 </div>
 
                 <!-- Right Enrollment Card -->
-                <div style="background:#080D17; border:1px solid rgba(32,220,197,0.35); border-radius:18px; padding:22px; min-width:260px; flex:0 1 300px; text-align:center;">
-                    <div style="font-size:11px; color:#929FB2; text-transform:uppercase; font-weight:700; margin-bottom:6px;">Course Completion Rewards</div>
-                    <div style="font-size:1.6rem; font-weight:900; color:#20DCC5; font-family:var(--font-mono); margin-bottom:4px;">+500 Scholar XP</div>
-                    <div style="font-size:12px; color:#EABF57; font-weight:700; margin-bottom:16px;">Verified HMAC Certificate on 100% + Quiz</div>
+                <div class="hs-surface-sub" style="min-width:250px;flex:0 1 300px;text-align:center;padding:20px;border-radius:14px;">
+                    <div style="font-size:11px;color:var(--hs-text-muted);text-transform:uppercase;font-weight:700;margin-bottom:4px;">Course Completion Rewards</div>
+                    <div style="font-size:1.5rem;font-weight:900;color:var(--hs-platform-academy);font-family:var(--font-mono);margin-bottom:4px;">+500 Scholar XP</div>
+                    <div style="font-size:12px;color:var(--hs-platform-community);font-weight:700;margin-bottom:14px;">Verified HMAC Certificate on 100% + Quiz</div>
 
                     <?php if ( $is_logged_in ) : ?>
-                        <button type="button" id="hs-enroll-btn" data-enrolled="<?php echo $is_enrolled ? '1' : '0'; ?>" style="width:100%; min-height:44px; background:<?php echo $is_enrolled ? '#10b981' : '#20DCC5'; ?>; color:#080D17; border:none; padding:12px; border-radius:10px; font-weight:900; font-size:14px; cursor:pointer;">
+                        <button type="button" id="hs-enroll-btn" data-enrolled="<?php echo $is_enrolled ? '1' : '0'; ?>"
+                                class="hs-btn-pillar hs-btn-pillar--academy"
+                                style="width:100%;<?php echo $is_enrolled ? 'background:#10b981;' : ''; ?>">
                             <?php echo $is_enrolled ? '✓ Enrolled in Course' : '🚀 Enroll & Track Progress'; ?>
                         </button>
                     <?php else : ?>
-                        <a href="<?php echo esc_url( $login_url ); ?>" style="display:block; width:100%; box-sizing:border-box; padding:12px; background:#20DCC5; color:#080D17; border-radius:10px; font-weight:900; font-size:14px; text-decoration:none;">
+                        <a href="<?php echo esc_url( $login_url ); ?>" class="hs-btn-pillar hs-btn-pillar--academy" style="width:100%;box-sizing:border-box;">
                             Sign In to Enroll →
                         </a>
                     <?php endif; ?>
 
-                    <a href="<?php echo esc_url( home_url( '/academy/?course_id=' . urlencode( $course_slug ) ) ); ?>" style="display:block; margin-top:10px; color:#20DCC5; font-size:12px; font-weight:700; text-decoration:none;">
+                    <a href="<?php echo esc_url( home_url( '/academy/?course_id=' . urlencode( $course_slug ) ) ); ?>"
+                       style="display:block;margin-top:10px;color:var(--hs-platform-academy);font-size:12px;font-weight:700;text-decoration:none;">
                         Open Full 3-Column LMS Player ↗
                     </a>
                 </div>
             </div>
         </header>
 
-        <!-- Dynamic Architecture SVG Diagram -->
-        <section style="background:#101827; border:1px solid rgba(139,124,255,0.3); border-radius:20px; padding:24px; margin-bottom:28px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
-                <h3 style="color:#E8EEF7; font-size:1.15rem; font-weight:800; margin:0;">🛡️ Defensive Execution Architecture Flow</h3>
-                <span style="font-size:11px; color:#8B7CFF; font-family:var(--font-mono);">Server-Validated CTF Pipeline</span>
+        <!-- Mobile-First Stage Switcher Tabs (Visible on <1024px) -->
+        <div class="hs-lms-mobile-tabs" role="tablist" aria-label="Course Workspace Views">
+            <button type="button" class="hs-lms-tab-btn is-active" data-course-pane="syllabus">📚 Curriculum &amp; Progress</button>
+            <button type="button" class="hs-lms-tab-btn" data-course-pane="lab">💻 Lab Terminal &amp; CTF</button>
+            <button type="button" class="hs-lms-tab-btn" data-course-pane="arch">🛡️ Architecture &amp; Assignment</button>
+        </div>
+
+        <!-- Architecture Diagram Pane -->
+        <section class="hs-surface-card hs-lms-pane is-mobile-hidden" data-pane-group="arch" style="margin-bottom:24px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+                <h3 style="color:var(--hs-text-main);font-size:1.1rem;font-weight:800;margin:0;">🛡️ Defensive Execution Architecture Flow</h3>
+                <span style="font-size:11px;color:var(--hs-platform-academy);font-family:var(--font-mono);">Server-Validated CTF Pipeline</span>
             </div>
-            <div style="background:#080D17; border-radius:12px; padding:14px; border:1px solid rgba(255,255,255,0.06); overflow-x:auto;">
+            <div class="hs-code-surface" style="padding:14px;overflow-x:auto;">
                 <?php echo class_exists( '\HackersShikkhok\Theme\Modules\LMS\SVG_Annotator' )
                     ? \HackersShikkhok\Theme\Modules\LMS\SVG_Annotator::render_diagram( 'sqli_prevention' )
-                    : '<p style="color:#929FB2;margin:0;">Interactive SVG workflow enabled in Academy Player.</p>'; ?>
+                    : '<p style="margin:0;">Interactive SVG workflow enabled in Academy Player.</p>'; ?>
             </div>
         </section>
 
@@ -203,42 +214,44 @@ if ( $is_logged_in ) {
         <div class="hs-course-workspace-grid">
 
             <!-- LEFT: Dynamic Syllabus & Instructor -->
-            <div style="display:flex; flex-direction:column; gap:24px;">
-                <section style="background:#101827; border:1px solid rgba(255,255,255,0.08); border-radius:20px; padding:26px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:18px;">
-                        <h3 style="color:#E8EEF7; font-size:1.25rem; font-weight:800; margin:0;">📚 Dynamic Course Curriculum</h3>
-                        <span id="hs-syllabus-prog-pill" style="background:rgba(32,220,197,0.12); color:#20DCC5; border:1px solid rgba(32,220,197,0.3); font-size:12px; font-weight:800; padding:4px 12px; border-radius:999px;">
+            <div style="display:flex;flex-direction:column;gap:22px;">
+                <section class="hs-surface-card hs-lms-pane" data-pane-group="syllabus">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:18px;">
+                        <h3 style="color:var(--hs-text-main);font-size:1.2rem;font-weight:800;margin:0;">📚 Dynamic Course Curriculum</h3>
+                        <span id="hs-syllabus-prog-pill"
+                              style="background:var(--hs-platform-academy-soft);color:var(--hs-platform-academy);font-size:12px;font-weight:800;padding:4px 12px;border-radius:9px;font-family:var(--font-mono);">
                             <?php echo (int) $overall_percent; ?>% Completed
                         </span>
                     </div>
 
                     <?php foreach ( $modules as $m_idx => $mod ) :
-                        $m_title = (string) ( $mod['moduleTitleEn'] ?? ( $mod['moduleTitleBn'] ?? ( 'Module ' . ( $m_idx + 1 ) ) ) );
+                        $m_title     = (string) ( $mod['moduleTitleEn'] ?? ( $mod['moduleTitleBn'] ?? ( 'Module ' . ( $m_idx + 1 ) ) ) );
                         $mod_lessons = (array) ( $mod['lessons'] ?? array() );
                     ?>
-                        <div style="border:1px solid rgba(255,255,255,0.08); border-radius:12px; margin-bottom:14px; overflow:hidden;">
-                            <div style="padding:14px 18px; background:#172435; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-                                <strong style="color:#E8EEF7; font-size:14px;"><?php echo esc_html( $m_title ); ?></strong>
-                                <span style="font-size:12px; color:#20DCC5; font-family:var(--font-mono);"><?php echo count( $mod_lessons ); ?> Lessons</span>
+                        <div style="border:1px solid var(--hs-border-line);border-radius:12px;margin-bottom:14px;overflow:hidden;">
+                            <div style="padding:12px 16px;background:var(--hs-bg-elevated);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                                <strong style="color:var(--hs-text-main);font-size:14px;"><?php echo esc_html( $m_title ); ?></strong>
+                                <span style="font-size:12px;color:var(--hs-platform-academy);font-family:var(--font-mono);font-weight:700;"><?php echo count( $mod_lessons ); ?> Lessons</span>
                             </div>
-                            <div style="padding:12px 18px; background:#080D17; display:flex; flex-direction:column; gap:10px;">
+                            <div style="padding:12px 16px;background:var(--hs-card-bg);display:flex;flex-direction:column;gap:10px;">
                                 <?php foreach ( $mod_lessons as $l_idx => $les ) :
                                     $lid     = (string) ( $les['id'] ?? ( 'm' . ( $m_idx + 1 ) . '_l' . ( $l_idx + 1 ) ) );
                                     $ltitle  = (string) ( $les['titleEn'] ?? ( $les['titleBn'] ?? 'Lesson' ) );
                                     $ldur    = (string) ( $les['duration'] ?? '15m' );
                                     $is_done = in_array( $lid, $completed_lessons, true );
                                 ?>
-                                    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:13px; border-bottom:1px solid rgba(255,255,255,0.04); padding-bottom:8px;">
+                                    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;border-bottom:1px solid var(--hs-border-line);padding-bottom:8px;">
                                         <div>
-                                            <span style="color:#E8EEF7; font-weight:600;"><?php echo esc_html( $ltitle ); ?></span>
-                                            <span style="color:#929FB2; font-size:11px; margin-left:8px;"><?php echo esc_html( $ldur ); ?></span>
+                                            <span style="color:var(--hs-text-main);font-weight:600;"><?php echo esc_html( $ltitle ); ?></span>
+                                            <span style="color:var(--hs-text-muted);font-size:11px;margin-left:8px;"><?php echo esc_html( $ldur ); ?></span>
                                         </div>
                                         <?php if ( $is_logged_in ) : ?>
-                                            <button type="button" class="hs-lesson-done-btn" data-lesson-id="<?php echo esc_attr( $lid ); ?>" style="padding:5px 12px; border-radius:6px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid rgba(32,220,197,0.35); background:<?php echo $is_done ? '#10b981' : '#172435'; ?>; color:<?php echo $is_done ? '#080D17' : '#20DCC5'; ?>;">
+                                            <button type="button" class="hs-lesson-done-btn" data-lesson-id="<?php echo esc_attr( $lid ); ?>"
+                                                    style="padding:5px 12px;border-radius:7px;font-size:11px;font-weight:800;cursor:pointer;border:1px solid var(--hs-platform-academy);background:<?php echo $is_done ? '#10b981' : 'var(--hs-bg-elevated)'; ?>;color:<?php echo $is_done ? '#ffffff' : 'var(--hs-platform-academy)'; ?>;white-space:nowrap;">
                                                 <?php echo $is_done ? '✓ Done' : 'Mark Complete'; ?>
                                             </button>
                                         <?php else : ?>
-                                            <span style="color:#929FB2; font-size:11px;">Sign in</span>
+                                            <span style="color:var(--hs-text-muted);font-size:11px;">Sign in</span>
                                         <?php endif; ?>
                                     </div>
                                 <?php endforeach; ?>
@@ -247,74 +260,77 @@ if ( $is_logged_in ) {
                     <?php endforeach; ?>
 
                     <!-- Real Instructor Card -->
-                    <div style="margin-top:20px; padding:18px; background:#080D17; border-radius:14px; border:1px solid rgba(255,255,255,0.08); display:flex; align-items:center; gap:14px;">
-                        <?php echo get_avatar( $author_id, 54, '', $author_name, array( 'style' => 'border-radius:50%; border:2px solid #20DCC5;' ) ); ?>
+                    <div class="hs-surface-sub" style="margin-top:18px;display:flex;align-items:center;gap:14px;">
+                        <?php echo get_avatar( $author_id, 54, '', $author_name, array( 'style' => 'border-radius:50%;border:2px solid var(--hs-platform-academy);' ) ); ?>
                         <div>
-                            <div style="color:#E8EEF7; font-weight:800; font-size:14px;">
-                                <a href="<?php echo esc_url( $author_url ); ?>" style="color:#E8EEF7; text-decoration:none;"><?php echo esc_html( $author_name ); ?></a>
+                            <div style="font-weight:800;font-size:14px;">
+                                <a href="<?php echo esc_url( $author_url ); ?>" style="color:var(--hs-text-main);text-decoration:none;"><?php echo esc_html( $author_name ); ?></a>
                             </div>
-                            <div style="color:#929FB2; font-size:12px; margin:2px 0 6px;"><?php echo esc_html( $author_bio ); ?></div>
-                            <a href="<?php echo esc_url( $author_url ); ?>" style="color:#20DCC5; font-weight:700; font-size:12px; text-decoration:none;">View Instructor Profile →</a>
+                            <div style="color:var(--hs-text-muted);font-size:12px;margin:2px 0 6px;"><?php echo esc_html( $author_bio ); ?></div>
+                            <a href="<?php echo esc_url( $author_url ); ?>" style="color:var(--hs-platform-academy);font-weight:700;font-size:12px;text-decoration:none;">View Instructor Profile →</a>
                         </div>
                     </div>
                 </section>
 
                 <!-- Assignment Submission Box -->
-                <section style="background:#101827; border:1px solid rgba(139,124,255,0.3); border-radius:20px; padding:24px;">
-                    <h3 style="color:#E8EEF7; font-size:1.15rem; font-weight:800; margin:0 0 8px;">📝 Lab Assignment Submission</h3>
-                    <p style="color:#929FB2; font-size:13px; margin:0 0 14px;">Submit your mitigation write-up, proof-of-concept patch, or GitHub gist URL for evaluation.</p>
+                <section class="hs-surface-card hs-lms-pane is-mobile-hidden" data-pane-group="arch">
+                    <h3 style="color:var(--hs-text-main);font-size:1.15rem;font-weight:800;margin:0 0 8px;">📝 Lab Assignment Submission</h3>
+                    <p style="color:var(--hs-text-muted);font-size:13px;margin:0 0 14px;">Submit your mitigation write-up, proof-of-concept patch, or GitHub gist URL for evaluation.</p>
                     <?php if ( $is_logged_in ) : ?>
-                        <form id="hs-assignment-form" style="display:flex; flex-direction:column; gap:10px;">
-                            <textarea id="hs-assignment-text" rows="4" required placeholder="Paste your analysis, patch diff, or repository URL..." style="width:100%; box-sizing:border-box; background:#080D17; border:1px solid rgba(255,255,255,0.12); border-radius:10px; padding:12px; color:#E8EEF7; font-size:13px;"></textarea>
-                            <button type="submit" style="min-height:42px; align-self:flex-start; padding:10px 20px; background:#8B7CFF; color:#fff; font-weight:800; border:none; border-radius:8px; cursor:pointer; font-size:13px;">Submit Lab Assignment</button>
+                        <form id="hs-assignment-form" style="display:flex;flex-direction:column;gap:10px;">
+                            <textarea id="hs-assignment-text" rows="4" required placeholder="Paste your analysis, patch diff, or repository URL..."
+                                      style="width:100%;box-sizing:border-box;background:var(--hs-bg-elevated);border:1px solid var(--hs-border-line);border-radius:10px;padding:12px;color:var(--hs-text-main);font-size:13px;"></textarea>
+                            <button type="submit" class="hs-btn-pillar hs-btn-pillar--academy" style="align-self:flex-start;">Submit Lab Assignment</button>
                         </form>
-                        <div id="hs-assignment-msg" style="display:none; margin-top:10px; font-size:12px; font-weight:700;"></div>
+                        <div id="hs-assignment-msg" style="display:none;margin-top:10px;font-size:12px;font-weight:700;"></div>
                     <?php else : ?>
-                        <a href="<?php echo esc_url( $login_url ); ?>" style="color:#20DCC5; font-weight:700; font-size:13px;">Sign in to submit assignments →</a>
+                        <a href="<?php echo esc_url( $login_url ); ?>" style="color:var(--hs-platform-academy);font-weight:700;font-size:13px;">Sign in to submit assignments →</a>
                     <?php endif; ?>
                 </section>
             </div>
 
             <!-- RIGHT: Server-Validated CTF Box & Web Terminal -->
-            <div style="display:flex; flex-direction:column; gap:20px;">
-                <div style="background:#101827; border:1px solid rgba(244,63,94,0.45); border-radius:20px; padding:24px;">
-                    <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
+            <div class="hs-lms-pane is-mobile-hidden" data-pane-group="lab" style="display:flex;flex-direction:column;gap:20px;">
+                <div class="hs-surface-card" style="border-color:rgba(244,63,94,0.4);">
+                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
                         <span style="font-size:20px;">🚩</span>
-                        <h4 style="color:#E8EEF7; font-size:1.1rem; font-weight:800; margin:0;">Server-Validated CTF Flag</h4>
+                        <h4 style="color:var(--hs-text-main);font-size:1.1rem;font-weight:800;margin:0;">Server-Validated CTF Flag</h4>
                     </div>
-                    <p style="color:#929FB2; font-size:12px; margin:0 0 14px; line-height:1.5;">
+                    <p style="color:var(--hs-text-muted);font-size:12.5px;margin:0 0 14px;line-height:1.5;">
                         Explore the sandbox terminal below (try <code>help</code>, <code>ls</code>, <code>cat flag.txt</code>, or <code>exploit sqli</code>) to discover the flag token, then verify it server-side.
                     </p>
 
-                    <div id="hs-flag-alert" style="display:none; padding:10px 14px; border-radius:8px; margin-bottom:12px; font-size:12px; font-weight:700;"></div>
+                    <div id="hs-flag-alert" style="display:none;padding:10px 14px;border-radius:8px;margin-bottom:12px;font-size:12px;font-weight:700;"></div>
 
-                    <div style="display:flex; gap:8px; margin-bottom:12px;">
-                        <input type="text" id="hs-ctf-flag-input" placeholder="FLAG{...} or HS{...}" style="flex:1; min-width:0; background:#080D17; border:1px solid rgba(244,63,94,0.35); color:#20DCC5; font-family:var(--font-mono); font-size:13px; padding:11px 12px; border-radius:8px; outline:none;" />
-                        <button type="button" id="hs-ctf-submit-btn" style="background:#f43f5e; color:#ffffff; border:none; padding:11px 16px; border-radius:8px; font-weight:800; font-size:13px; cursor:pointer;">Verify</button>
+                    <div style="display:flex;gap:8px;margin-bottom:12px;">
+                        <input type="text" id="hs-ctf-flag-input" placeholder="FLAG{...} or HS{...}"
+                               class="hs-code-surface"
+                               style="flex:1;min-width:0;font-family:var(--font-mono);font-size:13px;padding:10px 12px;border-radius:8px;outline:none;" />
+                        <button type="button" id="hs-ctf-submit-btn" style="background:#f43f5e;color:#ffffff;border:none;padding:10px 16px;border-radius:8px;font-weight:800;font-size:13px;cursor:pointer;">Verify</button>
                     </div>
 
-                    <div style="display:flex; justify-content:space-between; font-size:11px; font-family:var(--font-mono); color:#929FB2;">
+                    <div style="display:flex;justify-content:space-between;font-size:11px;font-family:var(--font-mono);color:var(--hs-text-muted);">
                         <span>HMAC &amp; Rate-Limit Protected</span>
-                        <span style="color:#20DCC5;">Reward: +BDT 10 · +150 XP</span>
+                        <span style="color:var(--hs-platform-tools);font-weight:700;">Reward: +150 Scholar XP</span>
                     </div>
                 </div>
 
-                <!-- Server-Side Web Terminal -->
-                <div style="background:#080D17; border:1px solid rgba(32,220,197,0.35); border-radius:20px; overflow:hidden;">
-                    <div style="background:#101827; padding:10px 16px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.08);">
-                        <span style="font-size:11px; font-family:var(--font-mono); color:#929FB2;">bash — sandbox@hackersshikkhok:~</span>
-                        <span style="font-size:10px; font-family:var(--font-mono); color:#20DCC5;">● SERVER SANDBOX</span>
+                <!-- Server-Side Web Terminal (Kept dark code surface for terminal readability) -->
+                <div class="hs-code-surface" style="border:1px solid var(--hs-platform-tools);overflow:hidden;">
+                    <div style="background:rgba(15,23,42,0.9);padding:10px 14px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.08);">
+                        <span style="font-size:11px;font-family:var(--font-mono);color:#94a3b8;">bash — sandbox@hackersshikkhok:~</span>
+                        <span style="font-size:10px;font-family:var(--font-mono);color:#20DCC5;">SERVER SANDBOX</span>
                     </div>
 
-                    <div id="hs-terminal-output" style="height:250px; overflow-y:auto; padding:14px; font-family:var(--font-mono); font-size:12px; line-height:1.6; color:#20DCC5;">
+                    <div id="hs-terminal-output" style="height:250px;overflow-y:auto;padding:14px;font-family:var(--font-mono);font-size:12px;line-height:1.6;color:#20DCC5;">
                         <div>HackersShikkhok Cyber Lab Environment</div>
                         <div>Type <span style="color:#EABF57;">'help'</span> or <span style="color:#EABF57;">'ls'</span> to begin reconnaissance.</div>
-                        <div style="color:#929FB2; margin-bottom:8px;">----------------------------------------</div>
+                        <div style="color:#94a3b8;margin-bottom:8px;">----------------------------------------</div>
                     </div>
 
-                    <form id="hs-terminal-form" style="display:flex; background:#101827; border-top:1px solid rgba(255,255,255,0.08); padding:8px 12px; align-items:center;">
-                        <span style="color:#20DCC5; font-family:var(--font-mono); font-size:12px; margin-right:8px;">operative@hs:~$</span>
-                        <input type="text" id="hs-terminal-input" placeholder="help, ls, scan, exploit sqli, clear" autocomplete="off" style="flex:1; background:transparent; border:none; outline:none; color:#E8EEF7; font-family:var(--font-mono); font-size:12px;" />
+                    <form id="hs-terminal-form" style="display:flex;background:rgba(15,23,42,0.9);border-top:1px solid rgba(255,255,255,0.08);padding:8px 12px;align-items:center;">
+                        <span style="color:#20DCC5;font-family:var(--font-mono);font-size:12px;margin-right:8px;">operative@hs:~$</span>
+                        <input type="text" id="hs-terminal-input" placeholder="help, ls, scan, exploit sqli, clear" autocomplete="off" style="flex:1;background:transparent;border:none;outline:none;color:#E8EEF7;font-family:var(--font-mono);font-size:12px;" />
                     </form>
                 </div>
             </div>
@@ -328,8 +344,25 @@ if ( $is_logged_in ) {
     const restBase   = '<?php echo esc_js( $rest_base ); ?>';
     const nonce      = '<?php echo esc_js( $rest_nonce ); ?>';
     const courseId   = <?php echo (int) $course_id; ?>;
+    const courseSlug = '<?php echo esc_js( $course_slug ); ?>';
     const isLoggedIn = <?php echo $is_logged_in ? 'true' : 'false'; ?>;
     const loginUrl   = '<?php echo esc_js( $login_url ); ?>';
+
+    // Mobile-First Stage Tab Switcher
+    document.querySelectorAll('.hs-lms-tab-btn[data-course-pane]').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const pane = btn.getAttribute('data-course-pane');
+            document.querySelectorAll('.hs-lms-tab-btn[data-course-pane]').forEach(b => b.classList.remove('is-active'));
+            btn.classList.add('is-active');
+            document.querySelectorAll('.hs-lms-pane[data-pane-group]').forEach(el => {
+                if (el.getAttribute('data-pane-group') === pane) {
+                    el.classList.remove('is-mobile-hidden');
+                } else {
+                    el.classList.add('is-mobile-hidden');
+                }
+            });
+        });
+    });
 
     const termOutput = document.getElementById('hs-terminal-output');
     const termInput  = document.getElementById('hs-terminal-input');
@@ -373,7 +406,6 @@ if ( $is_logged_in ) {
         });
     }
 
-    // Server-Side CTF Flag Verification (Zero hardcoded flags in client JS)
     const flagInput = document.getElementById('hs-ctf-flag-input');
     const flagBtn   = document.getElementById('hs-ctf-submit-btn');
     const flagAlert = document.getElementById('hs-flag-alert');
@@ -394,13 +426,13 @@ if ( $is_logged_in ) {
             .then(d => {
                 flagAlert.style.display = 'block';
                 if (d.is_correct) {
-                    flagAlert.style.background = 'rgba(32,220,197,0.15)';
-                    flagAlert.style.border = '1px solid #20DCC5';
-                    flagAlert.style.color = '#20DCC5';
+                    flagAlert.style.background = 'rgba(16,185,129,0.14)';
+                    flagAlert.style.border = '1px solid #10b981';
+                    flagAlert.style.color = '#10b981';
                 } else {
-                    flagAlert.style.background = 'rgba(244,63,94,0.15)';
+                    flagAlert.style.background = 'rgba(244,63,94,0.14)';
                     flagAlert.style.border = '1px solid #f43f5e';
-                    flagAlert.style.color = '#fb7185';
+                    flagAlert.style.color = '#f43f5e';
                 }
                 flagAlert.textContent = d.message || 'Verification complete.';
             })
@@ -415,7 +447,6 @@ if ( $is_logged_in ) {
         });
     }
 
-    // Persistent Course Enrollment
     const enrollBtn = document.getElementById('hs-enroll-btn');
     if (enrollBtn) {
         enrollBtn.addEventListener('click', function() {
@@ -439,7 +470,6 @@ if ( $is_logged_in ) {
         });
     }
 
-    // Per-lesson completion
     document.querySelectorAll('.hs-lesson-done-btn').forEach(btn => {
         btn.addEventListener('click', function() {
             const lid = btn.getAttribute('data-lesson-id');
@@ -447,14 +477,14 @@ if ( $is_logged_in ) {
             fetch(restBase + '/academy/progress', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': nonce },
-                body: JSON.stringify({ course_id: courseId, lesson_id: lid })
+                body: JSON.stringify({ course_id: courseId, course_slug: courseSlug, lesson_id: lid })
             })
             .then(r => r.json())
             .then(d => {
                 if (d.success) {
                     btn.textContent = '✓ Done';
                     btn.style.background = '#10b981';
-                    btn.style.color = '#080D17';
+                    btn.style.color = '#ffffff';
                     const pct = d.overall_percent + '%';
                     const heroP = document.getElementById('hs-hero-prog-pct');
                     const pillP = document.getElementById('hs-syllabus-prog-pill');
@@ -466,7 +496,6 @@ if ( $is_logged_in ) {
         });
     });
 
-    // Assignment submission
     const assignForm = document.getElementById('hs-assignment-form');
     const assignMsg  = document.getElementById('hs-assignment-msg');
     if (assignForm) {
@@ -483,7 +512,7 @@ if ( $is_logged_in ) {
             .then(d => {
                 if (assignMsg) {
                     assignMsg.style.display = 'block';
-                    assignMsg.style.color = d.success ? '#20DCC5' : '#fb7185';
+                    assignMsg.style.color = d.success ? '#10b981' : '#f43f5e';
                     assignMsg.textContent = d.message || d.error || 'Submitted.';
                 }
             });

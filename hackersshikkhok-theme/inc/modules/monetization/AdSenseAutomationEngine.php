@@ -40,6 +40,7 @@ final class AdSenseAutomationEngine {
         add_action( 'init', array( self::class, 'register_adstxt_rewrite' ) );
         add_action( 'template_redirect', array( self::class, 'serve_virtual_ads_txt' ), 1 );
         add_filter( 'the_content', array( self::class, 'inject_in_article_ads' ), 25 );
+        add_action( 'hs_render_ad_slot', array( self::class, 'render_ad_slot_hook' ), 10, 1 );
 
         if ( is_admin() ) {
             add_action( 'admin_menu', array( self::class, 'register_admin_menu' ), 21 );
@@ -150,15 +151,16 @@ final class AdSenseAutomationEngine {
         <?php
     }
 
-    public static function inject_in_article_ads( string $content ): string {
+    public static function inject_in_article_ads( mixed $content ): string {
+        $content_str = is_string( $content ) ? $content : ( is_scalar( $content ) ? (string) $content : '' );
         if ( is_admin() || ! is_singular( array( 'post', 'tutorials', 'cyber', 'troubleshooting' ) ) || is_feed() ) {
-            return $content;
+            return $content_str;
         }
 
         $enabled = (bool) get_option( self::OPTION_AUTO_CONNECT, true );
         $ca_pub  = self::get_ca_pub_id();
         if ( ! $enabled || empty( $ca_pub ) ) {
-            return $content;
+            return $content_str;
         }
 
         $slot_top = get_option( self::OPTION_SLOT_TOP, '1' );
@@ -177,26 +179,77 @@ final class AdSenseAutomationEngine {
 
         // Middle of content insertion (after 3rd paragraph)
         if ( '1' === $slot_mid ) {
-            $paragraphs = explode( '</p>', $content );
+            $paragraphs = explode( '</p>', $content_str );
             if ( count( $paragraphs ) > 3 ) {
                 $mid_ad = self::render_ad_container( 'mid-content', $ca_pub );
                 array_splice( $paragraphs, 3, 0, array( $mid_ad ) );
-                $content = implode( '</p>', $paragraphs );
+                $content_str = implode( '</p>', $paragraphs );
             }
         }
 
-        return $top_banner . $content . $bot_banner;
+        return $top_banner . $content_str . $bot_banner;
+    }
+
+    public static function has_configured_unit_slot(): bool {
+        return '' !== trim( (string) get_option( 'hs_adsense_unit_slot_id', '' ) );
+    }
+
+    public static function has_active_ads(): bool {
+        $enabled = (bool) get_option( self::OPTION_AUTO_CONNECT, true );
+        return $enabled && '' !== self::get_ca_pub_id() && self::has_configured_unit_slot();
+    }
+
+    public static function render_ad_slot_guarded( string $position = 'banner', string $wrapper_class = '' ): void {
+        if ( ! self::has_active_ads() ) {
+            return;
+        }
+        ob_start();
+        self::render_ad_slot_hook( $position );
+        $html = trim( (string) ob_get_clean() );
+        if ( '' === $html ) {
+            return;
+        }
+        $cls = trim( 'hs-ad-slot-wrap ' . $wrapper_class );
+        echo '<div class="' . esc_attr( $cls ) . '">' . $html . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+    }
+
+    public static function render_ad_slot_hook( mixed $position = 'banner' ): void {
+        $position = is_string( $position ) && '' !== $position ? $position : 'banner';
+        if ( ! self::has_active_ads() ) {
+            return;
+        }
+        $slot_opt_map = array(
+            'tools'   => self::OPTION_SLOT_TOOLS,
+            'reviews' => self::OPTION_SLOT_REVIEWS,
+            'prices'  => self::OPTION_SLOT_PRICES,
+            'news'    => self::OPTION_SLOT_NEWS,
+            'top'     => self::OPTION_SLOT_TOP,
+            'mid'     => self::OPTION_SLOT_MID,
+            'bottom'  => self::OPTION_SLOT_BOTTOM,
+        );
+        foreach ( $slot_opt_map as $key => $opt ) {
+            if ( str_contains( $position, $key ) && '1' !== (string) get_option( $opt, '1' ) ) {
+                return;
+            }
+        }
+        echo self::render_ad_container( $position, self::get_ca_pub_id() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
     }
 
     public static function render_ad_container( string $position, string $ca_pub ): string {
+        $slot_id = sanitize_text_field( (string) get_option( 'hs_adsense_unit_slot_id', '' ) );
+        if ( '' === $slot_id ) {
+            // Auto Ads via head script handles automatic placements cleanly without broken empty <ins> elements
+            return '';
+        }
         return sprintf(
-            '<div class="hs-adsense-slot hs-ad-%s" style="margin:24px auto; text-align:center; max-width:100%%; min-height:100px; overflow:hidden;" aria-label="Advertisement">' .
-            '  <div style="font-size:10px; color:#64748b; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px; font-family:monospace;">Advertisement</div>' .
-            '  <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="%s"></ins>' .
+            '<div class="hs-adsense-slot hs-ad-%s" style="margin:20px auto; text-align:center; max-width:100%%; min-height:90px; overflow:hidden;" aria-label="Advertisement">' .
+            '  <div class="hs-ad-slot-label">Advertisement</div>' .
+            '  <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-client="%s" data-ad-slot="%s" data-ad-format="auto" data-full-width-responsive="true"></ins>' .
             '  <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>' .
             '</div>',
             esc_attr( $position ),
-            esc_attr( $ca_pub )
+            esc_attr( $ca_pub ),
+            esc_attr( $slot_id )
         );
     }
 

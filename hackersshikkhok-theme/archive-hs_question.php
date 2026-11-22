@@ -1,7 +1,7 @@
 <?php
 /**
  * Community Q&A Forum Archive Template (hs_question)
- * Brand: HackersShikkhok (https://hackersshikkhok.com)
+ * Mobile-First · Light/Dark Auto Parity · Community Pillar Accents · Guarded AdSense
  */
 declare(strict_types=1);
 
@@ -78,28 +78,26 @@ $rest_q_url = esc_url_raw( rest_url( 'hackersshikkhok/v1/user/question/create' )
 $rest_nonce = wp_create_nonce( 'wp_rest' );
 ?>
 
-<main id="primary" class="site-main hs-forum-page">
-    <div class="hs-forum-shell">
+<main id="primary" class="site-main hs-forum-page hs-portal-shell">
+    <div class="hs-portal-container">
 
-        <!-- Forum Header -->
         <header class="hs-forum-hero">
             <div class="hs-forum-hero-text">
-                <span class="hs-forum-badge">💬 COMMUNITY Q&amp;A FORUM</span>
-                <h1>Questions &amp; Answers Forum (Q&amp;A)</h1>
-                <p>Ask questions about cybersecurity, coding, WordPress, or CTF labs and get verified answers from the community.</p>
+                <span class="hs-portal-kicker hs-portal-kicker--community">💬 COMMUNITY Q&amp;A FORUM</span>
+                <h1 class="hs-portal-title" style="margin-top:8px;">Questions &amp; Answers Forum (Q&amp;A)</h1>
+                <p class="hs-portal-subtitle">Ask technical questions about cybersecurity, coding, WordPress, or CTF labs and earn Scholar XP from verified solutions.</p>
             </div>
             <div class="hs-forum-hero-actions" style="display:flex; gap:10px; flex-wrap:wrap;">
-                <a href="<?php echo esc_url( home_url( '/members/' ) ); ?>" class="hs-btn-secondary">👥 Members</a>
+                <a href="<?php echo esc_url( home_url( '/members/' ) ); ?>" class="hs-btn-ghost">👥 Members</a>
                 <?php if ( $is_logged_in ) : ?>
-                    <button type="button" class="hs-btn-primary" onclick="toggleHsAskBox(true, 'question')">➕ Ask Question (+2 BDT &amp; +50 XP)</button>
-                    <button type="button" class="hs-btn-secondary" onclick="toggleHsAskBox(true, 'discussion')">💬 Start Discussion</button>
+                    <button type="button" class="hs-btn-pillar hs-btn-pillar--community" onclick="toggleHsAskBox(true, 'question')">➕ Ask Question (+50 XP)</button>
+                    <button type="button" class="hs-btn-ghost" onclick="toggleHsAskBox(true, 'discussion')">💬 Start Discussion</button>
                 <?php else : ?>
-                    <button type="button" class="hs-btn-primary" onclick="openHsAuthModal('login')">🔑 Login to Ask Question</button>
+                    <button type="button" class="hs-btn-pillar hs-btn-pillar--community" onclick="openHsAuthModal('login')">🔑 Login to Ask Question</button>
                 <?php endif; ?>
             </div>
         </header>
 
-        <!-- Ask Question / Discussion Composer (Member-only) -->
         <?php if ( $is_logged_in ) :
             $open_composer = in_array( $action_mode, array( 'ask', 'new-topic' ), true );
             $init_qtype    = ( 'new-topic' === $action_mode ) ? 'discussion' : 'question';
@@ -107,7 +105,7 @@ $rest_nonce = wp_create_nonce( 'wp_rest' );
         <section id="hs-forum-ask-box" class="hs-forum-ask-box" style="display:<?php echo $open_composer ? 'block' : 'none'; ?>;">
             <div class="hs-forum-ask-head">
                 <h3 id="hs-forum-ask-heading"><?php echo 'discussion' === $init_qtype ? '💬 Start a Community Discussion' : '✍️ Ask a Technical Question'; ?></h3>
-                <button type="button" class="hs-forum-ask-close" onclick="toggleHsAskBox(false)" aria-label="Close">✕</button>
+                <button type="button" class="hs-forum-ask-close hs-btn-ghost" style="min-height:28px; padding:0;" onclick="toggleHsAskBox(false)" aria-label="Close">✕</button>
             </div>
             <div id="hs-forum-ask-feedback" class="hs-forum-feedback" style="display:none;"></div>
             <form id="hs-forum-ask-form" onsubmit="submitHsForumQuestion(event)">
@@ -138,12 +136,11 @@ $rest_nonce = wp_create_nonce( 'wp_rest' );
                     <label for="hs-q-details">Detailed Description</label>
                     <textarea id="hs-q-details" rows="4" required placeholder="Describe your problem, environment, or discussion topic in detail..."></textarea>
                 </div>
-                <button type="submit" id="hs-q-submit-btn" class="hs-btn-primary">🚀 Publish Topic</button>
+                <button type="submit" id="hs-q-submit-btn" class="hs-btn-pillar hs-btn-pillar--community">🚀 Publish Topic</button>
             </form>
         </section>
         <?php endif; ?>
 
-        <!-- Mode Tabs: Questions vs Discussions vs Solved vs Unanswered (PART 6 Specification) -->
         <div class="hs-forum-tabs">
             <a href="<?php echo esc_url( add_query_arg( array( 'tab' => 'all', 'qcat' => $active_cat, 'qq' => $search_term ?: false ), home_url( '/forum/' ) ) ); ?>" class="hs-forum-tab-btn <?php echo ( 'all' === $active_tab ) ? 'is-active' : ''; ?>">
                 📋 All Topics
@@ -159,7 +156,6 @@ $rest_nonce = wp_create_nonce( 'wp_rest' );
             </a>
         </div>
 
-        <!-- Filter & Search Bar -->
         <div class="hs-forum-toolbar">
             <div class="hs-forum-cats">
                 <?php foreach ( $categories as $cat_key => $cat_label ) :
@@ -183,78 +179,89 @@ $rest_nonce = wp_create_nonce( 'wp_rest' );
             </form>
         </div>
 
-        <!-- Questions List -->
-        <section class="hs-forum-list">
-            <?php if ( $forum_query->have_posts() ) : ?>
-                <?php while ( $forum_query->have_posts() ) :
-                    $forum_query->the_post();
-                    $qid      = get_the_ID();
-                    $q_cat    = (string) ( get_post_meta( $qid, '_hs_question_category', true ) ?: 'General Security' );
-                    $q_type   = (string) ( get_post_meta( $qid, '_hs_question_type', true ) ?: 'question' );
-                    $q_votes  = (int) ( get_post_meta( $qid, '_hs_question_votes', true ) ?: 1 );
-                    $solved   = ( (int) get_post_meta( $qid, '_hs_accepted_answer_id', true ) > 0 ) || ( (bool) get_post_meta( $qid, '_hs_question_solved', true ) );
-                    $ans_cnt  = (int) get_comments_number( $qid );
-                    $author   = get_the_author();
-                ?>
-                <article class="hs-forum-card <?php echo $solved ? 'is-solved' : ''; ?>">
-                    <div class="hs-forum-stats-col">
-                        <div class="hs-forum-stat-box">
-                            <strong><?php echo $q_votes; ?></strong>
-                            <span>Votes</span>
-                        </div>
-                        <div class="hs-forum-stat-box <?php echo $solved ? 'is-solved-box' : ''; ?>">
-                            <strong><?php echo $ans_cnt; ?></strong>
-                            <span>Answers</span>
-                        </div>
-                    </div>
+        <div class="hs-portal-split">
+            <div style="min-width:0;">
+                <section class="hs-forum-list">
+                    <?php if ( $forum_query->have_posts() ) : ?>
+                        <?php while ( $forum_query->have_posts() ) :
+                            $forum_query->the_post();
+                            $qid     = get_the_ID();
+                            $q_cat   = (string) ( get_post_meta( $qid, '_hs_question_category', true ) ?: 'General Security' );
+                            $q_type  = (string) ( get_post_meta( $qid, '_hs_question_type', true ) ?: 'question' );
+                            $q_votes = (int) ( get_post_meta( $qid, '_hs_question_votes', true ) ?: 1 );
+                            $solved  = ( (int) get_post_meta( $qid, '_hs_accepted_answer_id', true ) > 0 ) || ( (bool) get_post_meta( $qid, '_hs_question_solved', true ) );
+                            $ans_cnt = (int) get_comments_number( $qid );
+                            $author  = get_the_author();
+                        ?>
+                        <article class="hs-forum-card <?php echo $solved ? 'is-solved' : ''; ?>">
+                            <div class="hs-forum-stats-col">
+                                <div class="hs-forum-stat-box">
+                                    <strong><?php echo $q_votes; ?></strong>
+                                    <span>Votes</span>
+                                </div>
+                                <div class="hs-forum-stat-box <?php echo $solved ? 'is-solved-box' : ''; ?>">
+                                    <strong><?php echo $ans_cnt; ?></strong>
+                                    <span>Answers</span>
+                                </div>
+                            </div>
 
-                    <div class="hs-forum-body-col">
-                        <div class="hs-forum-meta-top">
-                            <span class="hs-forum-cat-tag"><?php echo esc_html( $q_cat ); ?></span>
-                            <span style="font-size:10px; font-weight:800; padding:2px 7px; border-radius:4px; background:rgba(139,124,255,0.14); color:#8B7CFF;">
-                                <?php echo 'discussion' === $q_type ? '💬 Discussion' : '❓ Question'; ?>
-                            </span>
-                            <?php if ( $solved ) : ?>
-                                <span class="hs-forum-solved-tag">✓ Solved</span>
-                            <?php endif; ?>
-                            <span class="hs-forum-time"><?php echo esc_html( human_time_diff( get_the_time( 'U' ), current_time( 'timestamp' ) ) ); ?> ago · <?php echo esc_html( $author ); ?></span>
-                        </div>
+                            <div class="hs-forum-body-col">
+                                <div class="hs-forum-meta-top">
+                                    <span class="hs-forum-cat-tag" style="background:var(--hs-platform-community-soft); color:var(--hs-platform-community); border-color:transparent;"><?php echo esc_html( $q_cat ); ?></span>
+                                    <span style="font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:5px; background:var(--hs-platform-academy-soft); color:var(--hs-platform-academy);">
+                                        <?php echo 'discussion' === $q_type ? '💬 Discussion' : '❓ Question'; ?>
+                                    </span>
+                                    <?php if ( $solved ) : ?>
+                                        <span class="hs-forum-solved-tag">✓ Solved</span>
+                                    <?php endif; ?>
+                                    <span class="hs-forum-time"><?php echo esc_html( human_time_diff( get_the_time( 'U' ), current_time( 'timestamp' ) ) ); ?> ago · <?php echo esc_html( $author ); ?></span>
+                                </div>
 
-                        <h2 class="hs-forum-q-title">
-                            <a href="<?php the_permalink(); ?>"><?php the_title(); ?></a>
-                        </h2>
+                                <h2 class="hs-forum-q-title">
+                                    <a href="<?php the_permalink(); ?>"><?php the_title(); ?></a>
+                                </h2>
 
-                        <p class="hs-forum-q-excerpt">
-                            <?php echo esc_html( wp_trim_words( wp_strip_all_tags( get_the_content() ), 26, '...' ) ); ?>
-                        </p>
-                    </div>
-                </article>
-                <?php endwhile; ?>
+                                <p class="hs-forum-q-excerpt">
+                                    <?php echo esc_html( wp_trim_words( wp_strip_all_tags( get_the_content() ), 26, '...' ) ); ?>
+                                </p>
+                            </div>
+                        </article>
+                        <?php endwhile; ?>
 
-                <div class="hs-pagination-wrap">
-                    <?php
-                    echo wp_kses_post( (string) paginate_links( array(
-                        'total'   => $forum_query->max_num_pages,
-                        'current' => $paged,
-                    ) ) );
-                    ?>
-                </div>
-                <?php wp_reset_postdata(); ?>
-            <?php else : ?>
-                <div class="hs-no-posts-card hs-cyber-card">
-                    <span style="font-size:34px;">💬</span>
-                    <h3 style="color:#00f5d4;margin:10px 0;">No questions posted yet.</h3>
-                    <p style="color:#94a3b8;font-size:13px;max-width:480px;margin:0 auto 16px;">
-                        Start a community discussion by posting the first question and earn +2 BDT &amp; +50 XP rewards!
-                    </p>
-                    <?php if ( $is_logged_in ) : ?>
-                        <button type="button" class="hs-btn-primary" onclick="toggleHsAskBox(true)">➕ Ask First Question</button>
+                        <?php
+                        if ( function_exists( 'hs_render_pagination_bar' ) ) {
+                            hs_render_pagination_bar( $paged, (int) $forum_query->max_num_pages );
+                        } else {
+                            echo wp_kses_post( (string) paginate_links( array(
+                                'total'   => $forum_query->max_num_pages,
+                                'current' => $paged,
+                            ) ) );
+                        }
+                        wp_reset_postdata();
+                        ?>
                     <?php else : ?>
-                        <button type="button" class="hs-btn-primary" onclick="openHsAuthModal('login')">🔑 Login to Ask Question</button>
+                        <div class="hs-surface-card" style="text-align:center; padding:34px 20px;">
+                            <span style="font-size:34px;">💬</span>
+                            <h3 style="color:var(--hs-text-main); margin:10px 0;">No questions posted yet.</h3>
+                            <p style="color:var(--hs-text-muted); font-size:13.5px; max-width:480px; margin:0 auto 16px;">
+                                Start a community discussion by posting the first question and earn +50 Scholar XP!
+                            </p>
+                            <?php if ( $is_logged_in ) : ?>
+                                <button type="button" class="hs-btn-pillar hs-btn-pillar--community" onclick="toggleHsAskBox(true)">➕ Ask First Question</button>
+                            <?php else : ?>
+                                <button type="button" class="hs-btn-pillar hs-btn-pillar--community" onclick="openHsAuthModal('login')">🔑 Login to Ask Question</button>
+                            <?php endif; ?>
+                        </div>
                     <?php endif; ?>
-                </div>
-            <?php endif; ?>
-        </section>
+                </section>
+
+                <?php if ( class_exists( '\HackersShikkhok\Theme\Modules\Monetization\AdSenseAutomationEngine' ) ) : ?>
+                    <?php \HackersShikkhok\Theme\Modules\Monetization\AdSenseAutomationEngine::render_ad_slot_guarded( 'archive_footer' ); ?>
+                <?php endif; ?>
+            </div>
+
+            <?php get_sidebar(); ?>
+        </div>
 
     </div>
 </main>

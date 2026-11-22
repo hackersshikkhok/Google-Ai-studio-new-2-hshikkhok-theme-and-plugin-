@@ -71,8 +71,8 @@ final class GoogleSearchConsoleAndSitemapManager {
         }
     }
 
-    public static function filter_robots_txt( string $output, bool $public ): string {
-        if ( ! $public ) {
+    public static function filter_robots_txt( string $output, mixed $public ): string {
+        if ( ! (bool) $public ) {
             return "User-agent: *\nDisallow: /\n";
         }
 

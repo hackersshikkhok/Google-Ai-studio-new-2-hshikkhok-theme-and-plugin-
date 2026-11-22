@@ -8,6 +8,14 @@ use HackersShikkhok\Theme\Core\SystemHealth;
 use HackersShikkhok\Theme\Modules\AI\BotEcosystem;
 use HackersShikkhok\Theme\Modules\AI\ApiRotationManager;
 use HackersShikkhok\Theme\Modules\AI\AutopilotRegistry;
+use HackersShikkhok\Theme\Modules\LMS\VerifiedCoursesSeed;
+use HackersShikkhok\Theme\Modules\Platform\CategoryArchitecture;
+use HackersShikkhok\Theme\Modules\Tools\UniversalToolRegistry;
+use WP_Term;
+
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
 
 final class ControlCenter {
     public static function register(): void {
@@ -30,13 +38,40 @@ final class ControlCenter {
         }
         $switches   = Settings::get_master_switches();
         $banner_url = esc_url( HS_THEME_URI . '/assets/images/banner-772x250.png' );
+        $tool_stats = class_exists( UniversalToolRegistry::class )
+            ? UniversalToolRegistry::get_quarantine_stats()
+            : array( 'total_raw' => 0, 'verified_active' => 0, 'quarantined_clones' => 0 );
+        $post_counts   = wp_count_posts( 'post' );
+        $pub_posts     = (int) ( $post_counts->publish ?? 0 );
+        $draft_posts   = (int) ( $post_counts->draft ?? 0 );
+        $uncat_term    = get_category_by_slug( 'uncategorized' );
+        $uncat_count   = ( $uncat_term instanceof WP_Term ) ? (int) $uncat_term->count : 0;
+        $course_counts = wp_count_posts( 'hs_course' );
+        $pub_courses   = (int) ( $course_counts->publish ?? 0 );
         ?>
         <div class="wrap hs-admin-wrap" style="max-width:1200px;">
             <div style="background:#0b1120;color:#e2e8f0;padding:24px;border-radius:14px;border:1px solid #00f5d4;margin-bottom:20px;">
                 <img src="<?php echo $banner_url; ?>" alt="HackersShikkhok Banner" style="max-width:100%;height:auto;border-radius:10px;margin-bottom:14px;display:block;" onerror="this.style.display='none'" />
-                <h1 style="color:#ffffff;margin:0 0 8px;"><?php echo esc_html__( 'HackersShikkhok Master Control Center (v5.0.0)', 'hackersshikkhok-theme' ); ?></h1>
-                <p style="color:#94a3b8;margin:0 0 10px;"><?php echo esc_html__( 'Developed by HackersShikkhok — Official Website & Documentation: https://hackersshikkhok.com', 'hackersshikkhok-core' ); ?></p>
-                <p style="color:#00f5d4;margin:0;font-family:monospace;">28 Platform Centers · 24 AI Autopilots · 8 Autonomous Pro Daemons · Multi-Provider Key Rotation &amp; Quota Guard</p>
+                <h1 style="color:#ffffff;margin:0 0 8px;"><?php echo esc_html__( 'HackersShikkhok Master Control Center', 'hackersshikkhok-theme' ); ?></h1>
+                <p style="color:#94a3b8;margin:0 0 12px;"><?php echo esc_html__( 'Developed by HackersShikkhok — Official Documentation: https://hackersshikkhok.com', 'hackersshikkhok-theme' ); ?></p>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));gap:12px;margin-top:14px;font-variant-numeric:tabular-nums;">
+                    <div style="background:#050811;border:1px solid #1e293b;border-radius:10px;padding:12px;">
+                        <span style="display:block;font-size:11px;color:#94a3b8;">Verified Tools / Quarantined</span>
+                        <strong style="font-size:18px;color:#00f5d4;"><?php echo (int) $tool_stats['verified_active']; ?> / <?php echo (int) $tool_stats['quarantined_clones']; ?> noindex</strong>
+                    </div>
+                    <div style="background:#050811;border:1px solid #1e293b;border-radius:10px;padding:12px;">
+                        <span style="display:block;font-size:11px;color:#94a3b8;">Published / Draft Articles</span>
+                        <strong style="font-size:18px;color:#38bdf8;"><?php echo number_format( $pub_posts ); ?> / <?php echo number_format( $draft_posts ); ?></strong>
+                    </div>
+                    <div style="background:#050811;border:1px solid <?php echo $uncat_count > 0 ? '#f59e0b' : '#1e293b'; ?>;border-radius:10px;padding:12px;">
+                        <span style="display:block;font-size:11px;color:#94a3b8;">Uncategorized Posts</span>
+                        <strong style="font-size:18px;color:<?php echo $uncat_count > 0 ? '#fbbf24' : '#10b981'; ?>;"><?php echo number_format( $uncat_count ); ?></strong>
+                    </div>
+                    <div style="background:#050811;border:1px solid #1e293b;border-radius:10px;padding:12px;">
+                        <span style="display:block;font-size:11px;color:#94a3b8;">Published Academy Courses</span>
+                        <strong style="font-size:18px;color:#a78bfa;"><?php echo number_format( $pub_courses ); ?></strong>
+                    </div>
+                </div>
             </div>
 
             <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(260px, 1fr));gap:16px;">
@@ -138,7 +173,48 @@ final class ControlCenter {
                     $trashed_count++;
                 }
             }
-            $cleanup_msg = '<div class="notice notice-success is-dismissible"><p><strong>✓ Moved ' . (int) $trashed_count . ' auto-generated thin/no-thumbnail posts to Trash (you can review or empty Trash in Posts → Trash).</strong></p></div>';
+            $cleanup_msg = '<div class="notice notice-success is-dismissible"><p><strong>✓ Moved ' . (int) $trashed_count . ' auto-generated thin/no-thumbnail posts to Trash.</strong></p></div>';
+        }
+
+        if ( isset( $_POST['hs_trash_timestamped_drafts'] ) && check_admin_referer( 'hs_cleanup_autopilot_nonce' ) ) {
+            $candidates = $wpdb->get_results(
+                "SELECT ID, post_title, post_status FROM {$wpdb->posts}
+                 WHERE post_type IN ('post', 'tutorials')
+                 AND post_status IN ('publish', 'draft', 'pending')
+                 LIMIT 600",
+                ARRAY_A
+            );
+            $trashed_ts = 0;
+            if ( is_array( $candidates ) ) {
+                foreach ( $candidates as $row ) {
+                    if ( $trashed_ts >= 250 ) {
+                        break;
+                    }
+                    $pid   = (int) ( $row['ID'] ?? 0 );
+                    $title = trim( (string) ( $row['post_title'] ?? '' ) );
+                    $is_timestamped_spam = ( 1 === preg_match( '/[-–—]\s*20\d{2}-\d{2}-\d{2}(\s+\d{2}:\d{2})?$/u', $title ) );
+                    $is_ai_draft = ( 'draft' === (string) ( $row['post_status'] ?? '' ) && '' !== (string) get_post_meta( $pid, '_hs_ai_generated', true ) );
+                    if ( $pid > 0 && ( $is_timestamped_spam || $is_ai_draft ) ) {
+                        wp_trash_post( $pid );
+                        $trashed_ts++;
+                    }
+                }
+            }
+            $cleanup_msg = '<div class="notice notice-success is-dismissible"><p><strong>✓ Moved ' . (int) $trashed_ts . ' timestamped duplicate / AI draft spam posts safely to Trash!</strong></p></div>';
+        }
+
+        if ( isset( $_POST['hs_auto_classify_uncat'] ) && check_admin_referer( 'hs_cleanup_autopilot_nonce' ) ) {
+            $cls_result  = class_exists( CategoryArchitecture::class )
+                ? CategoryArchitecture::auto_classify_uncategorized_posts( 150 )
+                : array( 'processed' => 0, 'reassigned' => 0 );
+            $cleanup_msg = '<div class="notice notice-success is-dismissible"><p><strong>✓ Processed ' . (int) $cls_result['processed'] . ' Uncategorized posts and assigned ' . (int) $cls_result['reassigned'] . ' into verified Pillar Categories!</strong></p></div>';
+        }
+
+        if ( isset( $_POST['hs_seed_verified_courses'] ) && check_admin_referer( 'hs_cleanup_autopilot_nonce' ) ) {
+            $seed_res = class_exists( VerifiedCoursesSeed::class )
+                ? VerifiedCoursesSeed::seed_verified_courses_into_cpt( true )
+                : array( 'created' => 0, 'updated' => 0, 'total' => 0 );
+            $cleanup_msg = '<div class="notice notice-success is-dismissible"><p><strong>✓ Synchronized ' . (int) $seed_res['total'] . ' Verified Bilingual Courses (Created: ' . (int) $seed_res['created'] . ', Updated: ' . (int) $seed_res['updated'] . ').</strong></p></div>';
         }
 
         $ai_no_thumb_count = (int) $wpdb->get_var(
@@ -147,6 +223,14 @@ final class ControlCenter {
              LEFT JOIN {$wpdb->postmeta} pt ON p.ID = pt.post_id AND pt.meta_key = '_thumbnail_id'
              WHERE p.post_status IN ('publish','draft','pending') AND pt.meta_id IS NULL"
         );
+        $timestamped_spam_count = (int) $wpdb->get_var(
+            "SELECT COUNT(ID) FROM {$wpdb->posts}
+             WHERE post_type IN ('post', 'tutorials')
+             AND post_status IN ('publish', 'draft', 'pending')
+             AND post_title REGEXP '20[0-9]{2}-[0-9]{2}-[0-9]{2}'"
+        );
+        $uncat_term  = get_category_by_slug( 'uncategorized' );
+        $uncat_count = ( $uncat_term instanceof WP_Term ) ? (int) $uncat_term->count : 0;
 
         $bots = BotEcosystem::get_all_bots();
         $autopilots = AutopilotRegistry::get_all_units();
@@ -155,17 +239,22 @@ final class ControlCenter {
         <div class="wrap hs-admin-wrap" style="max-width:1200px;color:#e2e8f0;">
             <?php echo $cleanup_msg; ?>
 
-            <div style="background:#0b1120;padding:20px;border-radius:12px;border:1px solid #f43f5e;margin-bottom:20px;">
-                <h2 style="color:#fb7185;margin:0 0 8px;">🛑 Auto-Post Spam Protection &amp; Cleanup Utility</h2>
-                <p style="color:#94a3b8;font-size:13px;margin:0 0 14px;">
-                    Hourly automated thin/duplicate posting is now disabled in code. Detected <strong style="color:#fff;"><?php echo number_format( $ai_no_thumb_count ); ?></strong> AI-generated posts without featured images currently in Publish/Draft/Pending.
+            <div style="background:#0b1120;padding:22px;border-radius:12px;border:1px solid #f43f5e;margin-bottom:20px;">
+                <h2 style="color:#fb7185;margin:0 0 8px;">Content Hygiene, Taxonomy &amp; Anti-Spam Governance Studio</h2>
+                <p style="color:#94a3b8;font-size:13px;margin:0 0 14px;font-variant-numeric:tabular-nums;">
+                    Detected <strong style="color:#fff;"><?php echo number_format( $timestamped_spam_count ); ?></strong> timestamped duplicate AI posts,
+                    <strong style="color:#fff;"><?php echo number_format( $ai_no_thumb_count ); ?></strong> AI posts without featured images, and
+                    <strong style="color:#fbbf24;"><?php echo number_format( $uncat_count ); ?></strong> Uncategorized posts.
                 </p>
-                <form method="post" style="display:flex;gap:12px;flex-wrap:wrap;">
+                <form method="post" style="display:flex;gap:10px;flex-wrap:wrap;">
                     <?php wp_nonce_field( 'hs_cleanup_autopilot_nonce' ); ?>
-                    <button type="submit" name="hs_kill_autopilot_crons" value="1" class="button button-secondary">⛔ Clear &amp; Stop All Autopilot Crons</button>
+                    <button type="submit" name="hs_kill_autopilot_crons" value="1" class="button button-secondary">⛔ Stop All Autopilot Crons</button>
+                    <button type="submit" name="hs_auto_classify_uncat" value="1" class="button button-primary" style="background:#0284c7;border-color:#0284c7;">📂 Auto-Classify Uncategorized Posts (Batch 150)</button>
+                    <button type="submit" name="hs_trash_timestamped_drafts" value="1" class="button button-primary" style="background:#d97706;border-color:#d97706;">🧹 Trash Timestamped/AI Duplicate Spam (Batch 250)</button>
                     <?php if ( $ai_no_thumb_count > 0 ) : ?>
-                        <button type="submit" name="hs_trash_thin_autoposts" value="1" class="button button-primary" style="background:#ef4444;border-color:#ef4444;">🗑️ Move Thin Auto-Posts to Trash (Batch 250)</button>
+                        <button type="submit" name="hs_trash_thin_autoposts" value="1" class="button button-primary" style="background:#ef4444;border-color:#ef4444;">🗑️ Trash Thin No-Image AI Posts (Batch 250)</button>
                     <?php endif; ?>
+                    <button type="submit" name="hs_seed_verified_courses" value="1" class="button button-primary" style="background:#10b981;border-color:#10b981;color:#060911;font-weight:700;">🎓 Sync Verified Academy Courses</button>
                 </form>
             </div>
 
@@ -370,7 +459,7 @@ final class ControlCenter {
             'popular_posts'         => '06. Popular & High Engagement Posts',
             'qa_showcase'           => '07. Community Q&A Showcase',
             'featured_tools'        => '08. Essential Featured Tools',
-            'tools_gateway'         => '09. Explore 2,024+ Tools Gateway',
+            'tools_gateway'         => '09. Explore Verified Tools Gateway',
             'academy_courses'       => '10. Featured Academy Courses',
             'tutorials'             => '11. Latest Tutorials & Guides',
             'video_hub'             => '12. Video Learning Center',
@@ -559,7 +648,7 @@ final class ControlCenter {
             $idx    = (int) $_POST['hs_mod_index'];
             $action = sanitize_key( (string) $_POST['hs_mod_action'] );
             if ( isset( $queue[ $idx ] ) ) {
-                $target_post_id = (int) ( $queue[ $idx ]['post_id'] ?? 0 );
+                $target_post_id = (int) ( $queue[ $idx ]['post_id'] ?? ( $queue[ $idx ]['target_id'] ?? 0 ) );
                 if ( 'trash_post' === $action && $target_post_id > 0 ) {
                     wp_trash_post( $target_post_id );
                     $queue[ $idx ]['status'] = 'trashed';
@@ -596,7 +685,8 @@ final class ControlCenter {
                         </thead>
                         <tbody>
                             <?php foreach ( $queue as $idx => $item ) :
-                                $pid = (int) ( $item['post_id'] ?? 0 );
+                                $pid = (int) ( $item['post_id'] ?? ( $item['target_id'] ?? 0 ) );
+                                $uid = (int) ( $item['user_id'] ?? ( $item['reporter_id'] ?? 0 ) );
                                 $st  = (string) ( $item['status'] ?? 'open' );
                             ?>
                                 <tr style="border-bottom:1px solid #1e293b; color:#cbd5e1;">
@@ -610,7 +700,7 @@ final class ControlCenter {
                                         <span style="color:#f59e0b; font-weight:700;"><?php echo esc_html( (string) ( $item['reason'] ?? 'Flagged' ) ); ?></span>
                                         <div style="color:#94a3b8; font-size:12px;"><?php echo esc_html( (string) ( $item['details'] ?? '' ) ); ?></div>
                                     </td>
-                                    <td style="padding:10px; font-family:monospace;">User #<?php echo (int) ( $item['user_id'] ?? 0 ); ?><br><small><?php echo esc_html( (string) ( $item['reported_at'] ?? '' ) ); ?></small></td>
+                                    <td style="padding:10px; font-family:monospace;"><?php echo $uid > 0 ? 'User #' . $uid : 'Guest'; ?><br><small><?php echo esc_html( (string) ( $item['reported_at'] ?? '' ) ); ?></small></td>
                                     <td style="padding:10px;"><span style="padding:2px 8px; border-radius:4px; background:#1e293b; color:#00f5d4; font-size:11px;"><?php echo esc_html( strtoupper( $st ) ); ?></span></td>
                                     <td style="padding:10px;">
                                         <form method="post" style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -647,20 +737,21 @@ final class ControlCenter {
         $comments_count  = (int) wp_count_comments()->approved;
         $certs_table     = $wpdb->prefix . 'hs_certificates';
         $certs_issued    = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $certs_table ) ) ? (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$certs_table}" ) : 0;
-        $tools_count     = class_exists( '\\HackersShikkhok\\Theme\\Modules\\Tools\\UniversalToolRegistry' )
-            ? count( \HackersShikkhok\Theme\Modules\Tools\UniversalToolRegistry::get_all_tools() )
-            : 2024;
+        $tools_stats     = class_exists( UniversalToolRegistry::class )
+            ? UniversalToolRegistry::get_quarantine_stats()
+            : array( 'verified_active' => 0, 'quarantined_clones' => 0 );
+        $tools_count     = (int) $tools_stats['verified_active'];
         ?>
         <div class="wrap hs-admin-wrap" style="max-width:1150px; color:#e2e8f0;">
             <div style="background:#0b1120; padding:22px; border-radius:14px; border:1px solid #00f5d4; margin-bottom:20px;">
                 <h1 style="color:#fff; margin:0 0 6px;">📊 HackersShikkhok Platform Analytics &amp; Quick Admin</h1>
-                <p style="color:#94a3b8; margin:0; font-size:13px;">Live database counts across Articles, Q&amp;A Forum, Tools Directory, Academy LMS &amp; Members.</p>
+                <p style="color:#94a3b8; margin:0; font-size:13px;">Live database counts across Articles, Q&amp;A Forum, Verified Tools, Academy LMS &amp; Members.</p>
             </div>
 
-            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:14px; margin-bottom:24px;">
+            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:14px; margin-bottom:24px; font-variant-numeric:tabular-nums;">
                 <div style="background:#0b1120; border:1px solid #1e293b; border-radius:12px; padding:16px;"><span style="color:#94a3b8; font-size:12px;">Published Posts &amp; Tutorials</span><strong style="display:block; font-size:26px; color:#00f5d4;"><?php echo number_format( $posts_count ); ?></strong></div>
                 <div style="background:#0b1120; border:1px solid #1e293b; border-radius:12px; padding:16px;"><span style="color:#94a3b8; font-size:12px;">Q&amp;A Topics Published</span><strong style="display:block; font-size:26px; color:#fbbf24;"><?php echo number_format( $qa_count ); ?></strong></div>
-                <div style="background:#0b1120; border:1px solid #1e293b; border-radius:12px; padding:16px;"><span style="color:#94a3b8; font-size:12px;">Registered Tools</span><strong style="display:block; font-size:26px; color:#10b981;"><?php echo number_format( $tools_count ); ?>+</strong></div>
+                <div style="background:#0b1120; border:1px solid #1e293b; border-radius:12px; padding:16px;"><span style="color:#94a3b8; font-size:12px;">Verified Tools (<?php echo (int) $tools_stats['quarantined_clones']; ?> Quarantined)</span><strong style="display:block; font-size:26px; color:#10b981;"><?php echo number_format( $tools_count ); ?></strong></div>
                 <div style="background:#0b1120; border:1px solid #1e293b; border-radius:12px; padding:16px;"><span style="color:#94a3b8; font-size:12px;">Academy Courses &amp; Certs</span><strong style="display:block; font-size:26px; color:#a78bfa;"><?php echo number_format( $courses_count ); ?> / <?php echo number_format( $certs_issued ); ?></strong></div>
                 <div style="background:#0b1120; border:1px solid #1e293b; border-radius:12px; padding:16px;"><span style="color:#94a3b8; font-size:12px;">Registered Members</span><strong style="display:block; font-size:26px; color:#38bdf8;"><?php echo number_format( $users_count ); ?></strong></div>
                 <div style="background:#0b1120; border:1px solid #1e293b; border-radius:12px; padding:16px;"><span style="color:#94a3b8; font-size:12px;">Pending Submissions / Comments</span><strong style="display:block; font-size:26px; color:#f43f5e;"><?php echo number_format( $pending_posts ); ?> / <?php echo number_format( $comments_count ); ?></strong></div>

@@ -52,15 +52,23 @@ add_action( 'after_setup_theme', static function (): void {
 } );
 
 add_action( 'widgets_init', static function (): void {
-    register_sidebar( array(
-        'name'          => __( 'Primary Cyber Sidebar', 'hackersshikkhok-theme' ),
-        'id'            => 'cyber-primary-sidebar',
-        'description'   => __( 'Appears on tutorials, single posts, and archives.', 'hackersshikkhok-theme' ),
-        'before_widget' => '<div id="%1$s" class="hs-sidebar-widget hs-cyber-card %2$s" style="margin-bottom:24px;">',
-        'after_widget'  => '</div>',
-        'before_title'  => '<h3 class="hs-widget-title" style="font-size:1rem;font-weight:700;color:#00f5d4;margin-bottom:14px;border-bottom:1px solid rgba(0,245,212,0.2);padding-bottom:8px;">',
-        'after_title'   => '</h3>',
-    ) );
+    $sidebars = array(
+        'cyber-primary-sidebar'    => array( 'Primary Cyber Sidebar', 'Appears on tutorials, single posts, and archives.' ),
+        'hs-sidebar-editorial'     => array( 'Editorial Single Sidebar', 'Appears alongside articles, device reviews, prices, and tech news.' ),
+        'hs-sidebar-tools'         => array( 'Tools Center Sidebar', 'Optional widgets below or beside Verified Tool pages.' ),
+        'hs-sidebar-community'     => array( 'Community Q&A Sidebar', 'Appears on forum archive and single Q&A pages.' ),
+    );
+    foreach ( $sidebars as $id => list( $name, $desc ) ) {
+        register_sidebar( array(
+            'name'          => $name,
+            'id'            => $id,
+            'description'   => $desc,
+            'before_widget' => '<div id="%1$s" class="hs-sidebar-widget hs-cyber-card %2$s" style="margin-bottom:20px;">',
+            'after_widget'  => '</div>',
+            'before_title'  => '<h3 class="hs-widget-title">',
+            'after_title'   => '</h3>',
+        ) );
+    }
 } );
 
 /**

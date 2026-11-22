@@ -81,38 +81,53 @@ final class YouTubeManager {
     }
 
     public static function render_channel_hub(): string {
-        return '<div class="hs-yt-channel-hub">'
-             . '<div class="hs-yt-ambient-orb" aria-hidden="true"></div>'
-             . '<div class="hs-yt-hub-header">'
-             . '<div class="hs-yt-brand-wrap">'
-             . '<div class="hs-yt-avatar-ring"><div class="hs-yt-avatar-inner">📺</div></div>'
+        $cards = array(
+            array(
+                'badge' => 'Cybersecurity',
+                'title' => 'Defensive Security & OWASP Walkthroughs',
+                'desc'  => 'Practical security auditing, TLS/CSP hardening, and web defense tutorials.',
+                'cta'   => 'Watch Playlist →',
+            ),
+            array(
+                'badge' => 'Full-Stack Dev',
+                'title' => 'WordPress, PHP 8.2 & TypeScript Engineering',
+                'desc'  => 'Clean architecture guides, REST API design, and Core Web Vitals optimization.',
+                'cta'   => 'Watch Tutorials →',
+            ),
+            array(
+                'badge' => 'Python & Linux',
+                'title' => 'Linux Administration & Automation Scripts',
+                'desc'  => 'Server monitoring, firewall rules, bash workflows, and network diagnostics.',
+                'cta'   => 'Watch Series →',
+            ),
+        );
+
+        $cards_html = '';
+        foreach ( $cards as $c ) {
+            $cards_html .= '<a href="https://youtube.com/@HackersShikkhok" target="_blank" rel="noopener noreferrer" class="hs-hub-card hs-yt-clean-card" style="text-decoration:none;">'
+                . '<div>'
+                . '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">'
+                . '<span class="hs-card-badge hs-badge-red">' . esc_html( $c['badge'] ) . '</span>'
+                . '<span style="font-size:11px;color:var(--hs-text-muted);font-family:var(--font-mono);">YouTube</span>'
+                . '</div>'
+                . '<h3 class="hs-card-title">' . esc_html( $c['title'] ) . '</h3>'
+                . '<p class="hs-card-desc">' . esc_html( $c['desc'] ) . '</p>'
+                . '</div>'
+                . '<span class="hs-card-cta">' . esc_html( $c['cta'] ) . '</span>'
+                . '</a>';
+        }
+
+        return '<div class="hs-yt-clean-wrap">'
+             . '<div class="hs-sec-head-row">'
              . '<div>'
-             . '<span class="hs-yt-broadcast-pill">Official Broadcast</span>'
-             . '<h2 class="hs-yt-hub-title">HackersShikkhok YouTube Academy</h2>'
-             . '</div>'
+             . '<h2 class="hs-sec-title">Video Tutorials (@HackersShikkhok)</h2>'
+             . '<p class="hs-sec-sub">Hands-on coding &amp; defensive security walkthroughs on YouTube.</p>'
              . '</div>'
              . '<a href="https://youtube.com/@HackersShikkhok" target="_blank" rel="noopener noreferrer" class="hs-yt-sub-cta">'
-             . '<svg class="hs-yt-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>'
-             . '<span>Subscribe @HackersShikkhok</span>'
+             . '<span>▶ Subscribe</span>'
              . '</a>'
              . '</div>'
-             . '<div class="hs-yt-hub-grid">'
-             . '<div class="hs-yt-video-card">'
-             . '<div class="hs-yt-frame-wrap"><iframe class="hs-yt-iframe" src="https://www.youtube-nocookie.com/embed/live_stream?channel=UC_HackersShikkhok" title="Live Cybersecurity Labs" frameborder="0" allowfullscreen loading="lazy"></iframe></div>'
-             . '<h4 class="hs-yt-video-title">🔴 Live Ethical Hacking &amp; CTF Streams</h4>'
-             . '<p class="hs-yt-video-desc">Watch real-time penetration testing and bug bounty walkthroughs in Bangla.</p>'
-             . '</div>'
-             . '<div class="hs-yt-video-card">'
-             . '<div class="hs-yt-frame-wrap"><iframe class="hs-yt-iframe" src="https://www.youtube-nocookie.com/embed/videoseries?list=PL_HackersShikkhok_Core" title="Core Security Course" frameborder="0" allowfullscreen loading="lazy"></iframe></div>'
-             . '<h4 class="hs-yt-video-title">🛡️ Complete Cyber Security Bootcamp</h4>'
-             . '<p class="hs-yt-video-desc">Zero to hero offensive security, Linux hardening, and web app pentesting.</p>'
-             . '</div>'
-             . '<div class="hs-yt-video-card">'
-             . '<div class="hs-yt-frame-wrap"><iframe class="hs-yt-iframe" src="https://www.youtube-nocookie.com/embed/videoseries?list=PL_HackersShikkhok_Tools" title="Tool Development" frameborder="0" allowfullscreen loading="lazy"></iframe></div>'
-             . '<h4 class="hs-yt-video-title">⚡ Custom Tool Development &amp; Exploit Dev</h4>'
-             . '<p class="hs-yt-video-desc">Building custom Python and Bash automation scripts for red teaming.</p>'
-             . '</div>'
-             . '</div>'
+             . '<div class="hs-3col-grid">' . $cards_html . '</div>'
              . '</div>';
     }
 }

@@ -35,7 +35,7 @@ final class UserEcosystem {
         $summary = $wpdb->get_row( $wpdb->prepare(
             "SELECT 
                 COALESCE(SUM(CASE 
-                    WHEN tx_type IN ('credit', 'deposit', 'earnings', 'reward', 'bounty', 'cashback') THEN amount_bdt 
+                    WHEN tx_type IN ('credit', 'deposit', 'earnings', 'reward', 'bounty', 'cashback', 'ppc_publish', 'ppc_view', 'ppc_visit', 'ppc_comment', 'ppc_share') THEN amount_bdt 
                     WHEN tx_type IN ('debit', 'withdrawal', 'fee', 'purchase', 'payout') THEN -amount_bdt 
                     ELSE 0 
                 END), 0) AS calculated_balance,
@@ -75,8 +75,8 @@ final class UserEcosystem {
         }
 
         $valid_types = array(
-            'credit', 'debit', 'deposit', 'withdrawal',
-            'reward', 'fee', 'purchase', 'payout', 'bounty', 'adjustment'
+            'credit', 'debit', 'deposit', 'earnings', 'withdrawal',
+            'reward', 'fee', 'purchase', 'payout', 'bounty', 'cashback', 'adjustment'
         );
 
         $tx_type = sanitize_key( strtolower( $tx_type ) );
@@ -96,7 +96,7 @@ final class UserEcosystem {
         $prev_calc = $wpdb->get_var( $wpdb->prepare(
             "SELECT 
                 COALESCE(SUM(CASE 
-                    WHEN tx_type IN ('credit', 'deposit', 'earnings', 'reward', 'bounty', 'cashback') THEN amount_bdt 
+                    WHEN tx_type IN ('credit', 'deposit', 'earnings', 'reward', 'bounty', 'cashback', 'ppc_publish', 'ppc_view', 'ppc_visit', 'ppc_comment', 'ppc_share') THEN amount_bdt 
                     WHEN tx_type IN ('debit', 'withdrawal', 'fee', 'purchase', 'payout') THEN -amount_bdt 
                     ELSE 0 
                 END), 0)
@@ -171,8 +171,9 @@ final class UserEcosystem {
         add_filter( 'get_avatar_url', array( self::class, 'filter_custom_avatar_url' ), 10, 3 );
     }
 
-    public static function filter_custom_avatar_url( string $url, mixed $id_or_email, array $args ): string {
-        $uid = 0;
+    public static function filter_custom_avatar_url( mixed $url, mixed $id_or_email = null, mixed $args = array() ): string {
+        $url_str = is_string( $url ) ? $url : '';
+        $uid     = 0;
         if ( is_numeric( $id_or_email ) ) {
             $uid = (int) $id_or_email;
         } elseif ( $id_or_email instanceof \WP_User ) {
@@ -191,7 +192,7 @@ final class UserEcosystem {
                 return esc_url_raw( $custom );
             }
         }
-        return $url;
+        return $url_str;
     }
 
     public static function register_rest_routes(): void {
@@ -372,6 +373,8 @@ final class UserEcosystem {
             if ( ! empty( $cat_ids ) ) {
                 wp_set_post_categories( $pid, $cat_ids );
             }
+        } elseif ( class_exists( __NAMESPACE__ . '\CategoryArchitecture' ) ) {
+            CategoryArchitecture::auto_categorize_post( $pid );
         }
 
         if ( $thumb_id > 0 ) {
@@ -382,19 +385,19 @@ final class UserEcosystem {
             update_post_meta( $pid, '_hs_focus_keyword', $focus_kw );
         }
 
-        // Award reward once on first publish
+        // Award Scholar XP once on first publish (financial BDT is handled strictly by PostPayCounterEngine if enabled)
         $reward_msg = '';
         if ( 'publish' === $target_status && ! get_post_meta( $pid, '_hs_publish_rewarded', true ) ) {
             update_post_meta( $pid, '_hs_publish_rewarded', 1 );
             self::record_ledger_transaction(
                 $user_id,
                 'reward',
-                5.00,
+                0.00,
                 100,
-                'Reward for publishing new ' . $type . ': ' . $title,
+                'Scholar XP for publishing new ' . $type . ': ' . $title,
                 'POST-' . $pid
             );
-            $reward_msg = ' +BDT 5.00 & +100 XP awarded!';
+            $reward_msg = ' +100 Scholar XP awarded!';
         }
 
         return new \WP_REST_Response( array(
@@ -436,13 +439,13 @@ final class UserEcosystem {
         update_post_meta( $qid, '_hs_question_type', $question_type );
         update_post_meta( $qid, '_hs_question_votes', 1 );
 
-        self::record_ledger_transaction( $user_id, 'reward', 2.00, 50, 'Published community ' . $question_type . ': ' . $title, 'Q-' . $qid );
+        self::record_ledger_transaction( $user_id, 'reward', 0.00, 50, 'Published community ' . $question_type . ': ' . $title, 'Q-' . $qid );
 
         return new \WP_REST_Response( array(
             'success'   => true,
             'post_id'   => $qid,
             'permalink' => get_permalink( $qid ),
-            'message'   => ( 'discussion' === $question_type ? '✓ Discussion posted!' : '✓ Question asked in forum!' ) . ' +BDT 2.00 & +50 XP awarded!',
+            'message'   => ( 'discussion' === $question_type ? '✓ Discussion posted!' : '✓ Question asked in forum!' ) . ' +50 Scholar XP awarded!',
         ) );
     }
 
@@ -656,35 +659,69 @@ final class UserEcosystem {
     }
 
     public static function rest_request_withdraw( \WP_REST_Request $request ): \WP_REST_Response {
-        $user_id = get_current_user_id();
-        $amount  = (float) $request->get_param( 'amount' );
-        $method  = sanitize_text_field( (string) $request->get_param( 'method' ) ?: 'bKash' );
-        $number  = sanitize_text_field( (string) $request->get_param( 'account_number' ) );
+        $user_id  = get_current_user_id();
+        $amount   = round( (float) $request->get_param( 'amount' ), 2 );
+        $method   = sanitize_text_field( (string) ( $request->get_param( 'method' ) ?: 'bKash' ) );
+        $acc_type = sanitize_key( (string) ( $request->get_param( 'acc_type' ) ?: 'personal' ) );
+        $number   = sanitize_text_field( (string) $request->get_param( 'account_number' ) );
+
+        $ppc_settings = class_exists( '\HackersShikkhok\Theme\Modules\Monetization\PostPayCounterEngine' )
+            ? \HackersShikkhok\Theme\Modules\Monetization\PostPayCounterEngine::get_settings()
+            : array( 'min_payout' => 100.00 );
+        $min_payout = max( 100.0, (float) ( $ppc_settings['min_payout'] ?? 100.0 ) );
 
         $wallet = self::get_wallet_summary( $user_id );
-        if ( $amount < 100.0 ) {
-            return new \WP_REST_Response( array( 'success' => false, 'message' => 'Minimum withdrawal amount is BDT 100.00.' ), 400 );
+        if ( $amount < $min_payout ) {
+            return new \WP_REST_Response( array( 'success' => false, 'message' => 'Minimum withdrawal amount is BDT ' . number_format( $min_payout, 2 ) . '.' ), 400 );
         }
         if ( $amount > $wallet['balance_bdt'] ) {
             return new \WP_REST_Response( array( 'success' => false, 'message' => 'Insufficient wallet balance.' ), 400 );
         }
-        if ( empty( $number ) ) {
-            return new \WP_REST_Response( array( 'success' => false, 'message' => 'Mobile wallet account number required.' ), 400 );
+        if ( ! preg_match( '/^[0-9+\-\s]{10,18}$/', $number ) ) {
+            return new \WP_REST_Response( array( 'success' => false, 'message' => 'Valid mobile wallet or payout account number is required.' ), 400 );
         }
 
-        $tx = self::record_ledger_transaction(
+        $ref_id = 'WDR-' . strtoupper( substr( wp_generate_uuid4(), 0, 8 ) );
+        $tx     = self::record_ledger_transaction(
             $user_id,
             'withdrawal',
             $amount,
             0,
-            "Payout request via {$method} to {$number}",
-            'WDR-' . wp_generate_uuid4()
+            "Payout request via {$method} ({$acc_type}) to {$number}",
+            $ref_id
         );
 
+        if ( empty( $tx['success'] ) ) {
+            return new \WP_REST_Response( array( 'success' => false, 'message' => (string) ( $tx['error'] ?? 'Withdrawal failed.' ) ), 400 );
+        }
+
+        // Persist request in Admin Payout Approval Queue
+        $queue = get_option( 'hs_pending_withdrawals_queue', array() );
+        if ( ! is_array( $queue ) ) {
+            $queue = array();
+        }
+        $user = get_userdata( $user_id );
+        array_unshift( $queue, array(
+            'ref_id'         => $ref_id,
+            'user_id'        => $user_id,
+            'user_login'     => $user ? $user->user_login : 'user_' . $user_id,
+            'amount'         => $amount,
+            'method'         => $method,
+            'acc_type'       => $acc_type,
+            'account_number' => $number,
+            'status'         => 'pending',
+            'requested_at'   => current_time( 'mysql' ),
+        ) );
+        update_option( 'hs_pending_withdrawals_queue', array_slice( $queue, 0, 200 ), false );
+
         return new \WP_REST_Response( array(
-            'success' => true,
-            'message' => "✓ Withdrawal request of BDT {$amount} submitted via {$method} ({$number}). It will be processed within 24 hours.",
-            'balance' => $tx['new_balance'] ?? 0,
+            'success'      => true,
+            'reference_id' => $ref_id,
+            'amount'       => $amount,
+            'method'       => $method,
+            'acc_type'     => $acc_type,
+            'message'      => "✓ Withdrawal request ({$ref_id}) of BDT " . number_format( $amount, 2 ) . " submitted via {$method} ({$number}). Pending admin settlement.",
+            'balance'      => $tx['new_balance'] ?? 0,
         ) );
     }
 
@@ -757,5 +794,223 @@ final class UserEcosystem {
         }
 
         return $items;
+    }
+
+    /**
+     * Resolve clickable destination URL and source label for any SQL ledger transaction row.
+     */
+    public static function resolve_ledger_entry_target( array $row, array $ppc_post_map = array() ): array {
+        $ref_id   = (string) ( $row['reference_id'] ?? '' );
+        $desc     = (string) ( $row['description'] ?? '' );
+        $tx_type  = strtolower( (string) ( $row['tx_type'] ?? 'credit' ) );
+
+        $url   = home_url( '/balance/' );
+        $label = 'View Activity →';
+
+        if ( preg_match( '/^POST-(\d+)$/i', $ref_id, $m ) ) {
+            $pid = (int) $m[1];
+            $p   = get_permalink( $pid );
+            if ( $p ) {
+                return array( 'url' => $p, 'label' => 'View Post →' );
+            }
+        }
+
+        if ( preg_match( '/^Q-(\d+)$/i', $ref_id, $m ) ) {
+            $qid = (int) $m[1];
+            $p   = get_permalink( $qid );
+            if ( $p ) {
+                return array( 'url' => $p, 'label' => 'View Question →' );
+            }
+        }
+
+        if ( preg_match( '/^SOL-(\d+)-(\d+)$/i', $ref_id, $m ) ) {
+            $qid = (int) $m[1];
+            $cid = (int) $m[2];
+            $c_link = get_comment_link( $cid );
+            $p_link = $c_link ?: get_permalink( $qid );
+            if ( $p_link ) {
+                return array( 'url' => $p_link, 'label' => 'View Solution →' );
+            }
+        }
+
+        if ( preg_match( '/^ANS-(\d+)$/i', $ref_id, $m ) ) {
+            $cid    = (int) $m[1];
+            $c_link = get_comment_link( $cid );
+            if ( $c_link ) {
+                return array( 'url' => $c_link, 'label' => 'View Answer →' );
+            }
+        }
+
+        if ( preg_match( '/^(?:LESSON|QUIZ)-(\d+)-/i', $ref_id, $m ) ) {
+            $cid    = (int) $m[1];
+            $c_link = get_permalink( $cid );
+            return array(
+                'url'   => $c_link ?: home_url( '/academy/' ),
+                'label' => 'Open Course →',
+            );
+        }
+
+        if ( preg_match( '/^TOOLREV-([a-z0-9_-]+)-\d+$/i', $ref_id, $m ) ) {
+            return array(
+                'url'   => home_url( '/tools/' . rawurlencode( sanitize_key( $m[1] ) ) . '/' ),
+                'label' => 'Open Tool →',
+            );
+        }
+
+        if ( preg_match( '/^TOOL-([a-z0-9_-]+)-\d{4}-\d{2}-\d{2}$/i', $ref_id, $m ) ) {
+            return array(
+                'url'   => home_url( '/tools/' . rawurlencode( sanitize_key( $m[1] ) ) . '/' ),
+                'label' => 'Open Tool →',
+            );
+        }
+
+        if ( preg_match( '/^PPC-[A-Z_]+-(\d+)$/i', $ref_id, $m ) ) {
+            $earning_id = (int) $m[1];
+            if ( ! empty( $ppc_post_map[ $earning_id ] ) ) {
+                $pid = (int) $ppc_post_map[ $earning_id ];
+                $p   = get_permalink( $pid );
+                if ( $p ) {
+                    return array( 'url' => $p, 'label' => 'View Post →' );
+                }
+            }
+        }
+
+        if ( str_starts_with( strtoupper( $ref_id ), 'CTF-' ) ) {
+            return array( 'url' => home_url( '/academy/#ctf' ), 'label' => 'Open CTF Lab →' );
+        }
+
+        if ( str_starts_with( strtoupper( $ref_id ), 'CHALLENGE-' ) ) {
+            return array( 'url' => home_url( '/dashboard/?tab=overview' ), 'label' => 'View Challenge →' );
+        }
+
+        if ( str_starts_with( strtoupper( $ref_id ), 'WDR-' ) || 'withdrawal' === $tx_type || 'payout' === $tx_type ) {
+            return array( 'url' => home_url( '/withdraw/' ), 'label' => 'View Cashout →' );
+        }
+
+        // Fallback regex on description (e.g., "Post #123", "Article #123", "question #123", "Comment ... #45")
+        if ( preg_match( '/(?:Post|Article|Question)\s*#(\d+)/i', $desc, $m ) ) {
+            $pid = (int) $m[1];
+            $p   = get_permalink( $pid );
+            if ( $p ) {
+                return array( 'url' => $p, 'label' => 'View Content →' );
+            }
+        }
+
+        if ( preg_match( '/Comment(?:.*?)#(\d+)/i', $desc, $m ) ) {
+            $cid    = (int) $m[1];
+            $c_link = get_comment_link( $cid );
+            if ( $c_link ) {
+                return array( 'url' => $c_link, 'label' => 'View Comment →' );
+            }
+        }
+
+        if ( false !== stripos( $desc, 'Course' ) || false !== stripos( $desc, 'Lesson' ) || false !== stripos( $desc, 'Quiz' ) ) {
+            return array( 'url' => home_url( '/courses/' ), 'label' => 'Browse Courses →' );
+        }
+
+        if ( false !== stripos( $desc, 'Tool' ) ) {
+            return array( 'url' => home_url( '/tools/' ), 'label' => 'Open Tools →' );
+        }
+
+        if ( false !== stripos( $desc, 'Story' ) ) {
+            return array( 'url' => home_url( '/' ), 'label' => 'View Stories →' );
+        }
+
+        return array( 'url' => $url, 'label' => $label );
+    }
+
+    /**
+     * Fetch user's authoritative SQL wallet ledger with clickable destination URLs & status labels.
+     */
+    public static function get_user_ledger_with_links( int $user_id, int $limit = 60 ): array {
+        global $wpdb;
+        if ( $user_id <= 0 || ! $wpdb ) {
+            return array();
+        }
+
+        $ledger_table = $wpdb->prefix . 'hs_wallet_ledger';
+        if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $ledger_table ) ) !== $ledger_table ) {
+            return array();
+        }
+
+        $limit    = max( 1, min( 200, $limit ) );
+        $raw_rows = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT tx_id, tx_type, amount_bdt, balance_after, points_delta, description, reference_id, created_at
+                 FROM {$ledger_table}
+                 WHERE user_id = %d
+                 ORDER BY tx_id DESC
+                 LIMIT %d",
+                $user_id,
+                $limit
+            ),
+            ARRAY_A
+        );
+
+        if ( empty( $raw_rows ) || ! is_array( $raw_rows ) ) {
+            return array();
+        }
+
+        // Batch-resolve PPC earning_id -> post_id to avoid N+1 queries
+        $ppc_ids = array();
+        foreach ( $raw_rows as $r ) {
+            $ref = (string) ( $r['reference_id'] ?? '' );
+            if ( preg_match( '/^PPC-[A-Z_]+-(\d+)$/i', $ref, $m ) ) {
+                $ppc_ids[] = (int) $m[1];
+            }
+        }
+        $ppc_post_map = array();
+        if ( ! empty( $ppc_ids ) ) {
+            $ppc_table = $wpdb->prefix . 'hs_ppc_earnings';
+            if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $ppc_table ) ) === $ppc_table ) {
+                $placeholders = implode( ',', array_fill( 0, count( $ppc_ids ), '%d' ) );
+                $ppc_rows     = $wpdb->get_results(
+                    $wpdb->prepare( "SELECT id, post_id FROM {$ppc_table} WHERE id IN ({$placeholders})", ...$ppc_ids ),
+                    ARRAY_A
+                );
+                foreach ( (array) $ppc_rows as $pr ) {
+                    $ppc_post_map[ (int) $pr['id'] ] = (int) $pr['post_id'];
+                }
+            }
+        }
+
+        $wdr_queue  = get_option( 'hs_pending_withdrawals_queue', array() );
+        $wdr_status = array();
+        if ( is_array( $wdr_queue ) ) {
+            foreach ( $wdr_queue as $wq ) {
+                if ( ! empty( $wq['ref_id'] ) ) {
+                    $wdr_status[ (string) $wq['ref_id'] ] = (string) ( $wq['status'] ?? 'pending' );
+                }
+            }
+        }
+
+        $entries = array();
+        foreach ( $raw_rows as $r ) {
+            $tx_type   = (string) ( $r['tx_type'] ?? 'credit' );
+            $is_debit  = in_array( strtolower( $tx_type ), array( 'debit', 'withdrawal', 'fee', 'purchase', 'payout' ), true );
+            $amt       = (float) ( $r['amount_bdt'] ?? 0 );
+            $pts       = (int) ( $r['points_delta'] ?? 0 );
+            $ref       = (string) ( $r['reference_id'] ?? 'TXN-' . $r['tx_id'] );
+            $target    = self::resolve_ledger_entry_target( $r, $ppc_post_map );
+            $st_label  = $wdr_status[ $ref ] ?? ( $is_debit ? 'Processed' : 'Verified' );
+
+            $entries[] = array(
+                'tx_id'         => (int) ( $r['tx_id'] ?? 0 ),
+                'tx_type'       => $tx_type,
+                'is_debit'      => $is_debit,
+                'amount_bdt'    => $amt,
+                'balance_after' => (float) ( $r['balance_after'] ?? 0 ),
+                'points_delta'  => $pts,
+                'description'   => (string) ( $r['description'] ?: 'Ecosystem Activity' ),
+                'reference_id'  => $ref,
+                'created_at'    => (string) ( $r['created_at'] ?? '' ),
+                'date_label'    => gmdate( 'M d, Y · H:i', strtotime( (string) ( $r['created_at'] ?? 'now' ) ) ),
+                'status'        => ucfirst( $st_label ),
+                'target_url'    => $target['url'],
+                'target_label'  => $target['label'],
+            );
+        }
+
+        return $entries;
     }
 }

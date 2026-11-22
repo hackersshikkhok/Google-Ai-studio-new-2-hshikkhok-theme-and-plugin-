@@ -97,9 +97,9 @@ final class UniversalAutopilotEngine {
             $quality_score = $eval['total_score'];
         }
 
-        // 4. Determine Post Status
+        // 4. Determine Post Status (never auto-publish local fallback templates)
         $post_status = 'draft';
-        if ( 'auto_publish' === $mode && $quality_score >= $min_score ) {
+        if ( 'auto_publish' === $mode && $quality_score >= $min_score && 'HackersShikkhok-Local-Inference' !== $provider ) {
             $post_status = 'publish';
         } elseif ( 'review_required' === $mode || $quality_score < $min_score ) {
             $post_status = 'pending';
@@ -119,6 +119,10 @@ final class UniversalAutopilotEngine {
                 'success' => false,
                 'error'   => $post_id->get_error_message(),
             );
+        }
+
+        if ( class_exists( '\HackersShikkhok\Theme\Modules\Platform\CategoryArchitecture' ) ) {
+            \HackersShikkhok\Theme\Modules\Platform\CategoryArchitecture::auto_categorize_post( (int) $post_id, $center_slug );
         }
 
         // 6. Record Provenance Metadata

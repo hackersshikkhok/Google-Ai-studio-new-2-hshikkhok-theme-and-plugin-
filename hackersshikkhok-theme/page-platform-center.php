@@ -32,22 +32,23 @@ $studios = class_exists( '\HackersShikkhok\Theme\Modules\Platform\PlatformHubEng
         </nav>
 
         <!-- Hero Header -->
-        <header style="background:linear-gradient(135deg, rgba(11,17,32,0.98), rgba(15,23,42,0.95)); border:1px solid rgba(0,245,212,0.3); border-radius:20px; padding:36px; margin-bottom:36px; text-align:center; position:relative; overflow:hidden; box-shadow:0 12px 36px rgba(0,0,0,0.5);">
-            <div style="display:inline-block; padding:6px 18px; border-radius:999px; background:rgba(0,245,212,0.12); border:1px solid rgba(0,245,212,0.35); color:#00f5d4; font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:1px; margin-bottom:16px;">
-                🚀 38 Specialized Centers &amp; Autonomous Creator Studios
+        <?php $hs_centers_count = count( $centers ); $hs_studios_count = count( $studios ); ?>
+        <header style="background:linear-gradient(135deg, rgba(16,24,39,0.98), rgba(15,23,42,0.95)); border:1px solid rgba(32,220,197,0.28); border-radius:20px; padding:36px; margin-bottom:36px; text-align:center; position:relative; overflow:hidden; box-shadow:0 12px 36px rgba(0,0,0,0.5);">
+            <div style="display:inline-block; padding:6px 18px; border-radius:8px; background:rgba(32,220,197,0.1); border:1px solid rgba(32,220,197,0.3); color:#20dcc5; font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:1px; margin-bottom:16px;">
+                🚀 <?php echo esc_html( (string) $hs_centers_count ); ?> Specialized Centers &amp; Creator Studios
             </div>
-            <h1 style="font-size:clamp(2rem, 4.5vw, 3rem); font-weight:900; margin:0 0 16px; background:linear-gradient(90deg, #00f5d4, #a78bfa, #ff3366); -webkit-background-clip:text; -webkit-text-fill-color:transparent; line-height:1.2;">
+            <h1 style="font-size:clamp(2rem, 4.5vw, 3rem); font-weight:900; margin:0 0 16px; color:#f8fafc; line-height:1.2;">
                 Platform Center &amp; Creator Studio Hub
             </h1>
             <p style="color:#94a3b8; font-size:15px; max-width:800px; margin:0 auto 20px; line-height:1.6;">
-                Welcome to HackersShikkhok's decentralized engineering ecosystem. Each platform center is dedicated to a distinct technical discipline — from Android APK and PWA creation to cybersecurity radars and 3D interactive graphics.
+                Welcome to HackersShikkhok's modular engineering ecosystem. Each platform center is dedicated to a distinct technical discipline — from Android APK and PWA creation to cybersecurity matrices and interactive browser labs.
             </p>
             <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
-                <a href="#creator-studios" style="padding:10px 22px; background:#00f5d4; color:#050811; font-weight:800; font-size:13px; border-radius:10px; text-decoration:none; box-shadow:0 0 16px rgba(0,245,212,0.35);">
-                    🛠️ Explore 6 Creator Studios
+                <a href="#creator-studios" style="padding:10px 22px; background:#20dcc5; color:#080d17; font-weight:800; font-size:13px; border-radius:10px; text-decoration:none;">
+                    🛠️ Explore <?php echo esc_html( (string) $hs_studios_count ); ?> Creator Studios
                 </a>
                 <a href="#technology-centers" style="padding:10px 22px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); color:#fff; font-weight:700; font-size:13px; border-radius:10px; text-decoration:none;">
-                    🌐 Browse 38 Centers
+                    🌐 Browse <?php echo esc_html( (string) $hs_centers_count ); ?> Centers
                 </a>
             </div>
         </header>
@@ -99,19 +100,19 @@ $studios = class_exists( '\HackersShikkhok\Theme\Modules\Platform\PlatformHubEng
             </div>
         </section>
 
-        <!-- Section 2: 38 Specialized Technology Centers -->
-        <section id="technology-centers" style="background:#0b1120; border:1px solid rgba(0,245,212,0.25); border-radius:20px; padding:32px; margin-bottom:48px;">
+        <!-- Section 2: Specialized Technology Centers -->
+        <section id="technology-centers" style="background:#101827; border:1px solid rgba(32,220,197,0.22); border-radius:20px; padding:32px; margin-bottom:48px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; flex-wrap:wrap; gap:12px;">
                 <div>
                     <h2 style="font-size:1.4rem; font-weight:800; color:#fff; margin:0 0 4px; display:flex; align-items:center; gap:8px;">
-                        <span style="color:#00f5d4;">🌐</span> 38 Master Technology Centers
+                        <span style="color:#20dcc5;">🌐</span> <?php echo esc_html( (string) $hs_centers_count ); ?> Technology Centers
                     </h2>
                     <p style="color:#94a3b8; font-size:13px; margin:0;">
                         Deep-dive into individual engineering disciplines with dedicated tools, simulators, and calculators.
                     </p>
                 </div>
-                <a href="<?php echo esc_url( home_url( '/tools/' ) ); ?>" style="color:#00f5d4; font-weight:700; font-size:13px; text-decoration:none;">
-                    View All 2,024+ Tools ➔
+                <a href="<?php echo esc_url( home_url( '/tools/' ) ); ?>" style="color:#20dcc5; font-weight:700; font-size:13px; text-decoration:none;">
+                    View All Verified Tools ➔
                 </a>
             </div>
 

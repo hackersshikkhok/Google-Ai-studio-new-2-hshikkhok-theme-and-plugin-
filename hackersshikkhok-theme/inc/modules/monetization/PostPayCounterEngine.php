@@ -91,10 +91,15 @@ final class PostPayCounterEngine {
     }
 
     /**
-     * Handle Page Visit Earning (deduplicated per visitor IP per day)
+     * Handle Page Visit Earning (deduplicated per visitor IP + post per day, editorial CPTs only, excludes self-visits)
      */
     public static function handle_visit_earning(): void {
         if ( is_admin() || wp_doing_ajax() || wp_doing_cron() ) {
+            return;
+        }
+
+        $allowed_types = array( 'post', 'tutorials', 'cyber', 'troubleshooting', 'projects', 'device_review' );
+        if ( ! is_singular( $allowed_types ) ) {
             return;
         }
 
@@ -103,25 +108,28 @@ final class PostPayCounterEngine {
             return;
         }
 
-        $visitor_ip = sanitize_text_field( $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0' );
-        $today = gmdate( 'Y-m-d' );
-        $transient_key = 'hs_ppc_visit_' . md5( $visitor_ip . '_' . $today );
+        global $post;
+        if ( ! ( $post instanceof \WP_Post ) ) {
+            return;
+        }
+
+        $author_id = (int) $post->post_author;
+        if ( $author_id <= 0 || $author_id === get_current_user_id() ) {
+            return;
+        }
+
+        $visitor_ip    = sanitize_text_field( $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0' );
+        $today         = gmdate( 'Y-m-d' );
+        $transient_key = 'hs_ppc_visit_' . $post->ID . '_' . md5( $visitor_ip . '_' . $today );
 
         if ( get_transient( $transient_key ) ) {
             return;
         }
         set_transient( $transient_key, 1, DAY_IN_SECONDS );
 
-        // Credited to site pool or admin/author if single post
-        if ( is_singular() ) {
-            global $post;
-            if ( $post instanceof \WP_Post ) {
-                $author_id = (int) $post->post_author;
-                $amount = (float) $settings['rate_visit'];
-                if ( $author_id > 0 && $amount > 0 ) {
-                    self::credit_earning( $author_id, 'visit', $amount, $post->ID, 'Page Visit Reward' );
-                }
-            }
+        $amount = (float) $settings['rate_visit'];
+        if ( $amount > 0 ) {
+            self::credit_earning( $author_id, 'visit', $amount, (int) $post->ID, 'Page Visit Reward: #' . $post->ID );
         }
     }
 
@@ -160,7 +168,7 @@ final class PostPayCounterEngine {
 
         $author_id = (int) $post->post_author;
         $amount = (float) $settings['rate_view'];
-        if ( $author_id > 0 && $amount > 0 ) {
+        if ( $author_id > 0 && $author_id !== get_current_user_id() && $amount > 0 ) {
             self::credit_earning( $author_id, 'view', $amount, $post_id, 'Post View Reward: #' . $post_id );
         }
 
@@ -168,7 +176,7 @@ final class PostPayCounterEngine {
     }
 
     /**
-     * AJAX: Track Post Share
+     * AJAX: Track Post Share (deduplicated per IP + post per 24h)
      */
     public static function ajax_track_share(): void {
         check_ajax_referer( 'hs_core_nonce', 'nonce' );
@@ -188,16 +196,24 @@ final class PostPayCounterEngine {
             wp_send_json_error( array( 'message' => 'Post not found' ) );
         }
 
-        $shares = (int) get_post_meta( $post_id, '_hs_share_count', true );
-        update_post_meta( $post_id, '_hs_share_count', $shares + 1 );
+        $visitor_ip    = sanitize_text_field( $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0' );
+        $today         = gmdate( 'Y-m-d' );
+        $share_dedup   = 'hs_ppc_share_' . $post_id . '_' . md5( $visitor_ip . '_' . $today );
+        $shares        = (int) get_post_meta( $post_id, '_hs_share_count', true );
 
-        $target_user = $user_id > 0 ? $user_id : (int) $post->post_author;
-        $amount = (float) $settings['rate_share'];
-        if ( $target_user > 0 && $amount > 0 ) {
-            self::credit_earning( $target_user, 'share', $amount, $post_id, 'Post Share Reward: #' . $post_id );
+        if ( ! get_transient( $share_dedup ) ) {
+            set_transient( $share_dedup, 1, DAY_IN_SECONDS );
+            update_post_meta( $post_id, '_hs_share_count', $shares + 1 );
+
+            $target_user = $user_id > 0 ? $user_id : (int) $post->post_author;
+            $amount      = (float) $settings['rate_share'];
+            if ( $target_user > 0 && $amount > 0 ) {
+                self::credit_earning( $target_user, 'share', $amount, $post_id, 'Post Share Reward: #' . $post_id );
+            }
+            $shares++;
         }
 
-        wp_send_json_success( array( 'tracked' => true, 'shares' => $shares + 1 ) );
+        wp_send_json_success( array( 'tracked' => true, 'shares' => $shares ) );
     }
 
     /**
@@ -214,8 +230,14 @@ final class PostPayCounterEngine {
 
         $user_id = (int) $comment->user_id;
         if ( $user_id <= 0 ) {
-            return; // Only registered users earn for commenting
+            return;
         }
+
+        $comm_dedup = 'hs_ppc_comm_' . $user_id . '_' . (int) $comment->comment_post_ID;
+        if ( get_transient( $comm_dedup ) ) {
+            return;
+        }
+        set_transient( $comm_dedup, 1, HOUR_IN_SECONDS );
 
         $amount = (float) $settings['rate_comment'];
         if ( $amount > 0 ) {
@@ -234,7 +256,7 @@ final class PostPayCounterEngine {
     }
 
     /**
-     * Credit Earning to Ledger & PPC table
+     * Credit Earning to PPC table and (when auto mode) atomic SQL wallet ledger with 0 XP inflation
      */
     public static function credit_earning( int $user_id, string $type, float $amount, int $post_id, string $description ): bool {
         global $wpdb;
@@ -242,33 +264,33 @@ final class PostPayCounterEngine {
             return false;
         }
 
-        $p = $wpdb->prefix . 'hs_';
-
-        // Check daily author cap if configured
-        $settings = self::get_settings();
-        $daily_cap = (float) ($settings['daily_author_cap'] ?? 1000.00);
+        $p         = $wpdb->prefix . 'hs_';
+        $settings  = self::get_settings();
+        $daily_cap = (float) ( $settings['daily_author_cap'] ?? 1000.00 );
         $today_start = gmdate( 'Y-m-d 00:00:00' );
 
         $today_earned = (float) $wpdb->get_var( $wpdb->prepare(
-            "SELECT SUM(amount) FROM {$p}ppc_earnings WHERE user_id = %d AND created_at >= %s",
+            "SELECT SUM(amount) FROM {$p}ppc_earnings WHERE user_id = %d AND status != 'rejected' AND created_at >= %s",
             $user_id,
             $today_start
         ) );
 
         if ( ( $today_earned + $amount ) > $daily_cap ) {
-            return false; // Daily cap reached
+            return false;
         }
 
-        // Insert into ppc_earnings
+        $is_auto = ( 'auto' === ( $settings['auto_payout_mode'] ?? 'manual' ) );
+        $status  = $is_auto ? 'approved' : 'pending';
+
         $inserted = $wpdb->insert(
             $p . 'ppc_earnings',
             array(
-                'user_id'     => $user_id,
-                'post_id'     => $post_id,
-                'earning_type'=> $type,
-                'amount'      => $amount,
-                'status'      => 'approved',
-                'created_at'  => current_time( 'mysql' ),
+                'user_id'      => $user_id,
+                'post_id'      => $post_id,
+                'earning_type' => sanitize_key( $type ),
+                'amount'       => round( $amount, 2 ),
+                'status'       => $status,
+                'created_at'   => current_time( 'mysql' ),
             ),
             array( '%d', '%d', '%s', '%f', '%s', '%s' )
         );
@@ -277,28 +299,64 @@ final class PostPayCounterEngine {
             return false;
         }
 
-        // Also record in wallet ledger
-        $current_balance = (float) get_user_meta( $user_id, '_hs_wallet_balance', true );
-        $new_balance = $current_balance + $amount;
-        update_user_meta( $user_id, '_hs_wallet_balance', $new_balance );
+        $earning_id = (int) $wpdb->insert_id;
 
-        $wpdb->insert(
-            $p . 'wallet_ledger',
-            array(
-                'user_id'       => $user_id,
-                'tx_type'       => 'ppc_' . $type,
-                'amount_bdt'    => $amount,
-                'balance_after' => $new_balance,
-                'points_delta'  => (int) ($amount * 10),
-                'description'   => $description,
-                'reference_id'  => (string) $post_id,
-                'reference_hash'=> hash( 'sha256', $user_id . '_' . $type . '_' . time() ),
-                'created_at'    => current_time( 'mysql' ),
-            ),
-            array( '%d', '%s', '%f', '%f', '%d', '%s', '%s', '%s', '%s' )
-        );
+        if ( $is_auto ) {
+            self::commit_ppc_to_wallet( $user_id, $amount, $description, 'PPC-' . strtoupper( $type ) . '-' . $earning_id );
+        }
 
         return true;
+    }
+
+    /**
+     * Commit an approved PPC earning into the authoritative SQL ledger (0 XP delta)
+     */
+    private static function commit_ppc_to_wallet( int $user_id, float $amount, string $description, string $ref_id ): bool {
+        if ( class_exists( '\HackersShikkhok\Theme\Modules\Platform\UserEcosystem' ) ) {
+            $tx = \HackersShikkhok\Theme\Modules\Platform\UserEcosystem::record_ledger_transaction(
+                $user_id,
+                'earnings',
+                $amount,
+                0,
+                $description,
+                $ref_id
+            );
+            return ! empty( $tx['success'] );
+        }
+        return false;
+    }
+
+    /**
+     * Admin approval for a pending PPC earning entry
+     */
+    public static function approve_earning( int $earning_id ): bool {
+        global $wpdb;
+        $table = $wpdb->prefix . 'hs_ppc_earnings';
+        $row   = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d LIMIT 1", $earning_id ), ARRAY_A );
+        if ( ! $row || 'approved' === $row['status'] ) {
+            return false;
+        }
+
+        $wpdb->update( $table, array( 'status' => 'approved' ), array( 'id' => $earning_id ), array( '%s' ), array( '%d' ) );
+        return self::commit_ppc_to_wallet(
+            (int) $row['user_id'],
+            (float) $row['amount'],
+            'Approved PPC ' . strtoupper( (string) $row['earning_type'] ) . ( (int) $row['post_id'] > 0 ? ' (Post #' . (int) $row['post_id'] . ')' : '' ),
+            'PPC-' . strtoupper( (string) $row['earning_type'] ) . '-' . $earning_id
+        );
+    }
+
+    /**
+     * Admin rejection for a pending PPC earning entry
+     */
+    public static function reject_earning( int $earning_id ): bool {
+        global $wpdb;
+        $table = $wpdb->prefix . 'hs_ppc_earnings';
+        $row   = $wpdb->get_row( $wpdb->prepare( "SELECT id, status FROM {$table} WHERE id = %d LIMIT 1", $earning_id ), ARRAY_A );
+        if ( ! $row || 'pending' !== $row['status'] ) {
+            return false;
+        }
+        return false !== $wpdb->update( $table, array( 'status' => 'rejected' ), array( 'id' => $earning_id ), array( '%s' ), array( '%d' ) );
     }
 
     public static function register_rest_routes(): void {

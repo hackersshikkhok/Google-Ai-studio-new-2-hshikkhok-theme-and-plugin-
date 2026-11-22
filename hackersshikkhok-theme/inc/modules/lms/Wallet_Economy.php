@@ -56,7 +56,7 @@ final class Wallet_Economy {
     }
 
     public static function check_user_auth(): bool {
-        return is_user_logged_in() || ( defined( 'WP_DEBUG' ) && WP_DEBUG );
+        return is_user_logged_in();
     }
 
     /**
@@ -83,7 +83,6 @@ final class Wallet_Economy {
             }
         }
 
-        // Auto-heal table if not present
         require_once ABSPATH . 'wp-admin/includes/upgrade.php';
         $charset_collate = $wpdb->get_charset_collate();
         $target_table = $wpdb->prefix . 'hs_user_wallet';
@@ -92,8 +91,8 @@ final class Wallet_Economy {
         $sql = "CREATE TABLE {$target_table} (
             id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
             user_id BIGINT UNSIGNED NOT NULL,
-            balance_bdt DECIMAL(12,2) NOT NULL DEFAULT 50.00,
-            xp_points INT UNSIGNED NOT NULL DEFAULT 200,
+            balance_bdt DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+            xp_points INT UNSIGNED NOT NULL DEFAULT 0,
             level INT UNSIGNED NOT NULL DEFAULT 1,
             rank_title VARCHAR(64) NOT NULL DEFAULT 'Cyber Cadet',
             power_level VARCHAR(32) NOT NULL DEFAULT 'low',
@@ -105,8 +104,8 @@ final class Wallet_Economy {
         CREATE TABLE {$alias_table} (
             id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
             user_id BIGINT UNSIGNED NOT NULL,
-            balance_bdt DECIMAL(12,2) NOT NULL DEFAULT 50.00,
-            xp_points INT UNSIGNED NOT NULL DEFAULT 200,
+            balance_bdt DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+            xp_points INT UNSIGNED NOT NULL DEFAULT 0,
             level INT UNSIGNED NOT NULL DEFAULT 1,
             rank_title VARCHAR(64) NOT NULL DEFAULT 'Cyber Cadet',
             power_level VARCHAR(32) NOT NULL DEFAULT 'low',
@@ -122,24 +121,43 @@ final class Wallet_Economy {
     }
 
     /**
-     * Get user wallet row with robust error suppression and guest fallback
+     * Compute deterministic level and rank title from Scholar XP
+     */
+    public static function resolve_rank_for_xp( int $xp ): array {
+        if ( $xp >= 5000 ) {
+            return array( 'level' => max( 5, (int) floor( $xp / 500 ) + 1 ), 'rank_title' => 'Cyber Overlord (Master)' );
+        }
+        if ( $xp >= 2500 ) {
+            return array( 'level' => max( 4, (int) floor( $xp / 500 ) + 1 ), 'rank_title' => 'Red Team Specialist' );
+        }
+        if ( $xp >= 1000 ) {
+            return array( 'level' => 3, 'rank_title' => 'Cyber Operative' );
+        }
+        if ( $xp >= 500 ) {
+            return array( 'level' => 2, 'rank_title' => 'Junior Defender' );
+        }
+        return array( 'level' => 1, 'rank_title' => 'Cyber Cadet' );
+    }
+
+    /**
+     * Get user wallet row synchronized with the authoritative SQL ledger
      */
     public static function get_wallet( int $user_id ): array {
         if ( $user_id <= 0 ) {
             return array(
                 'id'             => 0,
                 'user_id'        => 0,
-                'balance_bdt'    => 50.00,
-                'xp_points'      => 200,
+                'balance_bdt'    => 0.00,
+                'xp_points'      => 0,
                 'level'          => 1,
-                'rank_title'     => 'Guest Security Auditor',
+                'rank_title'     => 'Guest Visitor',
                 'power_level'    => 'low',
                 'pending_payout' => 0.00,
             );
         }
 
         global $wpdb;
-        $suppress = $wpdb->suppress_errors( true );
+        $suppress     = $wpdb->suppress_errors( true );
         $wallet_table = self::resolve_wallet_table();
 
         $row = $wpdb->get_row(
@@ -147,19 +165,33 @@ final class Wallet_Economy {
             ARRAY_A
         );
 
+        // Read authoritative ledger totals when UserEcosystem is active
+        $ledger_summary = class_exists( '\HackersShikkhok\Theme\Modules\Platform\UserEcosystem' )
+            ? \HackersShikkhok\Theme\Modules\Platform\UserEcosystem::get_wallet_summary( $user_id )
+            : null;
+
+        $auth_bdt = $ledger_summary ? (float) $ledger_summary['balance_bdt'] : (float) ( $row['balance_bdt'] ?? 0.00 );
+        $auth_xp  = $ledger_summary ? (int) $ledger_summary['points'] : (int) ( $row['xp_points'] ?? 0 );
+        $tier     = self::resolve_rank_for_xp( $auth_xp );
+
         if ( ! $row ) {
             $initial_data = array(
                 'user_id'        => $user_id,
-                'balance_bdt'    => 50.00,
-                'xp_points'      => 200,
-                'level'          => 1,
-                'rank_title'     => 'Cyber Cadet',
+                'balance_bdt'    => $auth_bdt,
+                'xp_points'      => $auth_xp,
+                'level'          => $tier['level'],
+                'rank_title'     => $tier['rank_title'],
                 'power_level'    => 'low',
                 'pending_payout' => 0.00,
             );
             $wpdb->insert( $wallet_table, $initial_data );
-            $row = $initial_data;
+            $row       = $initial_data;
             $row['id'] = (int) $wpdb->insert_id;
+        } else {
+            $row['balance_bdt'] = $auth_bdt;
+            $row['xp_points']   = $auth_xp;
+            $row['level']       = $tier['level'];
+            $row['rank_title']  = $tier['rank_title'];
         }
 
         $wpdb->suppress_errors( $suppress );
@@ -167,64 +199,105 @@ final class Wallet_Economy {
     }
 
     /**
-     * Credit funds and XP
+     * Award non-monetary Scholar XP points cleanly via the authoritative SQL ledger.
+     */
+    public static function award_xp( int $user_id, int $xp_points, string $reason = '' ): bool {
+        if ( $user_id <= 0 || $xp_points <= 0 ) {
+            return false;
+        }
+        return self::credit( $user_id, 0.00, $xp_points, $reason ?: 'Scholar XP Achievement' );
+    }
+
+    /**
+     * Credit funds and/or XP into the authoritative ledger and sync summary cache
      */
     public static function credit( int $user_id, float $amount_bdt, int $xp_points, string $reason = '' ): bool {
         if ( $user_id <= 0 ) {
             return false;
         }
+
+        if ( class_exists( '\HackersShikkhok\Theme\Modules\Platform\UserEcosystem' ) ) {
+            $tx = \HackersShikkhok\Theme\Modules\Platform\UserEcosystem::record_ledger_transaction(
+                $user_id,
+                $amount_bdt > 0 ? 'credit' : 'reward',
+                max( 0.0, $amount_bdt ),
+                $xp_points,
+                $reason ?: 'Platform Credit'
+            );
+            if ( empty( $tx['success'] ) ) {
+                return false;
+            }
+        }
+
         global $wpdb;
-        $suppress = $wpdb->suppress_errors( true );
+        $suppress     = $wpdb->suppress_errors( true );
         $wallet_table = self::resolve_wallet_table();
+        $summary      = self::get_wallet( $user_id );
+        $tier         = self::resolve_rank_for_xp( (int) $summary['xp_points'] );
 
-        self::get_wallet( $user_id ); // ensure row exists
-
-        $updated = $wpdb->query( $wpdb->prepare(
-            "UPDATE {$wallet_table} 
-             SET balance_bdt = balance_bdt + %f, 
-                 xp_points = xp_points + %d,
-                 updated_at = NOW() 
+        $wpdb->query( $wpdb->prepare(
+            "UPDATE {$wallet_table}
+             SET balance_bdt = %f,
+                 xp_points = %d,
+                 level = %d,
+                 rank_title = %s,
+                 updated_at = NOW()
              WHERE user_id = %d",
-            $amount_bdt,
-            $xp_points,
+            (float) $summary['balance_bdt'],
+            (int) $summary['xp_points'],
+            (int) $tier['level'],
+            (string) $tier['rank_title'],
             $user_id
         ) );
 
-        self::recalculate_rank( $user_id );
         $wpdb->suppress_errors( $suppress );
-        return (bool) $updated;
+        return true;
     }
 
     /**
-     * Debit balance
+     * Debit monetary balance atomically through SQL ledger
      */
     public static function debit( int $user_id, float $amount_bdt, int $xp_points = 0, string $reason = '' ): bool {
-        if ( $user_id <= 0 ) {
+        if ( $user_id <= 0 || $amount_bdt < 0 ) {
             return false;
         }
+
+        if ( class_exists( '\HackersShikkhok\Theme\Modules\Platform\UserEcosystem' ) ) {
+            $tx = \HackersShikkhok\Theme\Modules\Platform\UserEcosystem::record_ledger_transaction(
+                $user_id,
+                'debit',
+                $amount_bdt,
+                -$xp_points,
+                $reason ?: 'Platform Debit'
+            );
+            if ( empty( $tx['success'] ) ) {
+                return false;
+            }
+        }
+
         global $wpdb;
-        $wallet = self::get_wallet( $user_id );
-
-        if ( floatval( $wallet['balance_bdt'] ) < $amount_bdt ) {
-            return false;
-        }
-
-        $suppress = $wpdb->suppress_errors( true );
+        $suppress     = $wpdb->suppress_errors( true );
         $wallet_table = self::resolve_wallet_table();
+        $summary      = self::get_wallet( $user_id );
+        $tier         = self::resolve_rank_for_xp( (int) $summary['xp_points'] );
 
-        $updated = $wpdb->query( $wpdb->prepare(
-            "UPDATE {$wallet_table} 
-             SET balance_bdt = GREATEST(0, balance_bdt - %f),
-                 xp_points = GREATEST(0, xp_points - %d),
-                 updated_at = NOW() 
+        $wpdb->query( $wpdb->prepare(
+            "UPDATE {$wallet_table}
+             SET balance_bdt = %f,
+                 xp_points = %d,
+                 level = %d,
+                 rank_title = %s,
+                 updated_at = NOW()
              WHERE user_id = %d",
-            $amount_bdt,
-            $xp_points,
+            (float) $summary['balance_bdt'],
+            (int) $summary['xp_points'],
+            (int) $tier['level'],
+            (string) $tier['rank_title'],
             $user_id
         ) );
 
         $wpdb->suppress_errors( $suppress );
-        return (bool) $updated;
+        return true;
     }
 
     /**
@@ -235,56 +308,50 @@ final class Wallet_Economy {
             return;
         }
         global $wpdb;
-        $suppress = $wpdb->suppress_errors( true );
+        $suppress     = $wpdb->suppress_errors( true );
         $wallet_table = self::resolve_wallet_table();
-
-        $xp = (int) $wpdb->get_var( $wpdb->prepare( "SELECT xp_points FROM {$wallet_table} WHERE user_id = %d", $user_id ) );
-
-        $rank = 'Cyber Cadet';
-        $level = 1;
-
-        if ( $xp >= 5000 ) {
-            $rank = 'Cyber Overlord (Insane)';
-            $level = 5;
-        } elseif ( $xp >= 2500 ) {
-            $rank = 'Red Team Specialist';
-            $level = 4;
-        } elseif ( $xp >= 1000 ) {
-            $rank = 'Cyber Operative';
-            $level = 3;
-        } elseif ( $xp >= 500 ) {
-            $rank = 'Junior Defender';
-            $level = 2;
-        }
+        $summary      = self::get_wallet( $user_id );
+        $tier         = self::resolve_rank_for_xp( (int) $summary['xp_points'] );
 
         $wpdb->query( $wpdb->prepare(
             "UPDATE {$wallet_table} SET rank_title = %s, level = %d WHERE user_id = %d",
-            $rank,
-            $level,
+            $tier['rank_title'],
+            $tier['level'],
             $user_id
         ) );
         $wpdb->suppress_errors( $suppress );
     }
 
     /**
-     * Reward user on comment
+     * Reward registered user with Scholar XP only on approved comments (anti-spam rate limit)
      */
     public static function on_user_comment_posted( int $comment_id, int|string $approved, array $commentdata ): void {
-        $user_id = (int) ( $commentdata['user_id'] ?? 0 );
-        if ( $user_id > 0 ) {
-            self::credit( $user_id, 5.00, 50, 'Community Comment Contribution' );
+        if ( 1 !== (int) $approved && 'approve' !== $approved ) {
+            return;
         }
+        $user_id = (int) ( $commentdata['user_id'] ?? 0 );
+        $post_id = (int) ( $commentdata['comment_post_ID'] ?? 0 );
+        if ( $user_id <= 0 || $post_id <= 0 ) {
+            return;
+        }
+        $rate_key = 'hs_comm_xp_' . $user_id . '_' . $post_id;
+        if ( get_transient( $rate_key ) ) {
+            return;
+        }
+        set_transient( $rate_key, 1, 5 * MINUTE_IN_SECONDS );
+        self::award_xp( $user_id, 10, 'Community Discussion Contribution #' . $comment_id );
     }
 
     /**
-     * REST endpoint to get wallet status
+     * REST endpoint to get current user's authoritative wallet status
      */
     public static function rest_get_wallet( WP_REST_Request $request ): WP_REST_Response {
-        $user_id = get_current_user_id() ?: 1;
-        $wallet = self::get_wallet( $user_id );
+        $user_id = get_current_user_id();
+        $wallet  = self::get_wallet( $user_id );
 
         return new WP_REST_Response( array(
             'success'     => true,
+            'logged_in'   => $user_id > 0,
             'user_id'     => $user_id,
             'balance_bdt' => floatval( $wallet['balance_bdt'] ),
             'xp_points'   => intval( $wallet['xp_points'] ),
@@ -298,22 +365,29 @@ final class Wallet_Economy {
      * REST endpoint to spend wallet balance
      */
     public static function rest_spend_balance( WP_REST_Request $request ): WP_REST_Response {
-        $params = $request->get_json_params();
-        $user_id = get_current_user_id() ?: 1;
-        $purpose = sanitize_text_field( $params['purpose'] ?? 'power_level_upgrade' );
-        $amount_bdt = floatval( $params['amount_bdt'] ?? 25.00 );
+        $user_id = get_current_user_id();
+        if ( $user_id <= 0 ) {
+            return new WP_REST_Response( array( 'success' => false, 'message' => 'Authentication required.' ), 401 );
+        }
+
+        $params     = $request->get_json_params() ?: $request->get_params();
+        $purpose    = sanitize_text_field( $params['purpose'] ?? 'power_level_upgrade' );
+        $amount_bdt = round( floatval( $params['amount_bdt'] ?? 0.0 ), 2 );
+
+        if ( $amount_bdt <= 0 ) {
+            return new WP_REST_Response( array( 'success' => false, 'message' => 'Invalid spend amount.' ), 400 );
+        }
 
         $success = self::debit( $user_id, $amount_bdt, 0, $purpose );
         if ( ! $success ) {
             return new WP_REST_Response( array(
                 'success' => false,
-                'message' => 'Insufficient balance! Please top up your wallet.',
+                'message' => 'Insufficient balance! Please earn or deposit BDT before proceeding.',
             ), 400 );
         }
 
-        // If spent for power level
         if ( false !== strpos( $purpose, 'power_level' ) ) {
-            $target_power = $params['target_power'] ?? 'high';
+            $target_power = sanitize_key( (string) ( $params['target_power'] ?? 'high' ) );
             update_user_meta( $user_id, 'hs_cyber_power_level', $target_power );
         }
 
@@ -327,36 +401,38 @@ final class Wallet_Economy {
     }
 
     /**
-     * Real Payment Gateway Webhook (bKash, Nagad, SSLCommerz)
+     * Real Payment Gateway Webhook (bKash, Nagad, SSLCommerz) with strict HMAC SHA-256 verification
      */
     public static function rest_handle_payment_webhook( WP_REST_Request $request ): WP_REST_Response {
         global $wpdb;
-        $payload_raw = $request->get_body();
-        $headers     = $request->get_headers();
-        $params      = $request->get_json_params() ?: $request->get_params();
+        $headers   = $request->get_headers();
+        $params    = $request->get_json_params() ?: $request->get_params();
 
-        $gateway   = sanitize_text_field( $params['gateway'] ?? 'bkash' );
-        $trx_id    = sanitize_text_field( $params['trx_id'] ?? ( $params['paymentID'] ?? 'TRX_' . time() ) );
-        $amount    = floatval( $params['amount'] ?? 100.00 );
-        $user_id   = intval( $params['user_id'] ?? ( $params['customer_id'] ?? 1 ) );
-        $signature = sanitize_text_field( $headers['x_signature'][0] ?? ( $params['signature'] ?? '' ) );
+        $gateway   = sanitize_key( (string) ( $params['gateway'] ?? 'bkash' ) );
+        $trx_id    = sanitize_text_field( (string) ( $params['trx_id'] ?? ( $params['paymentID'] ?? '' ) ) );
+        $amount    = round( floatval( $params['amount'] ?? 0.0 ), 2 );
+        $user_id   = intval( $params['user_id'] ?? ( $params['customer_id'] ?? 0 ) );
+        $signature = sanitize_text_field( (string) ( $headers['x_signature'][0] ?? ( $params['signature'] ?? '' ) ) );
 
-        // HMAC signature verification
-        $expected_sig = hash_hmac( 'sha256', $trx_id . '|' . number_format( $amount, 2, '.', '' ), self::WEBHOOK_SECRET_KEY );
+        if ( empty( $trx_id ) || $amount <= 0 || $user_id <= 0 || ! get_userdata( $user_id ) ) {
+            return new WP_REST_Response( array(
+                'success' => false,
+                'message' => 'Missing or invalid transaction parameters.',
+            ), 400 );
+        }
 
-        // In test mode or when matching
-        $sig_valid = ( empty( $signature ) && defined( 'WP_DEBUG' ) && WP_DEBUG ) || hash_equals( $expected_sig, $signature );
+        $secret_key   = (string) get_option( 'hs_payment_webhook_secret', self::WEBHOOK_SECRET_KEY );
+        $expected_sig = hash_hmac( 'sha256', $trx_id . '|' . number_format( $amount, 2, '.', '' ), $secret_key );
 
-        if ( ! $sig_valid && ! ( defined( 'WP_DEBUG' ) && WP_DEBUG ) ) {
+        if ( empty( $signature ) || ! hash_equals( $expected_sig, $signature ) ) {
             return new WP_REST_Response( array(
                 'success' => false,
                 'message' => 'Invalid HMAC Signature. Verification failed.',
             ), 403 );
         }
 
-        // Record payment transaction
         $pay_table = $wpdb->prefix . 'payment_transactions';
-        $existing = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$pay_table} WHERE trx_id = %s LIMIT 1", $trx_id ) );
+        $existing  = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$pay_table} WHERE trx_id = %s LIMIT 1", $trx_id ) );
 
         if ( $existing ) {
             return new WP_REST_Response( array(
@@ -374,15 +450,14 @@ final class Wallet_Economy {
                 'trx_id'         => $trx_id,
                 'amount_bdt'     => $amount,
                 'status'         => 'completed',
-                'signature_hash' => $signature ?: $expected_sig,
-                'payload_json'   => json_encode( $params ),
+                'signature_hash' => $signature,
+                'payload_json'   => wp_json_encode( $params ),
                 'created_at'     => current_time( 'mysql' ),
             ),
             array( '%d', '%s', '%s', '%f', '%s', '%s', '%s', '%s' )
         );
 
-        // Credit BDT balance directly to user wallet
-        self::credit( $user_id, $amount, intval( $amount * 2 ), "Payment Gateway Topup via {$gateway} (TRX: {$trx_id})" );
+        self::credit( $user_id, $amount, 0, "Payment Gateway Topup via {$gateway} (TRX: {$trx_id})" );
 
         return new WP_REST_Response( array(
             'success'    => true,

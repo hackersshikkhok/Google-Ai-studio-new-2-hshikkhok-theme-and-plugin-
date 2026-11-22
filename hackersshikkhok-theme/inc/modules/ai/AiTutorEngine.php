@@ -74,7 +74,7 @@ final class AiTutorEngine {
 
         $reply = ! empty( $ai_res['content'] )
             ? (string) $ai_res['content']
-            : "🛡️ **HackersShikkhok AI:** Thanks for your question! To master '{$query}', check out our Academy courses, 2,024+ client-side Tools, or post in the Q&A Forum (/forum/). Always enforce strict input sanitization and zero-trust validation.";
+            : "🛡️ **HackersShikkhok AI:** Thanks for your question! To master '{$query}', check out our Academy courses, verified client-side Tools, or post in the Q&A Forum (/forum/). Always enforce strict input sanitization and zero-trust validation.";
 
         return new WP_REST_Response( array(
             'success'  => true,

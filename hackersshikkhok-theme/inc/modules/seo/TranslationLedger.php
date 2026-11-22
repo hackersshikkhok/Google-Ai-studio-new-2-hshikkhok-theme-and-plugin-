@@ -70,39 +70,42 @@ final class TranslationLedger {
         add_filter( 'the_content', array( self::class, 'filter_localized_content' ), 10, 1 );
     }
 
-    public static function filter_localized_title( string $title, int $post_id = 0 ): string {
+    public static function filter_localized_title( mixed $title, mixed $post_id = 0 ): string {
+        $title_str = is_string( $title ) ? $title : (string) $title;
+        $pid       = (int) $post_id;
         $curr_lang = self::get_current_lang();
-        if ( 'bn' === $curr_lang || ! $post_id ) {
-            return $title;
+        if ( 'bn' === $curr_lang || $pid <= 0 ) {
+            return $title_str;
         }
 
-        $meta_key = '_hs_title_' . $curr_lang;
-        $localized = get_post_meta( $post_id, $meta_key, true );
+        $meta_key  = '_hs_title_' . $curr_lang;
+        $localized = get_post_meta( $pid, $meta_key, true );
         if ( ! empty( $localized ) && is_string( $localized ) ) {
             return $localized;
         }
 
-        return $title;
+        return $title_str;
     }
 
-    public static function filter_localized_content( string $content ): string {
-        $curr_lang = self::get_current_lang();
+    public static function filter_localized_content( mixed $content ): string {
+        $content_str = is_string( $content ) ? $content : ( is_scalar( $content ) ? (string) $content : '' );
+        $curr_lang   = self::get_current_lang();
         if ( 'bn' === $curr_lang ) {
-            return $content;
+            return $content_str;
         }
 
         $post_id = get_the_ID();
         if ( ! $post_id ) {
-            return $content;
+            return $content_str;
         }
 
-        $meta_key = '_hs_content_' . $curr_lang;
-        $localized = get_post_meta( $post_id, $meta_key, true );
+        $meta_key  = '_hs_content_' . $curr_lang;
+        $localized = get_post_meta( (int) $post_id, $meta_key, true );
         if ( ! empty( $localized ) && is_string( $localized ) ) {
             return $localized;
         }
 
-        return $content;
+        return $content_str;
     }
 
     public static function register_rewrite_rules(): void {
@@ -197,16 +200,17 @@ final class TranslationLedger {
         }
     }
 
-    public static function filter_runtime_locale( string $locale ): string {
+    public static function filter_runtime_locale( mixed $locale ): string {
+        $fallback = is_string( $locale ) && '' !== $locale ? $locale : 'en_US';
         try {
             $curr = self::get_current_lang();
             if ( isset( self::SUPPORTED_LANGUAGES[ $curr ]['locale'] ) ) {
-                return self::SUPPORTED_LANGUAGES[ $curr ]['locale'];
+                return (string) self::SUPPORTED_LANGUAGES[ $curr ]['locale'];
             }
         } catch ( \Throwable $e ) {
-            return $locale;
+            return $fallback;
         }
-        return $locale;
+        return $fallback;
     }
 
     /**

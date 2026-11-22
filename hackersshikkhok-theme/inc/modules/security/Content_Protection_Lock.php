@@ -82,9 +82,10 @@ final class Content_Protection_Lock {
     /**
      * Inject tamper-proof invisible/micro cryptographic watermark for user identification
      */
-    public static function inject_cryptographic_watermark( string $content ): string {
+    public static function inject_cryptographic_watermark( mixed $content ): string {
+        $content_str = is_string( $content ) ? $content : ( is_scalar( $content ) ? (string) $content : '' );
         if ( ! is_singular( array( 'hs_course', 'post', 'page' ) ) && ! is_page( 'academy' ) ) {
-            return $content;
+            return $content_str;
         }
 
         $user_id = get_current_user_id() ?: 1;
@@ -103,7 +104,7 @@ final class Content_Protection_Lock {
             esc_html( gmdate( 'Y-m-d H:i', $timestamp ) )
         );
 
-        return $content . $watermark_html;
+        return $content_str . $watermark_html;
     }
 
     /**

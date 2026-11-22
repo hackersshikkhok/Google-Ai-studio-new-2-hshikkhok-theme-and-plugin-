@@ -28,13 +28,13 @@ $rest_nonce = wp_create_nonce( 'wp_rest' );
         <div class="hs-ai-chatbot-chips">
             <button type="button" class="hs-ai-chip" onclick="sendHsAiQuickPrompt('Give me a beginner cybersecurity learning roadmap')">🛡️ Cyber Roadmap</button>
             <button type="button" class="hs-ai-chip" onclick="sendHsAiQuickPrompt('Explain OWASP Top 10 clearly')">🔐 OWASP Top 10</button>
-            <button type="button" class="hs-ai-chip" onclick="sendHsAiQuickPrompt('How do I use the 2,024+ client-side tools?')">⚡ 2,024+ Tools</button>
+            <button type="button" class="hs-ai-chip" onclick="sendHsAiQuickPrompt('How do I use the verified client-side tools?')">⚡ Verified Tools</button>
         </div>
 
         <div class="hs-ai-chatbot-messages" id="hs-ai-chatbot-messages">
             <div class="hs-ai-msg hs-ai-msg--bot">
                 <div class="hs-ai-msg-bubble">
-                    Hello! I am <strong>HackersShikkhok AI</strong>. Ask me any question about cybersecurity, full-stack engineering, or our 2,024+ tools.
+                    Hello! I am <strong>HackersShikkhok AI</strong>. Ask me any question about cybersecurity, full-stack engineering, or our verified browser tools.
                 </div>
             </div>
         </div>

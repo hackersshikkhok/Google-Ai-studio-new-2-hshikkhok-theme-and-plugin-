@@ -199,44 +199,47 @@ final class CourseContentImporter {
         ) );
 
         $catalog = array();
-        if ( empty( $posts ) ) {
-            $pkg_path = self::get_package_path();
-            if ( file_exists( $pkg_path ) ) {
-                $raw = file_get_contents( $pkg_path );
-                $pkg = ! empty( $raw ) ? json_decode( $raw, true ) : array();
-                if ( is_array( $pkg ) ) {
-                    foreach ( $pkg as $c_item ) {
-                        $catalog[] = array(
-                            'id'            => $c_item['courseId'] ?? 'course',
-                            'post_id'       => 0,
-                            'titleBn'       => $c_item['titleBn'] ?? '',
-                            'titleEn'       => $c_item['titleEn'] ?? '',
-                            'categoryId'    => $c_item['categoryId'] ?? 'cybersecurity',
-                            'level'         => (int) ( $c_item['level'] ?? 1 ),
-                            'durationWeeks' => (int) ( $c_item['durationWeeks'] ?? 4 ),
-                            'lessonCount'   => (int) ( $c_item['totalLessonCount'] ?? 12 ),
-                            'labCount'      => (int) ( $c_item['totalLabCount'] ?? 2 ),
-                        );
+        if ( empty( $posts ) && class_exists( '\\HackersShikkhok\\Theme\\Modules\\LMS\\VerifiedCoursesSeed' ) ) {
+            foreach ( VerifiedCoursesSeed::get_courses() as $c_item ) {
+                $lesson_count = 0;
+                $lab_count    = 0;
+                foreach ( (array) ( $c_item['modules'] ?? array() ) as $mod ) {
+                    foreach ( (array) ( $mod['lessons'] ?? array() ) as $les ) {
+                        $lesson_count++;
+                        if ( str_contains( strtolower( (string) ( $les['type'] ?? '' ) ), 'lab' ) ) {
+                            $lab_count++;
+                        }
                     }
-                    return new WP_REST_Response( array(
-                        'count'   => count( $catalog ),
-                        'courses' => $catalog,
-                    ), 200 );
                 }
+                $catalog[] = array(
+                    'id'            => $c_item['courseId'],
+                    'post_id'       => 0,
+                    'titleBn'       => $c_item['titleBn'] ?? $c_item['titleEn'],
+                    'titleEn'       => $c_item['titleEn'] ?? '',
+                    'categoryId'    => $c_item['categoryId'] ?? 'cyber-defense',
+                    'level'         => (int) ( $c_item['level'] ?? 1 ),
+                    'durationWeeks' => (int) ( $c_item['durationWeeks'] ?? 4 ),
+                    'lessonCount'   => max( 1, $lesson_count ),
+                    'labCount'      => $lab_count,
+                );
             }
+            return new WP_REST_Response( array(
+                'count'   => count( $catalog ),
+                'courses' => $catalog,
+            ), 200 );
         }
         foreach ( $posts as $p ) {
             $slug_id = get_post_meta( $p->ID, '_hs_course_slug_id', true ) ?: $p->post_name;
             $catalog[] = array(
                 'id'            => $slug_id,
                 'post_id'       => $p->ID,
-                'titleBn'       => $p->post_title,
+                'titleBn'       => get_post_meta( $p->ID, '_hs_title_bn', true ) ?: $p->post_title,
                 'titleEn'       => get_post_meta( $p->ID, '_hs_title_en', true ) ?: $p->post_title,
-                'categoryId'    => get_post_meta( $p->ID, '_hs_category_id', true ) ?: 'cybersecurity',
+                'categoryId'    => get_post_meta( $p->ID, '_hs_category_id', true ) ?: 'cyber-defense',
                 'level'         => (int) get_post_meta( $p->ID, '_hs_level', true ) ?: 1,
                 'durationWeeks' => (int) get_post_meta( $p->ID, '_hs_duration_weeks', true ) ?: 4,
-                'lessonCount'   => (int) get_post_meta( $p->ID, '_hs_curriculum_total_lessons', true ) ?: 12,
-                'labCount'      => (int) get_post_meta( $p->ID, '_hs_curriculum_total_labs', true ) ?: 2,
+                'lessonCount'   => (int) get_post_meta( $p->ID, '_hs_curriculum_total_lessons', true ) ?: 4,
+                'labCount'      => (int) get_post_meta( $p->ID, '_hs_curriculum_total_labs', true ) ?: 1,
             );
         }
 
@@ -251,12 +254,29 @@ final class CourseContentImporter {
      */
     public static function get_single_course_detail( WP_REST_Request $request ): WP_REST_Response {
         $id_or_slug = sanitize_text_field( (string) $request->get_param( 'id' ) );
-        
+
         $post = is_numeric( $id_or_slug )
             ? get_post( (int) $id_or_slug )
             : get_page_by_path( $id_or_slug, OBJECT, 'hs_course' );
 
         if ( ! $post || $post->post_type !== 'hs_course' ) {
+            if ( class_exists( '\\HackersShikkhok\\Theme\\Modules\\LMS\\VerifiedCoursesSeed' ) ) {
+                $seed = VerifiedCoursesSeed::get_course_by_slug( $id_or_slug );
+                if ( $seed ) {
+                    return new WP_REST_Response( array(
+                        'id'            => $seed['courseId'],
+                        'post_id'       => 0,
+                        'titleBn'       => $seed['titleBn'],
+                        'titleEn'       => $seed['titleEn'],
+                        'categoryId'    => $seed['categoryId'],
+                        'level'         => (int) $seed['level'],
+                        'durationWeeks' => (int) $seed['durationWeeks'],
+                        'descriptionBn' => $seed['descriptionBn'],
+                        'modules'       => $seed['modules'],
+                        'quizzes'       => $seed['quizzes'],
+                    ), 200 );
+                }
+            }
             return new WP_REST_Response( array( 'error' => 'Course not found' ), 404 );
         }
 
@@ -269,8 +289,8 @@ final class CourseContentImporter {
         return new WP_REST_Response( array(
             'id'                     => get_post_meta( $post->ID, '_hs_course_slug_id', true ) ?: $post->post_name,
             'post_id'                => $post->ID,
-            'titleBn'                => $post->post_title,
-            'titleEn'                => get_post_meta( $post->ID, '_hs_title_en', true ),
+            'titleBn'                => get_post_meta( $post->ID, '_hs_title_bn', true ) ?: $post->post_title,
+            'titleEn'                => get_post_meta( $post->ID, '_hs_title_en', true ) ?: $post->post_title,
             'categoryId'             => get_post_meta( $post->ID, '_hs_category_id', true ),
             'level'                  => (int) get_post_meta( $post->ID, '_hs_level', true ),
             'durationWeeks'          => (int) get_post_meta( $post->ID, '_hs_duration_weeks', true ),

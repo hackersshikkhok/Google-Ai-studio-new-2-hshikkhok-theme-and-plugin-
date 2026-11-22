@@ -34,7 +34,7 @@ final class Certificate_Engine {
         foreach ( $namespaces as $ns ) {
             register_rest_route( $ns, '/certificate/generate', array(
                 'methods'             => 'POST',
-                'permission_callback' => '__return_true',
+                'permission_callback' => static fn() => is_user_logged_in(),
                 'callback'            => array( self::class, 'rest_generate_certificate' ),
             ) );
 
@@ -53,29 +53,82 @@ final class Certificate_Engine {
     }
 
     /**
-     * Generate or fetch existing certificate for user & course
+     * Generate or fetch existing certificate for user & course (strict XP-only reward).
      */
     public static function generate_certificate( int $user_id, int $course_id ): array {
         global $wpdb;
-        $cert_table = $wpdb->prefix . 'cyber_certificates';
-        if ( $wpdb->get_var( "SHOW TABLES LIKE '{$cert_table}'" ) !== $cert_table ) {
-            $cert_table = $wpdb->prefix . 'hs_certificates';
+        if ( $user_id <= 0 ) {
+            return array( 'success' => false, 'error' => 'Valid authenticated user required.' );
         }
 
-        // Get student info
-        $user = get_userdata( $user_id );
-        $student_name = $user ? $user->display_name : 'Cyber Cadet #' . $user_id;
+        $user         = get_userdata( $user_id );
+        $student_name = $user ? ( $user->display_name ?: $user->user_login ) : 'Cyber Scholar';
 
-        // Get course info
-        $courses_table = $wpdb->prefix . 'courses';
-        $course = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$courses_table} WHERE id = %d LIMIT 1", $course_id ), ARRAY_A );
-        $course_title = $course ? $course['title'] : 'Advanced Cyber Security Certification';
-        $xp_earned = $course ? (int) $course['xp_reward'] : 650;
-        $bdt_awarded = $course && floatval( $course['price_bdt'] ) > 0 ? 100.00 : 35.00;
+        // Resolve authoritative course info from hs_course CPT first
+        $course_post  = $course_id > 0 ? get_post( $course_id ) : null;
+        $course_title = ( $course_post && 'hs_course' === $course_post->post_type )
+            ? (string) $course_post->post_title
+            : '';
 
-        // Check if certificate already exists
+        if ( '' === $course_title ) {
+            $courses_table = $wpdb->prefix . 'courses';
+            if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $courses_table ) ) === $courses_table ) {
+                $course = $wpdb->get_row( $wpdb->prepare( "SELECT title FROM {$courses_table} WHERE id = %d LIMIT 1", $course_id ), ARRAY_A );
+                if ( $course && ! empty( $course['title'] ) ) {
+                    $course_title = (string) $course['title'];
+                }
+            }
+        }
+        if ( '' === $course_title ) {
+            $course_title = 'Defensive Cybersecurity & Engineering Certification';
+        }
+
+        $xp_earned   = 500;
+        $bdt_awarded = 0.00; // Strict Policy: Academy milestones reward Scholar XP only
+
+        $cyber_table = $wpdb->prefix . 'cyber_certificates';
+        $has_cyber   = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $cyber_table ) ) === $cyber_table;
+
+        if ( ! $has_cyber ) {
+            $hs_table = $wpdb->prefix . 'hs_certificates';
+            $existing = $wpdb->get_row(
+                $wpdb->prepare( "SELECT * FROM {$hs_table} WHERE recipient_user_id = %d AND course_id = %d LIMIT 1", $user_id, $course_id ),
+                ARRAY_A
+            );
+            if ( $existing ) {
+                $hash = (string) $existing['sha256_signature'];
+                return array(
+                    'success'           => true,
+                    'already_issued'    => true,
+                    'cert_code'         => $existing['cert_code'],
+                    'verification_hash' => $hash,
+                    'student_name'      => $existing['recipient_display_name'],
+                    'course_title'      => $existing['course_title_snapshot'],
+                    'issued_at'         => $existing['issued_at'],
+                    'xp_earned'         => $xp_earned,
+                    'bdt_awarded'       => 0.00,
+                    'verify_url'        => home_url( '/verify-certificate/?hash=' . rawurlencode( $hash ) ),
+                    'pdf_download_url'  => rest_url( 'lms/v1/certificate/download/' . rawurlencode( $hash ) ),
+                );
+            }
+            $saved = CyberAcademyLmsEngine::generate_and_save_certificate( $user_id, $student_name, $course_id, $course_title, 'Certified Scholar' );
+            return array(
+                'success'           => true,
+                'already_issued'    => false,
+                'cert_code'         => $saved['cert_code'],
+                'verification_hash' => $saved['signature'],
+                'student_name'      => $saved['student_name'],
+                'course_title'      => $saved['course'],
+                'issued_at'         => $saved['issued_at'],
+                'xp_earned'         => $xp_earned,
+                'bdt_awarded'       => 0.00,
+                'verify_url'        => home_url( '/verify-certificate/?hash=' . rawurlencode( $saved['signature'] ) ),
+                'pdf_download_url'  => rest_url( 'lms/v1/certificate/download/' . rawurlencode( $saved['signature'] ) ),
+            );
+        }
+
         $existing = $wpdb->get_row(
-            $wpdb->prepare( "SELECT * FROM {$cert_table} WHERE user_id = %d AND course_id = %d LIMIT 1", $user_id, $course_id ),
+            $wpdb->prepare( "SELECT * FROM {$cyber_table} WHERE user_id = %d AND course_id = %d LIMIT 1", $user_id, $course_id ),
             ARRAY_A
         );
 
@@ -88,23 +141,22 @@ final class Certificate_Engine {
                 'course_title'      => $existing['course_title'],
                 'issued_at'         => $existing['issued_at'],
                 'xp_earned'         => (int) $existing['xp_earned'],
-                'bdt_awarded'       => (float) $existing['bdt_awarded'],
-                'verify_url'        => home_url( '/verify-certificate/' . $existing['verification_hash'] ),
-                'pdf_download_url'  => rest_url( 'lms/v1/certificate/download/' . $existing['verification_hash'] ),
+                'bdt_awarded'       => 0.00,
+                'verify_url'        => home_url( '/verify-certificate/?hash=' . rawurlencode( (string) $existing['verification_hash'] ) ),
+                'pdf_download_url'  => rest_url( 'lms/v1/certificate/download/' . rawurlencode( (string) $existing['verification_hash'] ) ),
             );
         }
 
-        // Generate cryptographic hash
-        $salt = defined( 'AUTH_SALT' ) ? AUTH_SALT : 'hs_cert_secret_key_2026';
-        $time_str = current_time( 'mysql' );
-        $raw_signature = "CERT:{$user_id}:{$course_id}:{$student_name}:{$time_str}:{$salt}";
+        $salt              = defined( 'AUTH_SALT' ) ? AUTH_SALT : 'hs_cert_secret_key_2026';
+        $time_str          = current_time( 'mysql' );
+        $raw_signature     = "CERT:{$user_id}:{$course_id}:{$student_name}:{$time_str}:{$salt}";
         $verification_hash = hash( 'sha256', $raw_signature );
 
-        $verify_url = home_url( '/verify-certificate/' . $verification_hash );
+        $verify_url = home_url( '/verify-certificate/?hash=' . rawurlencode( $verification_hash ) );
         $qr_api_url = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' . rawurlencode( $verify_url );
 
         $wpdb->insert(
-            $cert_table,
+            $cyber_table,
             array(
                 'user_id'             => $user_id,
                 'course_id'           => $course_id,
@@ -128,19 +180,48 @@ final class Certificate_Engine {
             'course_title'      => $course_title,
             'issued_at'         => $time_str,
             'xp_earned'         => $xp_earned,
-            'bdt_awarded'       => $bdt_awarded,
+            'bdt_awarded'       => 0.00,
             'verify_url'        => $verify_url,
             'pdf_download_url'  => rest_url( 'lms/v1/certificate/download/' . $verification_hash ),
         );
     }
 
     /**
-     * REST endpoint to generate certificate
+     * REST endpoint to generate certificate (enforces authenticated owner + course completion unless admin).
      */
     public static function rest_generate_certificate( WP_REST_Request $request ): WP_REST_Response {
-        $body = $request->get_json_params();
-        $course_id = (int) ( $body['course_id'] ?? 1 );
-        $user_id = (int) ( $body['user_id'] ?? ( get_current_user_id() ?: 1 ) );
+        global $wpdb;
+        $body        = (array) $request->get_json_params();
+        $course_id   = absint( $body['course_id'] ?? $request->get_param( 'course_id' ) ?? 0 );
+        $current_uid = get_current_user_id();
+
+        if ( $current_uid <= 0 || $course_id <= 0 ) {
+            return new WP_REST_Response( array( 'success' => false, 'error' => 'Valid authenticated session and course_id required.' ), 400 );
+        }
+
+        $is_admin = current_user_can( 'manage_options' );
+        $user_id  = ( $is_admin && ! empty( $body['user_id'] ) ) ? absint( $body['user_id'] ) : $current_uid;
+
+        if ( ! $is_admin ) {
+            $prog_table = $wpdb->prefix . 'hs_courses_progress';
+            $is_done    = (bool) $wpdb->get_var( $wpdb->prepare(
+                "SELECT id FROM {$prog_table} WHERE user_id = %d AND course_id = %d AND is_completed = 1 LIMIT 1",
+                $user_id,
+                $course_id
+            ) );
+            $attempts_table = $wpdb->prefix . 'hs_quiz_attempts';
+            $quiz_passed    = (bool) $wpdb->get_var( $wpdb->prepare(
+                "SELECT id FROM {$attempts_table} WHERE user_id = %d AND course_id = %d AND passed = 1 LIMIT 1",
+                $user_id,
+                $course_id
+            ) );
+            if ( ! $is_done || ! $quiz_passed ) {
+                return new WP_REST_Response( array(
+                    'success' => false,
+                    'error'   => 'Complete all course lessons and pass the assessment quiz before claiming your certificate.',
+                ), 403 );
+            }
+        }
 
         $res = self::generate_certificate( $user_id, $course_id );
         return new WP_REST_Response( $res, 200 );
@@ -151,37 +232,58 @@ final class Certificate_Engine {
      */
     public static function rest_verify_certificate( WP_REST_Request $request ): WP_REST_Response {
         global $wpdb;
-        $hash = sanitize_text_field( $request->get_param( 'hash' ) );
+        $hash        = sanitize_text_field( (string) $request->get_param( 'hash' ) );
+        $cyber_table = $wpdb->prefix . 'cyber_certificates';
+        $hs_table    = $wpdb->prefix . 'hs_certificates';
 
-        $cert_table = $wpdb->prefix . 'cyber_certificates';
-        if ( $wpdb->get_var( "SHOW TABLES LIKE '{$cert_table}'" ) !== $cert_table ) {
-            $cert_table = $wpdb->prefix . 'hs_certificates';
+        $row = null;
+        if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $cyber_table ) ) === $cyber_table ) {
+            $row = $wpdb->get_row(
+                $wpdb->prepare( "SELECT * FROM {$cyber_table} WHERE verification_hash = %s LIMIT 1", $hash ),
+                ARRAY_A
+            );
         }
 
-        $row = $wpdb->get_row(
-            $wpdb->prepare( "SELECT * FROM {$cert_table} WHERE verification_hash = %s LIMIT 1", $hash ),
-            ARRAY_A
-        );
-
-        if ( ! $row ) {
+        if ( $row ) {
             return new WP_REST_Response( array(
-                'valid'   => false,
-                'message' => '❌ No valid certificate found under this verification hash.',
-            ), 404 );
+                'valid'             => true,
+                'verification_hash' => $row['verification_hash'],
+                'student_name'      => $row['student_name'],
+                'course_title'      => $row['course_title'],
+                'issued_at'         => $row['issued_at'],
+                'xp_earned'         => (int) $row['xp_earned'],
+                'bdt_awarded'       => 0.00,
+                'issuer'            => 'Hackers Shikkhok Cyber Academy Board of Examination',
+                'status'            => 'VERIFIED_CRYPTOGRAPHICALLY',
+                'qr_code_url'       => $row['qr_code_url'],
+            ), 200 );
+        }
+
+        if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $hs_table ) ) === $hs_table ) {
+            $hs_row = $wpdb->get_row(
+                $wpdb->prepare( "SELECT * FROM {$hs_table} WHERE sha256_signature = %s OR cert_code = %s LIMIT 1", $hash, $hash ),
+                ARRAY_A
+            );
+            if ( $hs_row && 'revoked' !== ( $hs_row['status'] ?? 'valid' ) ) {
+                return new WP_REST_Response( array(
+                    'valid'             => true,
+                    'verification_hash' => $hs_row['sha256_signature'],
+                    'cert_code'         => $hs_row['cert_code'],
+                    'student_name'      => $hs_row['recipient_display_name'],
+                    'course_title'      => $hs_row['course_title_snapshot'],
+                    'issued_at'         => $hs_row['issued_at'],
+                    'xp_earned'         => 500,
+                    'bdt_awarded'       => 0.00,
+                    'issuer'            => 'HackersShikkhok Cybersecurity Academy',
+                    'status'            => 'VERIFIED_CRYPTOGRAPHICALLY',
+                ), 200 );
+            }
         }
 
         return new WP_REST_Response( array(
-            'valid'             => true,
-            'verification_hash' => $row['verification_hash'],
-            'student_name'      => $row['student_name'],
-            'course_title'      => $row['course_title'],
-            'issued_at'         => $row['issued_at'],
-            'xp_earned'         => (int) $row['xp_earned'],
-            'bdt_awarded'       => (float) $row['bdt_awarded'],
-            'issuer'            => 'Hackers Shikkhok Cyber Academy Board of Examination',
-            'status'            => 'VERIFIED_CRYPTOGRAPHICALLY',
-            'qr_code_url'       => $row['qr_code_url'],
-        ), 200 );
+            'valid'   => false,
+            'message' => 'No valid certificate found under this verification hash.',
+        ), 404 );
     }
 
     /**
@@ -189,29 +291,42 @@ final class Certificate_Engine {
      */
     public static function rest_download_pdf( WP_REST_Request $request ) {
         global $wpdb;
-        $hash = sanitize_text_field( $request->get_param( 'hash' ) );
+        $hash        = sanitize_text_field( (string) $request->get_param( 'hash' ) );
+        $cyber_table = $wpdb->prefix . 'cyber_certificates';
+        $hs_table    = $wpdb->prefix . 'hs_certificates';
 
-        $cert_table = $wpdb->prefix . 'cyber_certificates';
-        if ( $wpdb->get_var( "SHOW TABLES LIKE '{$cert_table}'" ) !== $cert_table ) {
-            $cert_table = $wpdb->prefix . 'hs_certificates';
+        $student = '';
+        $course  = '';
+        $issued  = '';
+        $sig     = $hash;
+        $xp      = 500;
+
+        if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $cyber_table ) ) === $cyber_table ) {
+            $row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$cyber_table} WHERE verification_hash = %s LIMIT 1", $hash ), ARRAY_A );
+            if ( $row ) {
+                $student = (string) $row['student_name'];
+                $course  = (string) $row['course_title'];
+                $issued  = (string) $row['issued_at'];
+                $sig     = (string) $row['verification_hash'];
+                $xp      = (int) ( $row['xp_earned'] ?? 500 );
+            }
         }
 
-        $row = $wpdb->get_row(
-            $wpdb->prepare( "SELECT * FROM {$cert_table} WHERE verification_hash = %s LIMIT 1", $hash ),
-            ARRAY_A
-        );
+        if ( '' === $student && $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $hs_table ) ) === $hs_table ) {
+            $hs_row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$hs_table} WHERE sha256_signature = %s OR cert_code = %s LIMIT 1", $hash, $hash ), ARRAY_A );
+            if ( $hs_row && 'revoked' !== ( $hs_row['status'] ?? 'valid' ) ) {
+                $student = (string) $hs_row['recipient_display_name'];
+                $course  = (string) $hs_row['course_title_snapshot'];
+                $issued  = (string) $hs_row['issued_at'];
+                $sig     = (string) $hs_row['sha256_signature'];
+            }
+        }
 
-        if ( ! $row ) {
+        if ( '' === $student ) {
             return new WP_Error( 'not_found', 'Certificate not found', array( 'status' => 404 ) );
         }
 
-        $pdf_content = self::build_native_pdf_binary(
-            $row['student_name'],
-            $row['course_title'],
-            $row['issued_at'],
-            $row['verification_hash'],
-            (int) $row['xp_earned']
-        );
+        $pdf_content = self::build_native_pdf_binary( $student, $course, $issued, $sig, $xp );
 
         header( 'Content-Type: application/pdf' );
         header( 'Content-Disposition: attachment; filename="HackersShikkhok-Certificate-' . substr( $hash, 0, 8 ) . '.pdf"' );

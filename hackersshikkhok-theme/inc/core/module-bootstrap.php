@@ -22,9 +22,11 @@ final class ModuleBootstrap {
         }
         self::$booted = true;
 
-        // 1. Core Diagnostics & Cache Invalidation (always lightweight)
+        // 1. Core Diagnostics, Cache & Taxonomy Governance (always lightweight)
         DiagnosticInspector::register();
         CacheCompatibilityManager::register();
+        self::safe_boot( 'CategoryArchitecture', array( \HackersShikkhok\Theme\Modules\Platform\CategoryArchitecture::class, 'register' ) );
+        self::safe_boot( 'NoticeManager', array( \HackersShikkhok\Theme\Modules\Platform\NoticeManager::class, 'register' ) );
 
         // 2. Community Stories & Real-Time Notifications (AJAX + UI)
         if ( hs_is_module_enabled( 'mod_community_social' ) ) {
@@ -54,6 +56,7 @@ final class ModuleBootstrap {
 
         // 4. LMS, Academy, CTF & Wallet Economy
         if ( hs_is_module_enabled( 'mod_academy_lms' ) ) {
+            self::safe_boot( 'VerifiedCoursesSeed', array( \HackersShikkhok\Theme\Modules\LMS\VerifiedCoursesSeed::class, 'register' ) );
             self::safe_boot( 'CyberAcademyLmsEngine', array( \HackersShikkhok\Theme\Modules\LMS\CyberAcademyLmsEngine::class, 'register' ) );
             self::safe_boot( 'CourseContentImporter', array( \HackersShikkhok\Theme\Modules\LMS\CourseContentImporter::class, 'register' ) );
             self::safe_boot( 'Course_Manager', array( \HackersShikkhok\Theme\Modules\LMS\Course_Manager::class, 'register' ) );

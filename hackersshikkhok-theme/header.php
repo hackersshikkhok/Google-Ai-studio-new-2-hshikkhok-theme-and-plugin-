@@ -1,15 +1,15 @@
 <?php
 /**
- * Master Cyberpunk Header Template - HackersShikkhok (v5.1.0)
+ * Master Pro Header Template - HackersShikkhok (v6.0.0)
  * Brand: HackersShikkhok (https://hackersshikkhok.com)
  *
- * Updates:
- * - Middle primary nav bar removed for cleaner visual hierarchy
- * - Home icon placed cleanly to the left of HackersShikkhok logo
- * - Logged-In Only 4-Item Member Quick Bar (Add New Post, Dashboard, Notifications, Money Balance)
- * - Facebook-style Notification Drawer (All / Unread filter tabs, circular icons, unread dot, Mark All Read)
- * - Admin-configurable Search Box Position (Below Header vs Top Header Inline)
- * - Instant Red Touch/Click highlight feedback on navigation buttons
+ * Features:
+ * - Automatic Device Light/Dark Mode Detection (prefers-color-scheme) + Live Toggle
+ * - Admin-Configurable Dismissible Top Notice Bar
+ * - Clean Sticky Primary Navigation (Home, Articles, Courses, Tools Mega Menu, Q&A)
+ * - Scoped Ctrl+K Global Command Search (All | Tools | Courses | Articles | Q&A)
+ * - Home Icon placed cleanly to the left of HackersShikkhok Logo
+ * - Logged-In Only 4-Item Member Quick Bar (Add New Post, Dashboard, Notifications, Balance)
  */
 declare(strict_types=1);
 
@@ -44,73 +44,257 @@ $user_notis   = ( $is_logged_in && $noti_enabled && class_exists( '\HackersShikk
 $hs_ajax_nonce = wp_create_nonce( 'hs_ajax_nonce' );
 $search_pos    = (string) hs_get_setting( 'header_search_position', 'below_header' );
 $is_top_search = ( 'top_inline' === $search_pos );
+$default_mode  = in_array( (string) hs_get_setting( 'default_color_mode', 'system' ), array( 'system', 'light', 'dark' ), true )
+    ? (string) hs_get_setting( 'default_color_mode', 'system' )
+    : 'system';
+$ssr_theme     = ( 'dark' === $default_mode ) ? 'dark' : 'light';
+
+// Top Notice Bar Config
+$notice_enabled = (bool) hs_get_setting( 'top_notice_enabled', false );
+$notice_badge   = trim( (string) hs_get_setting( 'top_notice_badge', 'NEW' ) );
+$notice_text    = trim( (string) hs_get_setting( 'top_notice_text', '' ) );
+$notice_cta     = trim( (string) hs_get_setting( 'top_notice_cta', 'Explore →' ) );
+$notice_raw_url = trim( (string) hs_get_setting( 'top_notice_url', '/tools/' ) );
+$notice_url     = str_starts_with( $notice_raw_url, 'http' ) ? $notice_raw_url : home_url( $notice_raw_url ?: '/tools/' );
+$notice_key     = md5( $notice_badge . '|' . $notice_text . '|' . $notice_raw_url );
+
+// Mega Menu Tool Categories & Course Counts
+$verified_tools_all = class_exists( '\HackersShikkhok\Theme\Modules\Tools\UniversalToolRegistry' )
+    ? \HackersShikkhok\Theme\Modules\Tools\UniversalToolRegistry::get_verified_tools()
+    : array();
+$verified_tools_cnt = count( $verified_tools_all );
+$tool_cat_defs      = class_exists( '\HackersShikkhok\Theme\Modules\Platform\CategoryArchitecture' )
+    ? \HackersShikkhok\Theme\Modules\Platform\CategoryArchitecture::get_tool_category_definitions()
+    : array();
+$tool_pillar_counts = array();
+$mega_quick_tools   = array();
+
+foreach ( $verified_tools_all as $vt ) {
+    $vt_id = (string) ( $vt['id'] ?? '' );
+    if ( '' === $vt_id ) {
+        continue;
+    }
+    $pillar = (string) ( $vt['pillar'] ?? '' );
+    if ( '' === $pillar && class_exists( '\HackersShikkhok\Theme\Modules\Tools\VerifiedToolsCatalog' ) ) {
+        $pillar = \HackersShikkhok\Theme\Modules\Tools\VerifiedToolsCatalog::resolve_pillar_slug( $vt_id, (string) ( $vt['category'] ?? '' ) );
+    }
+    if ( '' !== $pillar ) {
+        $tool_pillar_counts[ $pillar ] = ( $tool_pillar_counts[ $pillar ] ?? 0 ) + 1;
+    }
+    if ( count( $mega_quick_tools ) < 4 ) {
+        $mega_quick_tools[] = $vt;
+    }
+}
+
+$courses_published = (int) ( wp_count_posts( 'hs_course' )->publish ?? 0 );
+if ( $courses_published <= 0 && class_exists( '\HackersShikkhok\Theme\Modules\LMS\VerifiedCoursesSeed' ) ) {
+    $courses_published = count( \HackersShikkhok\Theme\Modules\LMS\VerifiedCoursesSeed::get_courses() );
+}
 
 // Active route helpers
 $req_uri      = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '/';
 $is_home_page = is_front_page() || is_home();
-$is_dash      = str_contains( $req_uri, '/dashboard' );
-$is_post_new  = ( $is_dash && str_contains( $req_uri, 'tab=create' ) ) || str_contains( $req_uri, '/new-post' );
-$is_wallet    = $is_dash && str_contains( $req_uri, 'tab=wallet' );
-$is_noti_page = str_contains( $req_uri, 'ptab=notifications' ) || ( $is_dash && str_contains( $req_uri, 'tab=notifications' ) );
-$is_profile   = str_contains( $req_uri, '/profile' ) || is_author();
+$is_dash       = str_contains( $req_uri, '/dashboard' );
+$is_post_new   = ( $is_dash && str_contains( $req_uri, 'tab=create' ) ) || str_contains( $req_uri, '/new-post' );
+$is_balance_pg = str_contains( $req_uri, '/balance' ) || str_contains( $req_uri, '/wallet' ) || str_contains( $req_uri, '/withdraw' ) || ( $is_dash && str_contains( $req_uri, 'tab=wallet' ) );
+$is_noti_page  = str_contains( $req_uri, 'ptab=notifications' ) || ( $is_dash && str_contains( $req_uri, 'tab=notifications' ) );
+$is_profile    = str_contains( $req_uri, '/profile' ) || is_author();
+$is_tools_pg   = str_contains( $req_uri, '/tools' );
+$is_courses    = str_contains( $req_uri, '/courses' ) || str_contains( $req_uri, '/academy' );
+$is_forum_pg   = str_contains( $req_uri, '/forum' ) || str_contains( $req_uri, '/questions' );
+$is_blog_pg    = is_category() || is_single() || str_contains( $req_uri, '/categories' ) || str_contains( $req_uri, '/tutorials' );
+$noti_badge_txt = $noti_count > 9 ? '9+' : (string) $noti_count;
+
+$global_search_endpoint = rest_url( 'hackersshikkhok/v1/global-search' );
+$search_fallback_url    = home_url( '/?s=' );
 ?><!doctype html>
-<html <?php language_attributes(); ?> class="dark">
+<html <?php language_attributes(); ?> data-theme="<?php echo esc_attr( $ssr_theme ); ?>" class="<?php echo esc_attr( $ssr_theme ); ?>">
 <head>
     <meta charset="<?php bloginfo( 'charset' ); ?>">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover">
+    <script>
+    (function(){
+        try {
+            var adminMode = '<?php echo esc_js( $default_mode ); ?>';
+            var saved = localStorage.getItem('hs_theme_mode');
+            var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            var mode;
+            if (saved === 'light' || saved === 'dark') {
+                mode = saved;
+            } else if (adminMode === 'light' || adminMode === 'dark') {
+                mode = adminMode;
+            } else {
+                mode = prefersDark ? 'dark' : 'light';
+            }
+            document.documentElement.setAttribute('data-theme', mode);
+            document.documentElement.classList.remove('dark', 'light');
+            document.documentElement.classList.add(mode);
+        } catch(e) {}
+    })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <?php wp_head(); ?>
 </head>
 <body <?php body_class( 'hs-theme-body' ); ?>>
 <?php wp_body_open(); ?>
+<?php if ( class_exists( '\HackersShikkhok\Theme\Core\DesignSystemManager' ) && \HackersShikkhok\Theme\Core\DesignSystemManager::is_preview_mode() ) : ?>
+<div class="hs-preview-draft-bar" role="status">
+    <span>🎨 Design System Draft Preview Active — Changes are visible only to Admins until published.</span>
+    <span style="display:flex;gap:8px;">
+        <a href="<?php echo esc_url( admin_url( 'admin.php?page=hs-theme-settings&tab=design' ) ); ?>">← Back to Control Center</a>
+        <a href="<?php echo esc_url( add_query_arg( 'hs_preview', 'exit', home_url( '/' ) ) ); ?>">Exit Preview ✕</a>
+    </span>
+</div>
+<?php endif; ?>
 
-<!-- Master Sticky Cyberpunk Header -->
+<!-- Admin-Configurable Dismissible Top Notice Bar -->
+<?php if ( $notice_enabled && '' !== $notice_text ) : ?>
+<div id="hs-top-notice-bar" class="hs-top-notice-bar" data-notice-key="<?php echo esc_attr( $notice_key ); ?>" role="region" aria-label="Announcement">
+    <div class="hs-top-notice-inner">
+        <?php if ( '' !== $notice_badge ) : ?>
+            <span class="hs-notice-live-badge">
+                <span class="hs-live-pulse-dot" aria-hidden="true"></span>
+                <span><?php echo esc_html( $notice_badge ); ?></span>
+            </span>
+        <?php endif; ?>
+        <span class="hs-notice-msg"><?php echo esc_html( $notice_text ); ?></span>
+        <?php if ( '' !== $notice_cta ) : ?>
+            <a href="<?php echo esc_url( $notice_url ); ?>" class="hs-notice-cta-link"><?php echo esc_html( $notice_cta ); ?></a>
+        <?php endif; ?>
+    </div>
+    <button type="button" class="hs-notice-close-btn" onclick="dismissHsTopNotice()" aria-label="Dismiss announcement" title="Close">&times;</button>
+</div>
+<script>
+(function(){
+    try {
+        var bar = document.getElementById('hs-top-notice-bar');
+        if (bar && localStorage.getItem('hs_notice_dismissed_' + bar.getAttribute('data-notice-key')) === '1') {
+            bar.style.display = 'none';
+        }
+    } catch(e) {}
+})();
+</script>
+<?php endif; ?>
+
+<!-- Master Sticky Responsive Header -->
 <header class="hs-main-header <?php echo $is_top_search ? 'has-top-inline-search' : ''; ?>" role="banner">
-    <div class="rgb-line" aria-hidden="true"></div>
 
-    <div class="header-top <?php echo $is_top_search ? 'header-top--inline-search' : ''; ?>">
-        <!-- Left Cluster: Home Icon immediately LEFT of HackersShikkhok Logo -->
-        <div class="hs-brand-cluster">
-            <a href="<?php echo esc_url( home_url( '/' ) ); ?>"
-               class="hs-home-logo-btn hs-tap-red <?php echo $is_home_page ? 'is-active' : ''; ?>"
-               title="Home"
-               aria-label="Home">
-                <svg class="hs-home-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <path d="M12 3.172 2.293 12.293a1 1 0 0 0 .707 1.707H5v6a1 1 0 0 0 1 1h4v-5h4v5h4a1 1 0 0 0 1-1v-6h2a1 1 0 0 0 .707-1.707L12 3.172Z"/>
-                </svg>
+    <!-- Tier 1: Logged-In Member Utility Strip (Dashboard | Profile | New Post) -->
+    <?php if ( $is_logged_in ) : ?>
+    <nav class="hs-member-top-strip" aria-label="Member Shortcuts">
+        <div class="hs-member-top-strip-inner">
+            <a href="<?php echo esc_url( home_url( '/dashboard/' ) ); ?>"
+               class="hs-util-link hs-tap-red <?php echo ( $is_dash && ! $is_post_new && ! $is_balance_pg && ! $is_noti_page ) ? 'is-active' : ''; ?>">
+                <span>Dashboard</span>
             </a>
+            <a href="<?php echo esc_url( home_url( '/profile/' ) ); ?>"
+               class="hs-util-link hs-tap-red <?php echo $is_profile ? 'is-active' : ''; ?>">
+                <span>Profile</span>
+            </a>
+            <a href="<?php echo esc_url( home_url( '/new-post/' ) ); ?>"
+               class="hs-util-link hs-tap-red <?php echo $is_post_new ? 'is-active' : ''; ?>">
+                <span>New Post</span>
+            </a>
+        </div>
+    </nav>
+    <?php endif; ?>
 
+    <!-- Tier 2: Brand Logo Left + Primary Nav Center (Desktop) + Hi/User or Login/Register Right -->
+    <div class="header-top <?php echo $is_top_search ? 'header-top--inline-search' : ''; ?>">
+        <!-- Left Cluster: Clean Brand Logo -->
+        <div class="hs-brand-cluster">
             <div class="logo-text">
-                <a href="<?php echo esc_url( home_url( '/' ) ); ?>" title="HackersShikkhok Home">
-                    <span class="hs-brand-shield" aria-hidden="true">🛡️</span>
+                <a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="hs-brand-logo-link hs-tap-red" title="HackersShikkhok Home">
+                    <span class="hs-brand-mark" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 2L4 5.5v6.2c0 5.1 3.4 9.7 8 10.8 4.6-1.1 8-5.7 8-10.8V5.5L12 2z"/>
+                            <path d="M9.5 12.2l1.8 1.8 3.7-4"/>
+                        </svg>
+                    </span>
                     <span class="hs-brand-wordmark">HackersShikkhok</span>
-                    <small>.com</small>
                 </a>
             </div>
         </div>
 
-        <!-- Center Zone: Either Inline Top Search (Facebook-style admin option) OR Clean Greeting -->
+        <!-- Center Zone: Inline Top Search OR Clean Primary Navigation with Tools Mega Menu -->
         <?php if ( $is_top_search ) : ?>
             <div class="hs-top-search-inline hs-desktop-only">
                 <?php get_template_part( 'template-parts/search-box', null, array( 'mode' => 'top_inline' ) ); ?>
             </div>
         <?php else : ?>
-            <div class="hs-header-center hs-desktop-only">
-                <?php if ( $is_logged_in ) : ?>
-                    <a href="<?php echo esc_url( home_url( '/profile/' ) ); ?>" class="hs-greeting-link hs-tap-red" title="Open Your Profile">
-                        <?php echo get_avatar( $current_uid, 24, '', $u_name, array( 'class' => 'hs-top-mini-avatar' ) ); ?>
-                        <span class="hs-greeting-text">Hi, <b><?php echo esc_html( wp_trim_words( $u_name, 2, '' ) ); ?></b></span>
+            <nav class="hs-primary-nav hs-desktop-only" aria-label="Primary Navigation">
+                <a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="hs-nav-link is-pillar-editorial hs-tap-red <?php echo $is_home_page ? 'is-active' : ''; ?>">
+                    Home
+                </a>
+                <a href="<?php echo esc_url( $is_home_page ? '#hs-content-feed-sec' : home_url( '/categories/' ) ); ?>" class="hs-nav-link is-pillar-editorial hs-tap-red <?php echo $is_blog_pg ? 'is-active' : ''; ?>">
+                    Articles
+                </a>
+                <a href="<?php echo esc_url( home_url( '/courses/' ) ); ?>" class="hs-nav-link is-pillar-academy hs-tap-red <?php echo $is_courses ? 'is-active' : ''; ?>">
+                    Courses
+                    <?php if ( $courses_published > 0 ) : ?>
+                        <span class="hs-nav-pill-count"><?php echo (int) $courses_published; ?></span>
+                    <?php endif; ?>
+                </a>
+
+                <div class="hs-mega-wrap" id="hs-tools-mega-wrap">
+                    <a href="<?php echo esc_url( home_url( '/tools/' ) ); ?>"
+                       class="hs-nav-link is-pillar-tools hs-tap-red <?php echo $is_tools_pg ? 'is-active' : ''; ?>"
+                       aria-haspopup="true"
+                       aria-expanded="false"
+                       id="hs-mega-trigger">
+                        <span>Tools</span>
+                        <?php if ( $verified_tools_cnt > 0 ) : ?>
+                            <span class="hs-nav-pill-count"><?php echo (int) $verified_tools_cnt; ?></span>
+                        <?php endif; ?>
+                        <span style="font-size:10px; opacity:0.75;" aria-hidden="true">▾</span>
                     </a>
-                <?php else : ?>
-                    <span class="hs-greeting-badge">
-                        <span aria-hidden="true">👋</span> Welcome to Cyber Hub
-                    </span>
-                <?php endif; ?>
-            </div>
+
+                    <div class="hs-tools-mega-menu" role="region" aria-label="Tools Categories">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid var(--hs-border-line);">
+                            <div>
+                                <div style="font-size:13px; font-weight:800; color:var(--hs-text-main);">Browser Developer &amp; Security Tools</div>
+                                <div style="font-size:11.5px; color:var(--hs-text-muted);"><?php echo (int) $verified_tools_cnt; ?> client-side utilities</div>
+                            </div>
+                            <a href="<?php echo esc_url( home_url( '/tools/' ) ); ?>" style="font-size:12px; font-weight:700; color:var(--hs-platform-tools); text-decoration:none; white-space:nowrap;">
+                                View All &rarr;
+                            </a>
+                        </div>
+
+                        <div class="hs-mega-grid">
+                            <?php foreach ( $tool_cat_defs as $t_slug => $t_cfg ) :
+                                $t_cnt = (int) ( $tool_pillar_counts[ $t_slug ] ?? 0 );
+                            ?>
+                                <a href="<?php echo esc_url( home_url( '/tools/category/' . rawurlencode( (string) $t_slug ) . '/' ) ); ?>" class="hs-mega-cat-item">
+                                    <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+                                        <span style="font-size:15px;" aria-hidden="true"><?php echo esc_html( (string) ( $t_cfg['icon'] ?? '⚡' ) ); ?></span>
+                                        <div style="font-size:12.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"><?php echo esc_html( (string) $t_cfg['name'] ); ?></div>
+                                    </div>
+                                    <span class="hs-nav-pill-count"><?php echo (int) $t_cnt; ?></span>
+                                </a>
+                            <?php endforeach; ?>
+                        </div>
+
+                        <?php if ( ! empty( $mega_quick_tools ) ) : ?>
+                        <div style="margin-top:10px; padding-top:8px; border-top:1px solid var(--hs-border-line); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+                            <span style="font-size:11px; color:var(--hs-text-muted); font-family:var(--font-mono);">Quick Hubs:</span>
+                            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                                <a href="<?php echo esc_url( home_url( '/tools/trending/' ) ); ?>" style="font-size:11.5px; padding:3px 8px; border-radius:6px; background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); color:var(--hs-platform-tools); text-decoration:none; font-weight:700;">🔥 Trending</a>
+                                <a href="<?php echo esc_url( home_url( '/tools/popular/' ) ); ?>" style="font-size:11.5px; padding:3px 8px; border-radius:6px; background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); color:var(--hs-platform-tools); text-decoration:none; font-weight:700;">★ Popular</a>
+                                <a href="<?php echo esc_url( home_url( '/tools/latest/' ) ); ?>" style="font-size:11.5px; padding:3px 8px; border-radius:6px; background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); color:var(--hs-platform-tools); text-decoration:none; font-weight:700;">✨ Latest</a>
+                            </div>
+                        </div>
+                        <?php endif; ?>
+                    </div>
+                </div>
+
+                <a href="<?php echo esc_url( home_url( '/forum/' ) ); ?>" class="hs-nav-link is-pillar-community hs-tap-red <?php echo $is_forum_pg ? 'is-active' : ''; ?>">
+                    Q&amp;A
+                </a>
+            </nav>
         <?php endif; ?>
 
-        <!-- Right Zone: Mobile Search Toggle (when top_inline), Create, Profile, Auth, Settings -->
+        <!-- Right Zone: Search, Theme, Auth (Login + Registration) or Hi, {User}, Menu -->
         <div class="hs-header-right-actions">
             <?php if ( $is_top_search ) : ?>
                 <button type="button" class="tool-icon-btn hs-tap-red hs-mobile-only" onclick="toggleMobileTopSearch(event)" title="Search" aria-label="Toggle Search">
@@ -118,85 +302,96 @@ $is_profile   = str_contains( $req_uri, '/profile' ) || is_author();
                 </button>
             <?php endif; ?>
 
-            <!-- Global Create Action Trigger (Desktop & Tablet) -->
+            <!-- Scoped Ctrl+K Command Palette Trigger -->
+            <button type="button" class="hs-cmd-k-btn hs-tap-red" onclick="openHsCmdKModal()" title="Search (Ctrl+K)" aria-label="Search">
+                <span aria-hidden="true">🔍</span>
+                <span class="hs-desktop-only">Search</span>
+                <kbd class="hs-cmd-k-kbd hs-desktop-only">Ctrl+K</kbd>
+            </button>
+
+            <!-- Dark / Light Mode Switcher -->
+            <button type="button" id="hs-theme-toggle-btn" class="hs-theme-toggle-btn hs-tap-red" onclick="toggleHsColorTheme()" title="Switch Light / Dark Mode" aria-label="Toggle Light or Dark Theme">
+                <span id="hs-theme-toggle-icon" aria-hidden="true">☀️</span>
+            </button>
+
+            <!-- Global Create Action Trigger (Desktop) -->
             <div class="hs-create-btn-wrap hs-desktop-only" id="hs-create-wrap">
                 <button type="button" class="hs-create-header-btn hs-tap-red" onclick="toggleHeaderCreate(event)" aria-label="Create new content" aria-expanded="false">
-                    <span>➕</span> <span>Create</span>
+                    <span>+</span> <span>Write</span>
                 </button>
                 <div id="hs-create-dropdown" class="hs-create-dropdown" role="menu">
-                    <a class="hs-create-drop-item" href="<?php echo esc_url( home_url( '/dashboard/?tab=create' ) ); ?>">
+                    <a class="hs-create-drop-item hs-tap-red" href="<?php echo esc_url( home_url( '/new-post/' ) ); ?>">
                         <span>✍️</span>
                         <div>Write a Post<small>Publish tutorial or article</small></div>
                     </a>
-                    <a class="hs-create-drop-item" href="<?php echo esc_url( home_url( '/forum/?action=ask' ) ); ?>">
+                    <a class="hs-create-drop-item hs-tap-red" href="<?php echo esc_url( home_url( '/forum/?action=ask' ) ); ?>">
                         <span>❓</span>
-                        <div>Ask a Question<small>Get peer code solutions</small></div>
+                        <div>Ask a Question<small>Get peer solutions</small></div>
                     </a>
-                    <a class="hs-create-drop-item" href="<?php echo esc_url( home_url( '/forum/?action=new-topic' ) ); ?>">
-                        <span>💬</span>
-                        <div>Start a Discussion<small>Debate &amp; tech exchange</small></div>
-                    </a>
-                    <a class="hs-create-drop-item" href="<?php echo esc_url( home_url( '/tools/?action=submit' ) ); ?>">
+                    <a class="hs-create-drop-item hs-tap-red" href="<?php echo esc_url( home_url( '/tools/?action=submit' ) ); ?>">
                         <span>⚡</span>
-                        <div>Submit a Tool<small>Add to 2,000+ directory</small></div>
+                        <div>Submit a Tool<small>Propose a browser utility</small></div>
                     </a>
                 </div>
             </div>
 
             <?php if ( $is_logged_in ) : ?>
-                <a href="<?php echo esc_url( home_url( '/profile/' ) ); ?>" class="hs-mobile-greeting-chip hs-tap-red hs-mobile-only <?php echo $is_profile ? 'is-active' : ''; ?>" title="My Profile">
+                <a href="<?php echo esc_url( home_url( '/profile/' ) ); ?>"
+                   class="hs-user-hi-chip hs-tap-red <?php echo $is_profile ? 'is-active' : ''; ?>"
+                   title="My Profile (<?php echo esc_attr( $u_name ); ?>)">
                     <?php echo get_avatar( $current_uid, 20, '', $u_name, array( 'class' => 'hs-top-mini-avatar' ) ); ?>
-                    <span><b><?php echo esc_html( wp_trim_words( $u_name, 1, '' ) ); ?></b></span>
+                    <span class="hs-hi-prefix">Hi,</span>
+                    <strong class="hs-hi-username"><?php echo esc_html( $u_name ); ?></strong>
                 </a>
 
                 <div class="tool-icon-wrapper" id="hs-tools-wrapper">
-                    <button type="button" id="header-tools-toggle" class="tool-icon-btn hs-tap-red" onclick="toggleHeaderTools(event)" title="Tools &amp; Account Menu" aria-label="Tools and Account Menu" aria-expanded="false">
-                        <span aria-hidden="true">⚙️</span>
+                    <button type="button" id="header-tools-toggle" class="tool-icon-btn hs-tap-red" onclick="toggleHeaderTools(event)" title="Account &amp; Menu" aria-label="Account Menu" aria-expanded="false">
+                        <span aria-hidden="true">☰</span>
                     </button>
                     <div id="header-tools-dropdown" class="cyber-dropdown-menu" role="menu">
                         <div class="hs-dropdown-user-card">
-                            <div class="hs-dropdown-user-name"><?php echo esc_html( $u_name ); ?></div>
-                            <div class="hs-dropdown-user-bal">Balance: BDT <?php echo esc_html( number_format( $balance, 2 ) ); ?></div>
+                            <div class="hs-dropdown-user-name">Hi, <?php echo esc_html( $u_name ); ?></div>
+                            <div class="hs-dropdown-user-bal">Balance: ৳ <?php echo esc_html( number_format( $balance, 2 ) ); ?></div>
                         </div>
-                        <a class="dropdown-item" href="<?php echo esc_url( home_url( '/profile/' ) ); ?>">👤 My Social Profile</a>
-                        <a class="dropdown-item" href="<?php echo esc_url( home_url( '/dashboard/' ) ); ?>">📊 Operative Dashboard</a>
-                        <a class="dropdown-item" href="<?php echo esc_url( home_url( '/dashboard/?tab=create' ) ); ?>">✍️ Add New Post</a>
-                        <a class="dropdown-item" href="<?php echo esc_url( home_url( '/academy/' ) ); ?>">🎓 Cyber Academy &amp; Labs</a>
-                        <a class="dropdown-item" href="<?php echo esc_url( home_url( '/tools/' ) ); ?>">⚡ 2,024+ Hacking &amp; Dev Tools</a>
-                        <a class="dropdown-item" href="<?php echo esc_url( home_url( '/platform-center/' ) ); ?>">🚀 28 Platform Centers</a>
-                        <a class="dropdown-item" href="<?php echo esc_url( home_url( '/dashboard/?tab=wallet' ) ); ?>">💰 Wallet &amp; Cashout</a>
+                        <a class="dropdown-item hs-tap-red" href="<?php echo esc_url( home_url( '/profile/' ) ); ?>">👤 Profile</a>
+                        <a class="dropdown-item hs-tap-red" href="<?php echo esc_url( home_url( '/dashboard/' ) ); ?>">📊 Dashboard</a>
+                        <a class="dropdown-item hs-tap-red" href="<?php echo esc_url( home_url( '/new-post/' ) ); ?>">✍️ New Post</a>
+                        <a class="dropdown-item hs-tap-red" href="<?php echo esc_url( home_url( '/balance/' ) ); ?>">৳ Balance &amp; Points</a>
+                        <a class="dropdown-item hs-tap-red" href="<?php echo esc_url( home_url( '/courses/' ) ); ?>">🎓 Courses</a>
+                        <a class="dropdown-item hs-tap-red" href="<?php echo esc_url( home_url( '/tools/' ) ); ?>">⚡ Browser Tools</a>
+                        <a class="dropdown-item hs-tap-red" href="<?php echo esc_url( home_url( '/forum/' ) ); ?>">💬 Q&amp;A Forum</a>
                         <?php if ( current_user_can( 'manage_options' ) ) : ?>
-                            <a class="dropdown-item" href="<?php echo esc_url( admin_url( 'admin.php?page=hs-theme-settings' ) ); ?>">🛠️ Theme Settings &amp; Admin</a>
+                            <a class="dropdown-item hs-tap-red" href="<?php echo esc_url( admin_url( 'admin.php?page=hs-theme-settings' ) ); ?>">🛠️ Theme Settings</a>
                         <?php endif; ?>
                         <div class="hs-dropdown-divider"></div>
-                        <a class="dropdown-item logout" href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>">🚪 Log Out</a>
+                        <a class="dropdown-item logout hs-tap-red" href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>">🚪 Log Out</a>
                     </div>
                 </div>
 
             <?php else : ?>
                 <div class="hs-auth-actions-row">
                     <button type="button" class="hs-btn-auth hs-btn-login hs-tap-red" onclick="openHsAuthModal('login')">
-                        🔑 Login
+                        Login
                     </button>
-                    <button type="button" class="hs-btn-auth hs-btn-register hs-desktop-only hs-tap-red" onclick="openHsAuthModal('register')">
-                        📝 Register
+                    <button type="button" class="hs-btn-auth hs-btn-register hs-tap-red" onclick="openHsAuthModal('register')">
+                        Register
                     </button>
                 </div>
 
                 <div class="tool-icon-wrapper" id="hs-tools-wrapper">
-                    <button type="button" id="header-tools-toggle" class="tool-icon-btn hs-tap-red" onclick="toggleHeaderTools(event)" title="Portal Navigation &amp; Tools" aria-label="Portal Navigation" aria-expanded="false">
-                        <span aria-hidden="true">⚙️</span>
+                    <button type="button" id="header-tools-toggle" class="tool-icon-btn hs-tap-red" onclick="toggleHeaderTools(event)" title="Navigation Menu" aria-label="Menu" aria-expanded="false">
+                        <span aria-hidden="true">☰</span>
                     </button>
                     <div id="header-tools-dropdown" class="cyber-dropdown-menu" role="menu">
-                        <div class="hs-dropdown-section-label">Portal Access</div>
-                        <button type="button" class="dropdown-item dropdown-item--btn" onclick="openHsAuthModal('login')">🔑 Sign In (Login)</button>
-                        <button type="button" class="dropdown-item dropdown-item--btn" onclick="openHsAuthModal('register')">📝 Register (+50 XP)</button>
+                        <a class="dropdown-item hs-tap-red" href="<?php echo esc_url( home_url( '/' ) ); ?>">🏠 Home</a>
+                        <a class="dropdown-item hs-tap-red" href="<?php echo esc_url( home_url( '/categories/' ) ); ?>">📰 Articles &amp; Topics</a>
+                        <a class="dropdown-item hs-tap-red" href="<?php echo esc_url( home_url( '/tools/' ) ); ?>">⚡ All Browser Tools</a>
+                        <a class="dropdown-item hs-tap-red" href="<?php echo esc_url( home_url( '/courses/' ) ); ?>">🎓 Academy Courses</a>
+                        <a class="dropdown-item hs-tap-red" href="<?php echo esc_url( home_url( '/forum/' ) ); ?>">💬 Q&amp;A Forum</a>
+                        <a class="dropdown-item hs-tap-red" href="<?php echo esc_url( home_url( '/balance/' ) ); ?>">৳ Balance &amp; Rewards</a>
                         <div class="hs-dropdown-divider"></div>
-                        <a class="dropdown-item" href="<?php echo esc_url( home_url( '/tools/' ) ); ?>">⚡ 2,024+ Developer &amp; Cyber Tools</a>
-                        <a class="dropdown-item" href="<?php echo esc_url( home_url( '/academy/' ) ); ?>">🎓 Cyber Academy (LMS)</a>
-                        <a class="dropdown-item" href="<?php echo esc_url( home_url( '/device-prices/' ) ); ?>">💰 Device Specs &amp; Prices</a>
-                        <a class="dropdown-item" href="<?php echo esc_url( home_url( '/tech-news/' ) ); ?>">📰 Tech News &amp; Updates</a>
-                        <a class="dropdown-item" href="<?php echo esc_url( home_url( '/platform-center/' ) ); ?>">🚀 28 Platform Centers</a>
+                        <button type="button" class="dropdown-item dropdown-item--btn hs-tap-red" onclick="openHsAuthModal('login')">🔑 Login</button>
+                        <button type="button" class="dropdown-item dropdown-item--btn hs-tap-red" onclick="openHsAuthModal('register')">📝 Register</button>
                     </div>
                 </div>
             <?php endif; ?>
@@ -210,117 +405,153 @@ $is_profile   = str_contains( $req_uri, '/profile' ) || is_author();
         </div>
     <?php endif; ?>
 
-    <!-- Logged-In Only 4-Item Quick Member Bar (Add New Post, Dashboard, Notifications, Balance) -->
-    <?php if ( $is_logged_in ) : ?>
-    <nav class="nav-grid grid-4 hs-member-sub-bar" aria-label="Member Quick Bar">
-        <a class="nav-link hs-tap-red <?php echo $is_post_new ? 'is-active' : ''; ?>" href="<?php echo esc_url( home_url( '/dashboard/?tab=create' ) ); ?>">
-            <span class="nav-icon" aria-hidden="true">✍️</span> <span>Add New Post</span>
-        </a>
-        <a class="nav-link hs-tap-red <?php echo ( $is_dash && ! $is_post_new && ! $is_wallet && ! $is_noti_page ) ? 'is-active' : ''; ?>" href="<?php echo esc_url( home_url( '/dashboard/' ) ); ?>">
-            <span class="nav-icon" aria-hidden="true">📊</span> <span>Dashboard</span>
-        </a>
+    <!-- Tier 3: Sub-Navigation Action Bar (Left: Home + Notification [count] | Right: ৳ Balance) -->
+    <nav class="hs-action-subbar" aria-label="Quick Action Navigation">
+        <div class="hs-action-subbar-inner">
+            <div class="hs-subbar-left">
+                <a href="<?php echo esc_url( home_url( '/' ) ); ?>"
+                   class="hs-subbar-item hs-tap-red <?php echo $is_home_page ? 'is-active' : ''; ?>">
+                    <span>Home</span>
+                </a>
 
-        <div class="hs-member-noti-anchor" id="hs-noti-wrapper">
-            <button type="button" id="header-noti-toggle" class="nav-link nav-link--btn hs-member-noti-btn hs-tap-red <?php echo $is_noti_page ? 'is-active' : ''; ?>" onclick="toggleHeaderNotis(event)" aria-label="Notifications" aria-expanded="false">
-                <span class="nav-icon hs-fb-bell-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-                        <path d="M12 2a7 7 0 0 0-7 7v4.29l-1.71 1.7A1 1 0 0 0 4 17h16a1 1 0 0 0 .71-1.71L19 13.29V9a7 7 0 0 0-7-7Zm0 20a3 3 0 0 0 2.995-2.824L15 19H9a3 3 0 0 0 3 3Z"/>
-                    </svg>
-                </span>
-                <span>Notifications</span>
-                <?php if ( $noti_count > 0 ) : ?>
-                    <span class="badge" id="hs-nav-noti-badge"><?php echo (int) $noti_count; ?></span>
-                <?php endif; ?>
-            </button>
+                <?php if ( $is_logged_in ) : ?>
+                <div class="hs-subbar-noti-anchor" id="hs-noti-wrapper">
+                    <button type="button"
+                            id="header-noti-toggle"
+                            class="hs-subbar-item hs-subbar-noti-btn hs-tap-red <?php echo $is_noti_page ? 'is-active' : ''; ?>"
+                            onclick="toggleHeaderNotis(event)"
+                            aria-label="Notifications"
+                            aria-expanded="false">
+                        <span>Notification</span>
+                        <?php if ( $noti_count > 0 ) : ?>
+                            <span class="hs-noti-count-circle" id="hs-nav-noti-badge"><?php echo esc_html( $noti_badge_txt ); ?></span>
+                        <?php else : ?>
+                            <span class="hs-noti-count-circle is-zero" id="hs-nav-noti-badge">0</span>
+                        <?php endif; ?>
+                    </button>
 
-            <!-- Facebook-Style Interactive Notification Dropdown -->
-            <div id="header-noti-dropdown" class="cyber-noti-dropdown hs-fb-noti-dropdown" role="menu">
-                <div class="noti-drop-header">
-                    <div class="hs-fb-noti-head-title">
-                        <h4>Notifications</h4>
-                        <span class="hs-fb-noti-pill" id="hs-noti-count-txt"><?php echo (int) $noti_count; ?> new</span>
-                    </div>
-                    <button type="button" class="noti-mark-read-btn" onclick="markAllNotisRead(event)">Mark all read</button>
-                </div>
-
-                <div class="hs-fb-noti-filter-bar" role="tablist">
-                    <button type="button" class="hs-fb-noti-tab is-active" data-noti-filter="all" onclick="filterHeaderNotis('all', this)">All</button>
-                    <button type="button" class="hs-fb-noti-tab" data-noti-filter="unread" onclick="filterHeaderNotis('unread', this)">Unread</button>
-                </div>
-
-                <div class="noti-items-list" id="hs-noti-items-list">
-                    <?php if ( ! empty( $user_notis ) ) : ?>
-                        <?php foreach ( array_slice( $user_notis, 0, 10 ) as $n ) :
-                            $is_unread = empty( $n['read'] );
-                            $n_text    = $n['message'] ?? ( $n['body'] ?? '' );
-                            $n_time    = $n['time_ago'] ?? ( $n['timestamp'] ?? 'Recently' );
-                            $n_type    = $n['type'] ?? 'system';
-                        ?>
-                        <a href="<?php echo esc_url( $n['url'] ?? home_url( '/profile/?ptab=notifications' ) ); ?>"
-                           class="noti-item-row <?php echo $is_unread ? 'unread' : ''; ?>"
-                           data-unread="<?php echo $is_unread ? '1' : '0'; ?>">
-                            <span class="noti-item-avatar noti-type--<?php echo esc_attr( sanitize_key( (string) $n_type ) ); ?>">
-                                <?php echo esc_html( $n['icon'] ?? '🔔' ); ?>
-                            </span>
-                            <div class="noti-item-content">
-                                <div class="noti-item-title"><?php echo esc_html( $n['title'] ?? 'Notification' ); ?></div>
-                                <?php if ( '' !== trim( (string) $n_text ) ) : ?>
-                                    <div class="noti-item-desc"><?php echo esc_html( $n_text ); ?></div>
-                                <?php endif; ?>
-                                <div class="noti-item-time"><?php echo esc_html( $n_time ); ?></div>
+                    <div id="header-noti-dropdown" class="cyber-noti-dropdown hs-fb-noti-dropdown" role="menu">
+                        <div class="noti-drop-header">
+                            <div class="hs-fb-noti-head-title">
+                                <h4>Notifications</h4>
+                                <span class="hs-fb-noti-pill" id="hs-noti-count-txt"><?php echo (int) $noti_count; ?> new</span>
                             </div>
-                            <?php if ( $is_unread ) : ?>
-                                <span class="noti-unread-dot" aria-label="Unread"></span>
+                            <button type="button" class="noti-mark-read-btn" onclick="markAllNotisRead(event)">Mark all read</button>
+                        </div>
+
+                        <div class="hs-fb-noti-filter-bar" role="tablist">
+                            <button type="button" class="hs-fb-noti-tab is-active" data-noti-filter="all" onclick="filterHeaderNotis('all', this)">All</button>
+                            <button type="button" class="hs-fb-noti-tab" data-noti-filter="unread" onclick="filterHeaderNotis('unread', this)">Unread</button>
+                        </div>
+
+                        <div class="noti-items-list" id="hs-noti-items-list">
+                            <?php if ( ! empty( $user_notis ) ) : ?>
+                                <?php foreach ( array_slice( $user_notis, 0, 10 ) as $n ) :
+                                    $is_unread = empty( $n['read'] );
+                                    $n_text    = $n['message'] ?? ( $n['body'] ?? '' );
+                                    $n_time    = $n['time_ago'] ?? ( $n['timestamp'] ?? 'Recently' );
+                                    $n_type    = $n['type'] ?? 'system';
+                                ?>
+                                <a href="<?php echo esc_url( $n['url'] ?? home_url( '/profile/?ptab=notifications' ) ); ?>"
+                                   class="noti-item-row hs-tap-red <?php echo $is_unread ? 'unread' : ''; ?>"
+                                   data-unread="<?php echo $is_unread ? '1' : '0'; ?>">
+                                    <span class="noti-item-avatar noti-type--<?php echo esc_attr( sanitize_key( (string) $n_type ) ); ?>">
+                                        <?php echo esc_html( $n['icon'] ?? '🔔' ); ?>
+                                    </span>
+                                    <div class="noti-item-content">
+                                        <div class="noti-item-title"><?php echo esc_html( $n['title'] ?? 'Notification' ); ?></div>
+                                        <?php if ( '' !== trim( (string) $n_text ) ) : ?>
+                                            <div class="noti-item-desc"><?php echo esc_html( $n_text ); ?></div>
+                                        <?php endif; ?>
+                                        <div class="noti-item-time"><?php echo esc_html( $n_time ); ?></div>
+                                    </div>
+                                    <?php if ( $is_unread ) : ?>
+                                        <span class="noti-unread-dot" aria-label="Unread"></span>
+                                    <?php endif; ?>
+                                </a>
+                                <?php endforeach; ?>
+                            <?php else : ?>
+                                <div class="hs-noti-empty">You're all caught up!</div>
                             <?php endif; ?>
-                        </a>
-                        <?php endforeach; ?>
+                        </div>
+                        <div class="noti-drop-footer">
+                            <a href="<?php echo esc_url( home_url( '/profile/?ptab=notifications' ) ); ?>">See all notifications ➔</a>
+                        </div>
+                    </div>
+                </div>
+                <?php else : ?>
+                <button type="button"
+                        class="hs-subbar-item hs-subbar-noti-btn hs-tap-red"
+                        onclick="openHsAuthModal('login')"
+                        aria-label="Sign in to view notifications">
+                    <span>Notification</span>
+                </button>
+                <?php endif; ?>
+            </div>
+
+            <div class="hs-subbar-right">
+                <a href="<?php echo esc_url( home_url( '/balance/' ) ); ?>"
+                   class="hs-subbar-balance-btn hs-tap-red <?php echo $is_balance_pg ? 'is-active' : ''; ?>"
+                   title="View Balance &amp; Points Breakdown">
+                    <span class="hs-taka-circle" aria-hidden="true">৳</span>
+                    <?php if ( $is_logged_in ) : ?>
+                        <span class="hs-balance-amount-txt hs-tabular">BDT <?php echo esc_html( number_format( $balance, 2 ) ); ?></span>
                     <?php else : ?>
-                        <div class="hs-noti-empty">You're all caught up! No notifications yet.</div>
+                        <span class="hs-balance-amount-txt">BDT</span>
                     <?php endif; ?>
-                </div>
-                <div class="noti-drop-footer">
-                    <a href="<?php echo esc_url( home_url( '/profile/?ptab=notifications' ) ); ?>">See all notifications ➔</a>
-                </div>
+                </a>
             </div>
         </div>
-
-        <a class="nav-link hs-member-balance-link hs-tap-red <?php echo $is_wallet ? 'is-active' : ''; ?>" href="<?php echo esc_url( home_url( '/dashboard/?tab=wallet' ) ); ?>" title="My Cyber Wallet Balance">
-            <span class="nav-icon" aria-hidden="true">🪙</span> <span>BDT <?php echo esc_html( number_format( $balance, 2 ) ); ?></span>
-        </a>
     </nav>
-    <?php endif; ?>
-
-    <div class="rgb-bottom" aria-hidden="true"></div>
 </header>
 
-<!-- Search Box Below Header (shown unless Admin chooses top_inline mode) -->
-<?php if ( ! $is_top_search ) : ?>
+<?php if ( ! $is_top_search && ! $is_home_page ) : ?>
 <div class="hs-header-search-shell">
     <?php get_template_part( 'template-parts/search-box', null, array( 'mode' => 'below_header' ) ); ?>
 </div>
 <?php endif; ?>
 
-<!-- Stories Bar: STRICTLY visible ONLY to logged-in members AND ONLY on the Home Page -->
 <?php
 if ( $is_logged_in && $is_home_page && hs_get_setting( 'enable_stories_bar', true ) ) {
     get_template_part( 'template-parts/stories-bar' );
 }
 ?>
 
-<!-- In-Page Cyberpunk Auth Modal -->
+<!-- Scoped Ctrl+K Global Command Search Modal -->
+<div id="hs-cmdk-backdrop" class="hs-cmdk-backdrop" role="dialog" aria-modal="true" aria-labelledby="hs-cmdk-input">
+    <div class="hs-cmdk-dialog">
+        <div class="hs-cmdk-top">
+            <span style="font-size:16px;" aria-hidden="true">🔍</span>
+            <input type="search" id="hs-cmdk-input" class="hs-cmdk-input" placeholder="Search articles, tools, courses, or Q&amp;A..." autocomplete="off" />
+            <button type="button" onclick="closeHsCmdKModal()" style="background:transparent;border:1px solid var(--hs-border-line);color:var(--hs-text-muted);border-radius:7px;padding:4px 8px;font-size:11px;font-family:var(--font-mono);cursor:pointer;">ESC</button>
+        </div>
+        <div class="hs-cmdk-scopes" role="tablist" aria-label="Search Scope">
+            <button type="button" class="hs-cmdk-scope-btn is-active" data-cmdk-scope="all" onclick="setHsCmdKScope('all', this)">All</button>
+            <button type="button" class="hs-cmdk-scope-btn" data-cmdk-scope="tools" onclick="setHsCmdKScope('tools', this)">Tools</button>
+            <button type="button" class="hs-cmdk-scope-btn" data-cmdk-scope="courses" onclick="setHsCmdKScope('courses', this)">Courses</button>
+            <button type="button" class="hs-cmdk-scope-btn" data-cmdk-scope="articles" onclick="setHsCmdKScope('articles', this)">Articles</button>
+            <button type="button" class="hs-cmdk-scope-btn" data-cmdk-scope="qa" onclick="setHsCmdKScope('qa', this)">Q&amp;A</button>
+        </div>
+        <div id="hs-cmdk-results" class="hs-cmdk-results">
+            <div style="padding:18px; text-align:center; color:var(--hs-text-muted); font-size:13px;">Type any keyword to search instantly...</div>
+        </div>
+    </div>
+</div>
+
+<!-- In-Page Auth Modal -->
 <div id="hs-auth-modal-backdrop" class="hs-auth-modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="hs-auth-modal-title">
     <div class="hs-auth-modal-dialog">
         <div class="hs-auth-modal-header">
             <div class="hs-auth-modal-brand" id="hs-auth-modal-title">
                 <span class="hs-auth-shield" aria-hidden="true">🛡️</span>
-                <span>Hackers<span class="hs-text-cyan">Shikkhok</span> Access</span>
+                <span>HackersShikkhok Access</span>
             </div>
             <button type="button" class="hs-auth-modal-close" onclick="closeHsAuthModal()" aria-label="Close modal">✕</button>
         </div>
 
         <div class="hs-auth-tabs">
-            <button type="button" class="hs-auth-tab-btn active" id="hs-auth-tab-login" onclick="switchHsAuthTab('login')">🔑 Login</button>
-            <button type="button" class="hs-auth-tab-btn" id="hs-auth-tab-register" onclick="switchHsAuthTab('register')">📝 Register (+50 XP)</button>
+            <button type="button" class="hs-auth-tab-btn active" id="hs-auth-tab-login" onclick="switchHsAuthTab('login')">Login</button>
+            <button type="button" class="hs-auth-tab-btn" id="hs-auth-tab-register" onclick="switchHsAuthTab('register')">Register</button>
         </div>
 
         <?php
@@ -344,7 +575,7 @@ if ( $is_logged_in && $is_home_page && hs_get_setting( 'enable_stories_bar', tru
                     <a href="<?php echo esc_url( wp_lostpassword_url() ); ?>" class="hs-auth-forgot">Forgot password?</a>
                 </div>
                 <button type="submit" class="hs-auth-submit hs-auth-submit--cyan hs-tap-red">
-                    Sign In ➔
+                    Sign In &rarr;
                 </button>
             </form>
         </div>
@@ -361,10 +592,10 @@ if ( $is_logged_in && $is_home_page && hs_get_setting( 'enable_stories_bar', tru
                     <input type="email" id="hs-reg-email" name="user_email" required autocomplete="email" />
                 </div>
                 <p class="hs-auth-bonus-note">
-                    Complete your registration to claim <b>+50.00 BDT</b> and <b>+50 XP</b> bonus credits in your wallet!
+                    Create a free account to track course progress, save tools, and participate in Q&amp;A discussions.
                 </p>
                 <button type="submit" class="hs-auth-submit hs-auth-submit--magenta hs-tap-red">
-                    Create Account ➔
+                    Create Account &rarr;
                 </button>
             </form>
         </div>
@@ -372,24 +603,97 @@ if ( $is_logged_in && $is_home_page && hs_get_setting( 'enable_stories_bar', tru
 </div>
 
 <script>
-// Instant Red Tap / Click Navigation Feedback
+// Sync theme toggle icon & respond automatically to Device Light/Dark changes when unset
 (function() {
-    var sel = '.hs-tap-red, .nav-link, .m-nav-item, .hs-home-logo-btn, .tool-icon-btn';
+    function syncThemeIcon() {
+        var mode = document.documentElement.getAttribute('data-theme') || 'light';
+        var iconEl = document.getElementById('hs-theme-toggle-icon');
+        if (iconEl) iconEl.textContent = (mode === 'dark') ? '☀️' : '🌙';
+    }
+    function applyTheme(mode) {
+        document.documentElement.setAttribute('data-theme', mode);
+        document.documentElement.classList.remove('dark', 'light');
+        document.documentElement.classList.add(mode);
+        syncThemeIcon();
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', syncThemeIcon);
+    } else {
+        syncThemeIcon();
+    }
+    if (window.matchMedia) {
+        try {
+            var mq = window.matchMedia('(prefers-color-scheme: dark)');
+            mq.addEventListener('change', function(ev) {
+                var saved = localStorage.getItem('hs_theme_mode');
+                if (saved !== 'light' && saved !== 'dark' && '<?php echo esc_js( $default_mode ); ?>' === 'system') {
+                    applyTheme(ev.matches ? 'dark' : 'light');
+                }
+            });
+        } catch(e) {}
+    }
+    window.toggleHsColorTheme = function() {
+        var cur = document.documentElement.getAttribute('data-theme') || 'light';
+        var next = (cur === 'dark') ? 'light' : 'dark';
+        applyTheme(next);
+        try { localStorage.setItem('hs_theme_mode', next); } catch(e) {}
+    };
+})();
+
+function dismissHsTopNotice() {
+    var bar = document.getElementById('hs-top-notice-bar');
+    if (!bar) return;
+    bar.style.display = 'none';
+    try {
+        localStorage.setItem('hs_notice_dismissed_' + bar.getAttribute('data-notice-key'), '1');
+    } catch(e) {}
+}
+
+(function() {
+    var sel = '.hs-tap-red, .hs-util-link, .hs-subbar-item, .hs-subbar-balance-btn, .hs-user-hi-chip, .nav-link, .m-nav-item, .hs-home-logo-btn, .tool-icon-btn';
+    var clearTimer = null;
     function activateTap(e) {
         var target = e.target && e.target.closest ? e.target.closest(sel) : null;
         if (!target) return;
         target.classList.add('is-tapping');
     }
-    function clearTaps() {
+    function scheduleClear() {
+        if (clearTimer) clearTimeout(clearTimer);
+        clearTimer = setTimeout(function() {
+            document.querySelectorAll('.is-tapping').forEach(function(el) {
+                if (el.getAttribute('data-hs-navigating') !== '1') {
+                    el.classList.remove('is-tapping');
+                }
+            });
+        }, 280);
+    }
+    function clearAllTaps() {
         document.querySelectorAll('.is-tapping').forEach(function(el) {
+            el.removeAttribute('data-hs-navigating');
             el.classList.remove('is-tapping');
         });
     }
     document.addEventListener('pointerdown', activateTap, { passive: true });
     document.addEventListener('touchstart', activateTap, { passive: true });
-    document.addEventListener('pointerup', function() { setTimeout(clearTaps, 220); }, { passive: true });
-    document.addEventListener('pointercancel', clearTaps, { passive: true });
-    window.addEventListener('pageshow', clearTaps);
+    document.addEventListener('pointerup', scheduleClear, { passive: true });
+    document.addEventListener('touchend', scheduleClear, { passive: true });
+    document.addEventListener('pointercancel', clearAllTaps, { passive: true });
+    document.addEventListener('click', function(e) {
+        var anchor = e.target && e.target.closest ? e.target.closest('a.hs-tap-red, a.hs-util-link, a.hs-subbar-item, a.hs-subbar-balance-btn, a.hs-user-hi-chip, a.hs-bal-tx-item') : null;
+        if (!anchor) return;
+        var href = anchor.getAttribute('href') || '';
+        var targetAttr = anchor.getAttribute('target');
+        if (!href || href.charAt(0) === '#' || href.indexOf('javascript:') === 0 || targetAttr === '_blank' || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+            return;
+        }
+        e.preventDefault();
+        anchor.setAttribute('data-hs-navigating', '1');
+        anchor.classList.add('is-tapping');
+        setTimeout(function() {
+            window.location.href = anchor.href;
+        }, 90);
+    });
+    window.addEventListener('pageshow', clearAllTaps);
 })();
 
 function toggleMobileTopSearch(e) {
@@ -412,9 +716,7 @@ function toggleHeaderCreate(e) {
     var notiDd = document.getElementById('header-noti-dropdown');
     if (toolsDd) toolsDd.style.display = 'none';
     if (notiDd) notiDd.style.display = 'none';
-    if (createDd) {
-        createDd.classList.toggle('is-open');
-    }
+    if (createDd) createDd.classList.toggle('is-open');
 }
 
 function toggleHeaderTools(e) {
@@ -490,7 +792,10 @@ function markAllNotisRead(e) {
         if (res && res.success) {
             var badge2 = document.getElementById('hs-nav-noti-badge');
             var countTxt = document.getElementById('hs-noti-count-txt');
-            if (badge2) badge2.style.display = 'none';
+            if (badge2) {
+                badge2.textContent = '0';
+                badge2.classList.add('is-zero');
+            }
             if (countTxt) countTxt.textContent = '0 new';
             document.querySelectorAll('.noti-item-row.unread').forEach(function(el) {
                 el.classList.remove('unread');
@@ -503,34 +808,142 @@ function markAllNotisRead(e) {
     .catch(function() {});
 }
 
+// Scoped Ctrl+K Global Search Controller
+(function() {
+    var cmdkScope = 'all';
+    var cmdkTimer = null;
+    var endpoint = '<?php echo esc_js( $global_search_endpoint ); ?>';
+    var fallbackSearch = '<?php echo esc_js( $search_fallback_url ); ?>';
+
+    function escHtml(s) {
+        var d = document.createElement('div');
+        d.textContent = s == null ? '' : String(s);
+        return d.innerHTML;
+    }
+
+    function fetchCmdKResults() {
+        var inp = document.getElementById('hs-cmdk-input');
+        var box = document.getElementById('hs-cmdk-results');
+        if (!inp || !box) return;
+        var q = inp.value.trim();
+        box.innerHTML = '<div class="hs-skeleton" style="height:44px;"></div><div class="hs-skeleton" style="height:44px;"></div>';
+
+        fetch(endpoint + '?q=' + encodeURIComponent(q) + '&scope=' + encodeURIComponent(cmdkScope))
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                var items = (data && Array.isArray(data.items)) ? data.items : [];
+                if (!items.length) {
+                    box.innerHTML = '<div style="padding:18px; text-align:center; color:var(--hs-text-muted); font-size:13px;">No matching results found. Press Enter to run a full site search.</div>';
+                    return;
+                }
+                box.innerHTML = items.map(function(it) {
+                    return '<a href="' + escHtml(it.url) + '" class="hs-cmdk-row">' +
+                        '<div style="min-width:0;">' +
+                            '<div style="font-size:13.5px; font-weight:700; color:var(--hs-text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + escHtml(it.title) + '</div>' +
+                            '<div style="font-size:11.5px; color:var(--hs-text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + escHtml(it.sub) + '</div>' +
+                        '</div>' +
+                        '<span class="hs-nav-pill-count" style="flex-shrink:0;">' + escHtml(it.badge || it.scope) + '</span>' +
+                    '</a>';
+                }).join('');
+            })
+            .catch(function() {
+                box.innerHTML = '<div style="padding:16px; text-align:center; color:var(--hs-text-muted); font-size:13px;">Unable to load search results right now.</div>';
+            });
+    }
+
+    window.openHsCmdKModal = function(initialScope) {
+        if (initialScope) cmdkScope = initialScope;
+        var modal = document.getElementById('hs-cmdk-backdrop');
+        var inp = document.getElementById('hs-cmdk-input');
+        if (modal) {
+            modal.classList.add('is-open');
+            document.body.style.overflow = 'hidden';
+        }
+        document.querySelectorAll('.hs-cmdk-scope-btn').forEach(function(b) {
+            b.classList.toggle('is-active', b.getAttribute('data-cmdk-scope') === cmdkScope);
+        });
+        if (inp) {
+            setTimeout(function() { inp.focus(); }, 30);
+        }
+        fetchCmdKResults();
+    };
+
+    window.closeHsCmdKModal = function() {
+        var modal = document.getElementById('hs-cmdk-backdrop');
+        if (modal) {
+            modal.classList.remove('is-open');
+            document.body.style.overflow = '';
+        }
+    };
+
+    window.setHsCmdKScope = function(scope, btn) {
+        cmdkScope = scope || 'all';
+        document.querySelectorAll('.hs-cmdk-scope-btn').forEach(function(b) {
+            b.classList.toggle('is-active', b === btn);
+        });
+        fetchCmdKResults();
+    };
+
+    document.addEventListener('DOMContentLoaded', function() {
+        var inp = document.getElementById('hs-cmdk-input');
+        var backdrop = document.getElementById('hs-cmdk-backdrop');
+        if (inp) {
+            inp.addEventListener('input', function() {
+                clearTimeout(cmdkTimer);
+                cmdkTimer = setTimeout(fetchCmdKResults, 200);
+            });
+            inp.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    var firstRow = document.querySelector('#hs-cmdk-results .hs-cmdk-row');
+                    if (firstRow && firstRow.href) {
+                        window.location.href = firstRow.href;
+                    } else if (inp.value.trim()) {
+                        window.location.href = fallbackSearch + encodeURIComponent(inp.value.trim());
+                    }
+                }
+            });
+        }
+        if (backdrop) {
+            backdrop.addEventListener('click', function(e) {
+                if (e.target === backdrop) closeHsCmdKModal();
+            });
+        }
+    });
+})();
+
 document.addEventListener('click', function(e) {
     var createWrap = document.getElementById('hs-create-wrap');
     var toolsWrapper = document.getElementById('hs-tools-wrapper');
     var notiWrapper = document.getElementById('hs-noti-wrapper');
+    var megaWrap = document.getElementById('hs-tools-mega-wrap');
     var createDd = document.getElementById('hs-create-dropdown');
     var toolsDd = document.getElementById('header-tools-dropdown');
     var notiDd = document.getElementById('header-noti-dropdown');
 
-    if (createWrap && !createWrap.contains(e.target) && createDd) {
-        createDd.classList.remove('is-open');
-    }
-    if (toolsWrapper && !toolsWrapper.contains(e.target) && toolsDd) {
-        toolsDd.style.display = 'none';
-    }
-    if (notiWrapper && !notiWrapper.contains(e.target) && notiDd) {
-        notiDd.style.display = 'none';
-    }
+    if (createWrap && !createWrap.contains(e.target) && createDd) createDd.classList.remove('is-open');
+    if (toolsWrapper && !toolsWrapper.contains(e.target) && toolsDd) toolsDd.style.display = 'none';
+    if (notiWrapper && !notiWrapper.contains(e.target) && notiDd) notiDd.style.display = 'none';
+    if (megaWrap && !megaWrap.contains(e.target)) megaWrap.classList.remove('is-open');
 });
 
 document.addEventListener('keydown', function(e) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openHsCmdKModal();
+        return;
+    }
     if (e.key === 'Escape') {
         var createDd = document.getElementById('hs-create-dropdown');
         var toolsDd = document.getElementById('header-tools-dropdown');
         var notiDd = document.getElementById('header-noti-dropdown');
+        var megaWrap = document.getElementById('hs-tools-mega-wrap');
         if (createDd) createDd.classList.remove('is-open');
         if (toolsDd) toolsDd.style.display = 'none';
         if (notiDd) notiDd.style.display = 'none';
+        if (megaWrap) megaWrap.classList.remove('is-open');
         closeHsAuthModal();
+        closeHsCmdKModal();
     }
 });
 

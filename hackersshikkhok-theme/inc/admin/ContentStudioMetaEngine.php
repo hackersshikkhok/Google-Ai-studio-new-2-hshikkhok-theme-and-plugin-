@@ -528,7 +528,7 @@ final class ContentStudioMetaEngine {
                         </tr>
                         <tr>
                             <td><strong>Developer Tools</strong></td>
-                            <td><code>/tools/?tool={slug}</code></td>
+                            <td><code>/tools/{slug}/</code></td>
                             <td><em>"Online sha256 hash generator"</em></td>
                             <td><code>{Tool Name} Online Tool | Hackers শিক্ষক</code></td>
                             <td><span class="badge" style="background:#e0f2fe; color:#0369a1; padding:2px 8px; border-radius:4px;">SoftwareApplication + FAQPage</span></td>

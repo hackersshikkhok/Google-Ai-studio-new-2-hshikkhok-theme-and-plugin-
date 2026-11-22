@@ -23,8 +23,8 @@ $user_info = get_userdata( $aid );
 if ( ! $user_info ) : ?>
     <main id="primary" class="hs-fb-profile-page" style="padding:48px 16px;">
         <div class="hs-fb-card" style="max-width:560px; margin:0 auto; text-align:center; padding:34px;">
-            <h1 style="margin:0 0 10px; color:#fff;">Operative Not Found</h1>
-            <p style="color:#929FB2; margin:0 0 18px;">This profile could not be located.</p>
+            <h1 style="margin:0 0 10px; color:var(--hs-text-main);">Operative Not Found</h1>
+            <p style="color:var(--hs-text-muted); margin:0 0 18px;">This profile could not be located.</p>
             <a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="hs-fb-btn hs-fb-btn--primary">Back to Home</a>
         </div>
     </main>
@@ -252,7 +252,7 @@ $share_url  = get_author_posts_url( $aid );
                         <h1>
                             <span><?php echo esc_html( $name ); ?></span>
                             <span class="hs-fb-verified-tick" title="Verified Member">✓</span>
-                            <span style="padding:3px 10px; border-radius:999px; background:rgba(139,124,255,0.16); color:#a78bfa; font-size:11px; font-weight:800;">
+                            <span style="padding:3px 10px; border-radius:999px; background:var(--hs-platform-academy-soft); color:var(--hs-platform-academy); font-size:11px; font-weight:800;">
                                 <?php echo esc_html( $rank ); ?>
                             </span>
                         </h1>
@@ -263,10 +263,10 @@ $share_url  = get_author_posts_url( $aid );
                             <span>·</span>
                             <span><b><?php echo (int) $pub_q->found_posts; ?></b> Posts</span>
                             <span>·</span>
-                            <span class="hs-tabular"><b style="color:#20DCC5;"><?php echo number_format( $xp ); ?></b> XP</span>
+                            <span class="hs-tabular"><b style="color:var(--hs-platform-community);"><?php echo number_format( $xp ); ?></b> XP</span>
                         </div>
                         <?php if ( '' !== trim( $bio ) && $can_view( 'bio' ) ) : ?>
-                            <p style="margin:0; font-size:13.5px; color:#cbd5e1; max-width:560px; line-height:1.45;">
+                            <p style="margin:0; font-size:13.5px; color:var(--hs-text-muted); max-width:560px; line-height:1.45;">
                                 <?php echo esc_html( $bio ); ?>
                             </p>
                         <?php endif; ?>
@@ -404,14 +404,14 @@ $share_url  = get_author_posts_url( $aid );
                                 <div class="hs-fb-info-row">
                                     <div class="hs-fb-info-main">
                                         <span>🔗</span>
-                                        <a href="<?php echo esc_url( $website ); ?>" target="_blank" rel="noopener" style="color:#20DCC5; word-break:break-all;"><?php echo esc_html( preg_replace( '#^https?://#', '', $website ) ); ?></a>
+                                        <a href="<?php echo esc_url( $website ); ?>" target="_blank" rel="noopener" style="color:var(--hs-platform-community); word-break:break-all;"><?php echo esc_html( preg_replace( '#^https?://#', '', $website ) ); ?></a>
                                     </div>
                                     <?php echo $vis_badge( 'links' ); ?>
                                 </div>
                             <?php endif; ?>
 
                             <?php if ( $is_own && '' === $work_title && '' === $edu_school && '' === $location ) : ?>
-                                <p style="margin:0; color:#929FB2; font-size:12.5px;">Add your work, education, hometown, and privacy rules in <b>Edit Profile &amp; Privacy</b>.</p>
+                                <p style="margin:0; color:var(--hs-text-muted); font-size:12.5px;">Add your work, education, hometown, and privacy rules in <b>Edit Profile &amp; Privacy</b>.</p>
                             <?php endif; ?>
                         </div>
                     </div>
@@ -423,7 +423,7 @@ $share_url  = get_author_posts_url( $aid );
                         </div>
                         <div style="display:flex; flex-wrap:wrap; gap:8px;">
                             <?php foreach ( $badges as $bd ) : ?>
-                                <span style="padding:5px 10px; border-radius:8px; background:#080D17; border:1px solid rgba(32,220,197,0.28); font-size:11.5px; color:#20DCC5; font-weight:700;">
+                                <span style="padding:5px 10px; border-radius:8px; background:var(--hs-platform-community-soft); border:1px solid var(--hs-border-line); font-size:11.5px; color:var(--hs-platform-community); font-weight:700;">
                                     <?php echo esc_html( $bd ); ?>
                                 </span>
                             <?php endforeach; ?>
@@ -464,7 +464,7 @@ $share_url  = get_author_posts_url( $aid );
                                 What's on your mind, <?php echo esc_html( wp_trim_words( $name, 1, '' ) ); ?>? Write an article or tutorial...
                             </a>
                         </div>
-                        <div style="display:flex; gap:8px; margin-top:12px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.06); flex-wrap:wrap;">
+                        <div style="display:flex; gap:8px; margin-top:12px; padding-top:12px; border-top:1px solid var(--hs-border-line); flex-wrap:wrap;">
                             <a href="<?php echo esc_url( home_url( '/new-post/' ) ); ?>" class="hs-fb-mini-btn hs-fb-mini-btn--ok">✍️ Write Article</a>
                             <a href="<?php echo esc_url( home_url( '/forum/?action=ask' ) ); ?>" class="hs-fb-mini-btn">❓ Ask Question</a>
                             <a href="<?php echo esc_url( home_url( '/tools/?action=submit' ) ); ?>" class="hs-fb-mini-btn">⚡ Submit Tool</a>
@@ -483,10 +483,10 @@ $share_url  = get_author_posts_url( $aid );
                                 <div class="hs-fb-post-author">
                                     <img src="<?php echo esc_url( get_avatar_url( $aid, array( 'size' => 48 ) ) ); ?>" alt="" />
                                     <div>
-                                        <div style="font-weight:800; font-size:14px; color:#fff;"><?php echo esc_html( $name ); ?></div>
-                                        <div style="font-size:11.5px; color:#929FB2;">
+                                        <div style="font-weight:800; font-size:14px; color:var(--hs-text-main);"><?php echo esc_html( $name ); ?></div>
+                                        <div style="font-size:11.5px; color:var(--hs-text-muted);">
                                             <?php echo esc_html( get_the_date( 'M d, Y' ) ); ?> ·
-                                            <span style="color:#20DCC5; text-transform:uppercase; font-weight:700;"><?php echo esc_html( get_post_type() ); ?></span>
+                                            <span style="color:var(--hs-platform-community); text-transform:uppercase; font-weight:700;"><?php echo esc_html( get_post_type() ); ?></span>
                                         </div>
                                     </div>
                                 </div>
@@ -500,31 +500,31 @@ $share_url  = get_author_posts_url( $aid );
                             </div>
 
                             <h3 style="margin:0 0 8px; font-size:1.12rem; line-height:1.35;">
-                                <a href="<?php the_permalink(); ?>" style="color:#ffffff; text-decoration:none;"><?php the_title(); ?></a>
+                                <a href="<?php the_permalink(); ?>" style="color:var(--hs-text-main); text-decoration:none;"><?php the_title(); ?></a>
                             </h3>
-                            <p style="margin:0 0 12px; color:#cbd5e1; font-size:13.5px; line-height:1.55;">
+                            <p style="margin:0 0 12px; color:var(--hs-text-muted); font-size:13.5px; line-height:1.55;">
                                 <?php echo esc_html( wp_trim_words( wp_strip_all_tags( get_the_excerpt() ?: get_the_content() ), 32, '...' ) ); ?>
                             </p>
 
                             <?php if ( has_post_thumbnail() ) : ?>
-                                <a href="<?php the_permalink(); ?>" style="display:block; margin-bottom:12px; border-radius:12px; overflow:hidden; border:1px solid rgba(255,255,255,0.08);">
+                                <a href="<?php the_permalink(); ?>" style="display:block; margin-bottom:12px; border-radius:12px; overflow:hidden; border:1px solid var(--hs-border-line);">
                                     <?php the_post_thumbnail( 'medium_large', array( 'style' => 'width:100%; max-height:320px; object-fit:cover;' ) ); ?>
                                 </a>
                             <?php endif; ?>
 
-                            <div style="display:flex; justify-content:space-between; align-items:center; padding-top:10px; border-top:1px solid rgba(255,255,255,0.06); font-size:12px; color:#929FB2;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; padding-top:10px; border-top:1px solid var(--hs-border-line); font-size:12px; color:var(--hs-text-muted);">
                                 <div style="display:flex; gap:14px;">
-                                    <span>👁️ <?php echo number_format( $views ); ?></span>
-                                    <span>❤️ <?php echo number_format( $likes ); ?></span>
+                                    <span>👁 <?php echo number_format( $views ); ?></span>
+                                    <span>♥ <?php echo number_format( $likes ); ?></span>
                                     <span>💬 <?php echo (int) get_comments_number(); ?></span>
                                 </div>
-                                <a href="<?php the_permalink(); ?>" style="color:#20DCC5; font-weight:800; text-decoration:none;">Read Full Post ➔</a>
+                                <a href="<?php the_permalink(); ?>" style="color:var(--hs-platform-community); font-weight:800; text-decoration:none;">Read Full Post ➔</a>
                             </div>
                         </article>
                         <?php endwhile; wp_reset_postdata(); ?>
                     <?php else : ?>
                         <div class="hs-fb-card" style="text-align:center; padding:32px;">
-                            <p style="margin:0 0 12px; color:#929FB2;">No published posts yet.</p>
+                            <p style="margin:0 0 12px; color:var(--hs-text-muted);">No published posts yet.</p>
                             <?php if ( $is_own ) : ?>
                                 <a href="<?php echo esc_url( home_url( '/new-post/' ) ); ?>" class="hs-fb-btn hs-fb-btn--primary">Create Your First Post</a>
                             <?php endif; ?>
@@ -549,9 +549,9 @@ $share_url  = get_author_posts_url( $aid );
                         ?>
                             <div class="hs-fb-post-card" id="hs-prof-post-<?php echo $dpid; ?>" style="margin-bottom:0; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
                                 <div>
-                                    <span style="font-size:10.5px; color:#EABF57; font-weight:800; text-transform:uppercase;"><?php echo esc_html( get_post_status() ); ?> · <?php echo esc_html( get_post_type() ); ?></span>
-                                    <h4 style="margin:4px 0 2px; font-size:15px; color:#fff;"><?php the_title(); ?></h4>
-                                    <div style="font-size:11.5px; color:#929FB2;">Last updated <?php echo esc_html( get_the_modified_date( 'M d, Y H:i' ) ); ?></div>
+                                    <span style="font-size:10.5px; color:var(--hs-platform-community); font-weight:800; text-transform:uppercase;"><?php echo esc_html( get_post_status() ); ?> · <?php echo esc_html( get_post_type() ); ?></span>
+                                    <h4 style="margin:4px 0 2px; font-size:15px; color:var(--hs-text-main);"><?php the_title(); ?></h4>
+                                    <div style="font-size:11.5px; color:var(--hs-text-muted);">Last updated <?php echo esc_html( get_the_modified_date( 'M d, Y H:i' ) ); ?></div>
                                 </div>
                                 <div class="hs-fb-post-manage">
                                     <a href="<?php echo esc_url( home_url( '/new-post/?edit=' . $dpid ) ); ?>" class="hs-fb-mini-btn">✏️ Edit</a>
@@ -562,7 +562,7 @@ $share_url  = get_author_posts_url( $aid );
                         <?php endwhile; wp_reset_postdata(); ?>
                     </div>
                 <?php else : ?>
-                    <p style="margin:0; color:#929FB2; font-size:13px;">You have no drafts saved right now.</p>
+                    <p style="margin:0; color:var(--hs-text-muted); font-size:13px;">You have no drafts saved right now.</p>
                 <?php endif; ?>
             </div>
         </section>
@@ -580,8 +580,8 @@ $share_url  = get_author_posts_url( $aid );
                         ?>
                             <div class="hs-fb-post-card" id="hs-prof-post-<?php echo $tpid; ?>" style="margin-bottom:0; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
                                 <div>
-                                    <span style="font-size:10.5px; color:#fda4af; font-weight:800; text-transform:uppercase;">In Trash · <?php echo esc_html( get_post_type() ); ?></span>
-                                    <h4 style="margin:4px 0 2px; font-size:15px; color:#fff;"><?php the_title(); ?></h4>
+                                    <span style="font-size:10.5px; color:#e11d48; font-weight:800; text-transform:uppercase;">In Trash · <?php echo esc_html( get_post_type() ); ?></span>
+                                    <h4 style="margin:4px 0 2px; font-size:15px; color:var(--hs-text-main);"><?php the_title(); ?></h4>
                                 </div>
                                 <div class="hs-fb-post-manage">
                                     <button type="button" class="hs-fb-mini-btn hs-fb-mini-btn--ok" onclick="hsPostAction(<?php echo $tpid; ?>, 'restore', this)">♻️ Restore to Drafts</button>
@@ -591,7 +591,7 @@ $share_url  = get_author_posts_url( $aid );
                         <?php endwhile; wp_reset_postdata(); ?>
                     </div>
                 <?php else : ?>
-                    <p style="margin:0; color:#929FB2; font-size:13px;">Trash is empty.</p>
+                    <p style="margin:0; color:var(--hs-text-muted); font-size:13px;">Trash is empty.</p>
                 <?php endif; ?>
             </div>
         </section>
@@ -626,7 +626,7 @@ $share_url  = get_author_posts_url( $aid );
                         <?php endforeach; ?>
                     </div>
                 <?php else : ?>
-                    <p style="margin:0; color:#929FB2; font-size:13px;">No notifications right now.</p>
+                    <p style="margin:0; color:var(--hs-text-muted); font-size:13px;">No notifications right now.</p>
                 <?php endif; ?>
             </div>
 
@@ -637,12 +637,12 @@ $share_url  = get_author_posts_url( $aid );
                 </div>
                 <div style="display:flex; flex-direction:column; gap:10px;">
                     <?php foreach ( $inbox_msgs as $im ) : ?>
-                        <div style="background:#080D17; border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:12px 14px;">
+                        <div class="hs-surface-sub" style="padding:12px 14px;">
                             <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
-                                <strong style="color:#20DCC5;"><?php echo esc_html( (string) ( $im['from_name'] ?? 'Operative' ) ); ?> · <?php echo esc_html( (string) ( $im['subject'] ?? 'Message' ) ); ?></strong>
-                                <span style="color:#64748b;"><?php echo esc_html( (string) ( $im['sent_at'] ?? '' ) ); ?></span>
+                                <strong style="color:var(--hs-platform-community);"><?php echo esc_html( (string) ( $im['from_name'] ?? 'Operative' ) ); ?> · <?php echo esc_html( (string) ( $im['subject'] ?? 'Message' ) ); ?></strong>
+                                <span style="color:var(--hs-text-muted);"><?php echo esc_html( (string) ( $im['sent_at'] ?? '' ) ); ?></span>
                             </div>
-                            <p style="margin:0; color:#cbd5e1; font-size:13px;"><?php echo esc_html( (string) ( $im['message'] ?? '' ) ); ?></p>
+                            <p style="margin:0; color:var(--hs-text-main); font-size:13px;"><?php echo esc_html( (string) ( $im['message'] ?? '' ) ); ?></p>
                         </div>
                     <?php endforeach; ?>
                 </div>
@@ -657,14 +657,14 @@ $share_url  = get_author_posts_url( $aid );
                 <?php if ( $questions_q->have_posts() ) : ?>
                     <div style="display:flex; flex-direction:column; gap:10px;">
                         <?php while ( $questions_q->have_posts() ) : $questions_q->the_post(); ?>
-                            <a href="<?php the_permalink(); ?>" style="background:#080D17; border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:14px 16px; text-decoration:none; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-                                <strong style="color:#E8EEF7; font-size:14.5px;"><?php the_title(); ?></strong>
-                                <span style="color:#20DCC5; font-size:12px; font-weight:700;">View Thread ➔</span>
+                            <a href="<?php the_permalink(); ?>" class="hs-surface-sub" style="text-decoration:none; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                                <strong style="color:var(--hs-text-main); font-size:14.5px;"><?php the_title(); ?></strong>
+                                <span style="color:var(--hs-platform-community); font-size:12px; font-weight:700;">View Thread ➔</span>
                             </a>
                         <?php endwhile; wp_reset_postdata(); ?>
                     </div>
                 <?php else : ?>
-                    <p style="margin:0; color:#929FB2; font-size:13px;">No forum topics posted yet.</p>
+                    <p style="margin:0; color:var(--hs-text-muted); font-size:13px;">No forum topics posted yet.</p>
                 <?php endif; ?>
             </div>
         </section>
@@ -676,16 +676,16 @@ $share_url  = get_author_posts_url( $aid );
                 <?php if ( ! empty( $answers_list ) ) : ?>
                     <div style="display:flex; flex-direction:column; gap:10px;">
                         <?php foreach ( $answers_list as $ans ) : ?>
-                            <div style="background:#080D17; border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:14px 16px;">
-                                <div style="font-size:12px; color:#20DCC5; margin-bottom:5px; font-weight:700;">
-                                    On: <a href="<?php echo esc_url( (string) get_permalink( (int) $ans->comment_post_ID ) ); ?>" style="color:#20DCC5;"><?php echo esc_html( get_the_title( (int) $ans->comment_post_ID ) ); ?></a>
+                            <div class="hs-surface-sub" style="padding:14px 16px;">
+                                <div style="font-size:12px; color:var(--hs-platform-community); margin-bottom:5px; font-weight:700;">
+                                    On: <a href="<?php echo esc_url( (string) get_permalink( (int) $ans->comment_post_ID ) ); ?>" style="color:var(--hs-platform-community);"><?php echo esc_html( get_the_title( (int) $ans->comment_post_ID ) ); ?></a>
                                 </div>
-                                <p style="margin:0; color:#cbd5e1; font-size:13px;"><?php echo esc_html( wp_trim_words( wp_strip_all_tags( $ans->comment_content ), 34, '...' ) ); ?></p>
+                                <p style="margin:0; color:var(--hs-text-main); font-size:13px;"><?php echo esc_html( wp_trim_words( wp_strip_all_tags( $ans->comment_content ), 34, '...' ) ); ?></p>
                             </div>
                         <?php endforeach; ?>
                     </div>
                 <?php else : ?>
-                    <p style="margin:0; color:#929FB2; font-size:13px;">No forum answers posted yet.</p>
+                    <p style="margin:0; color:var(--hs-text-muted); font-size:13px;">No forum answers posted yet.</p>
                 <?php endif; ?>
             </div>
         </section>

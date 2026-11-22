@@ -16,30 +16,17 @@ final class NativeSeoAndSitemapEngine {
     private static bool $schema_rendered = false;
 
     public static function register(): void {
-        add_action( 'wp_head', array( self::class, 'render_native_meta_and_verification' ), 1 );
+        // Meta robots and GSC verification are emitted authoritatively by GlobalTechnicalSeoEngine.
         add_filter( 'robots_txt', array( self::class, 'filter_native_robots_txt' ), 20, 2 );
         add_filter( 'wp_get_attachment_image_attributes', array( self::class, 'enforce_image_seo_and_cls_dimensions' ), 10, 2 );
     }
 
     public static function render_native_meta_and_verification(): void {
-        if ( self::$schema_rendered ) {
-            return; // Prevent duplicate metadata/schema emission
-        }
-        self::$schema_rendered = true;
-
-        $is_private_route = is_admin() || is_search() || is_404() || is_page( array( 'dashboard', 'messages', 'notifications', 'auth' ) );
-        $robots_content   = $is_private_route ? 'noindex, nofollow, noarchive' : 'index, follow, max-image-preview:large';
-
-        echo '<meta name="robots" content="' . esc_attr( $robots_content ) . '" />' . "\n";
-
-        $gsc_token = (string) get_option( 'hs_gsc_verification_token', '' );
-        if ( '' !== $gsc_token ) {
-            echo '<meta name="google-site-verification" content="' . esc_attr( $gsc_token ) . '" />' . "\n";
-        }
+        // Maintained for backward compatibility; handled in GlobalTechnicalSeoEngine.
     }
 
-    public static function filter_native_robots_txt( string $output, bool $public ): string {
-        if ( ! $public ) {
+    public static function filter_native_robots_txt( string $output, mixed $public ): string {
+        if ( ! (bool) $public ) {
             return "User-agent: *\nDisallow: /\n";
         }
         $lines = array(
@@ -55,8 +42,8 @@ final class NativeSeoAndSitemapEngine {
         return implode( "\n", $lines ) . "\n";
     }
 
-    public static function enforce_image_seo_and_cls_dimensions( array $attr, \WP_Post $attachment ): array {
-        if ( empty( $attr['alt'] ) ) {
+    public static function enforce_image_seo_and_cls_dimensions( array $attr, mixed $attachment = null ): array {
+        if ( empty( $attr['alt'] ) && ( $attachment instanceof \WP_Post ) ) {
             $attr['alt'] = sanitize_text_field( get_the_title( $attachment->ID ) . ' — HackersShikkhok' );
         }
         $attr['loading']  = $attr['loading'] ?? 'lazy';

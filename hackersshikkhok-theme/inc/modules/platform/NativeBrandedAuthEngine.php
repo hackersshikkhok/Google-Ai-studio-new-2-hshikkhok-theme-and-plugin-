@@ -66,13 +66,15 @@ final class NativeBrandedAuthEngine {
      * - If admin specifically logs into /wp-admin/, go to WP-Admin Dashboard.
      * - Otherwise redirect cleanly to Home Page (hackersshikkhok.com).
      */
-    public static function handle_login_redirect( string $redirect_to, string $requested_redirect_to, $user ): string {
+    public static function handle_login_redirect( mixed $redirect_to, mixed $requested_redirect_to = '', mixed $user = null ): string {
+        $redirect_str  = is_string( $redirect_to ) ? $redirect_to : home_url( '/' );
+        $requested_str = is_string( $requested_redirect_to ) ? $requested_redirect_to : '';
         if ( is_wp_error( $user ) || ! is_a( $user, 'WP_User' ) ) {
-            return $redirect_to;
+            return $redirect_str;
         }
 
-        if ( ! empty( $requested_redirect_to ) ) {
-            $safe_target = wp_validate_redirect( $requested_redirect_to, home_url( '/' ) );
+        if ( ! empty( $requested_str ) ) {
+            $safe_target = wp_validate_redirect( $requested_str, home_url( '/' ) );
             if ( str_contains( $safe_target, '/wp-admin' ) ) {
                 return user_can( $user, 'manage_options' ) ? $safe_target : home_url( '/' );
             }
@@ -81,7 +83,7 @@ final class NativeBrandedAuthEngine {
             }
         }
 
-        if ( user_can( $user, 'manage_options' ) && str_contains( $redirect_to, '/wp-admin' ) && ! empty( $_POST['wp-submit'] ) ) {
+        if ( user_can( $user, 'manage_options' ) && str_contains( $redirect_str, '/wp-admin' ) && ! empty( $_POST['wp-submit'] ) ) {
             return home_url( '/' );
         }
 
@@ -91,7 +93,7 @@ final class NativeBrandedAuthEngine {
     /**
      * Redirect newly registered users back to the page they came from (or Home Page).
      */
-    public static function handle_registration_redirect( string $registration_redirect ): string {
+    public static function handle_registration_redirect( mixed $registration_redirect = '' ): string {
         $requested = isset( $_REQUEST['redirect_to'] ) ? esc_url_raw( wp_unslash( $_REQUEST['redirect_to'] ) ) : '';
         if ( ! empty( $requested ) && ! str_contains( $requested, 'wp-login.php' ) && ! str_contains( $requested, 'wp-admin' ) ) {
             return wp_validate_redirect( $requested, home_url( '/' ) );

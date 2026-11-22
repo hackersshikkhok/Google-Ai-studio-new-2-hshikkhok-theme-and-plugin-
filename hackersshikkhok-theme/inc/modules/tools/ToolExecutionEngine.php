@@ -990,6 +990,96 @@ final class ToolExecutionEngine {
                     'linear_moves_g1' => $g1,
                     'arc_moves_g2_g3' => $g2 + $g3
                 );
+
+            case 'text-to-file':
+                $chars = mb_strlen( $input_text, 'UTF-8' );
+                $words = str_word_count( wp_strip_all_tags( $input_text ) );
+                $lines = '' === $input_text ? 0 : ( substr_count( $input_text, "\n" ) + 1 );
+                return array(
+                    'content'    => $input_text,
+                    'characters' => $chars,
+                    'words'      => $words,
+                    'lines'      => $lines,
+                    'bytes_utf8' => strlen( $input_text ),
+                );
+
+            case 'word-counter':
+                $trimmed = trim( $input_text );
+                $words   = '' === $trimmed ? 0 : count( preg_split( '/\s+/u', $trimmed ) ?: array() );
+                $chars   = mb_strlen( $input_text, 'UTF-8' );
+                $nospace = mb_strlen( (string) preg_replace( '/\s+/u', '', $input_text ), 'UTF-8' );
+                $lines   = '' === $input_text ? 0 : ( substr_count( $input_text, "\n" ) + 1 );
+                return array(
+                    'words'            => $words,
+                    'characters'       => $chars,
+                    'chars_no_spaces'  => $nospace,
+                    'lines'            => $lines,
+                    'reading_time_sec' => (int) ceil( ( $words / 200 ) * 60 ),
+                );
+
+            case 'case-converter':
+                return array(
+                    'uppercase'  => mb_strtoupper( $input_text, 'UTF-8' ),
+                    'lowercase'  => mb_strtolower( $input_text, 'UTF-8' ),
+                    'title_case' => mb_convert_case( $input_text, MB_CASE_TITLE, 'UTF-8' ),
+                    'slug_kebab' => sanitize_title( $input_text ),
+                );
+
+            case 'text-diff-checker':
+                $parts = explode( '---SPLIT---', $input_text, 2 );
+                $a     = preg_split( "/\r\n|\n|\r/", trim( $parts[0] ?? '' ) ) ?: array();
+                $b     = preg_split( "/\r\n|\n|\r/", trim( $parts[1] ?? '' ) ) ?: array();
+                return array(
+                    'added_lines'   => array_values( array_diff( $b, $a ) ),
+                    'removed_lines' => array_values( array_diff( $a, $b ) ),
+                );
+
+            case 'markdown-to-html':
+                $safe = htmlspecialchars( $input_text, ENT_QUOTES, 'UTF-8' );
+                $safe = preg_replace( '/^### (.+)$/m', '<h3>$1</h3>', (string) $safe );
+                $safe = preg_replace( '/^## (.+)$/m', '<h2>$1</h2>', (string) $safe );
+                $safe = preg_replace( '/^# (.+)$/m', '<h1>$1</h1>', (string) $safe );
+                $safe = preg_replace( '/\*\*(.+?)\*\*/', '<strong>$1</strong>', (string) $safe );
+                return array( 'html' => (string) $safe );
+
+            case 'password-generator':
+                $len = max( 8, min( 64, (int) ( is_numeric( trim( $input_text ) ) ? trim( $input_text ) : 18 ) ) );
+                return array( 'password' => wp_generate_password( $len, true, true ), 'length' => $len );
+
+            case 'unix-timestamp-converter':
+                $ts = is_numeric( trim( $input_text ) ) ? (int) trim( $input_text ) : time();
+                if ( $ts > 9999999999 ) {
+                    $ts = intdiv( $ts, 1000 );
+                }
+                return array(
+                    'unix_seconds' => $ts,
+                    'utc_iso'      => gmdate( 'c', $ts ),
+                    'dhaka_bdt'    => gmdate( 'Y-m-d H:i:s', $ts + 21600 ) . ' +06:00',
+                );
+
+            case 'color-contrast-checker':
+                return array( 'note' => 'Run in browser for live WCAG 2.1 AA/AAA luminance ratio.', 'input' => $input_text );
+
+            case 'csv-json-converter':
+                $rows = array_values( array_filter( array_map( 'trim', explode( "\n", $input_text ) ) ) );
+                if ( count( $rows ) < 2 ) {
+                    return array( 'json' => '[]' );
+                }
+                $headers = str_getcsv( array_shift( $rows ) );
+                $out = array();
+                foreach ( $rows as $r ) {
+                    $vals = str_getcsv( $r );
+                    if ( count( $vals ) === count( $headers ) ) {
+                        $out[] = array_combine( $headers, $vals );
+                    }
+                }
+                return array( 'json' => wp_json_encode( $out, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE ) );
+
+            case 'regex-tester':
+                return array( 'note' => 'Executed locally via JS RegExp engine.', 'input' => $input_text );
+
+            case 'slug-generator':
+                return array( 'slug' => sanitize_title( $input_text ) );
         }
 
         // =====================================================================

@@ -35,7 +35,7 @@ final class CTF_Engine {
 
             register_rest_route( $ns, '/ctf/verify', array(
                 'methods'             => 'POST',
-                'permission_callback' => '__return_true',
+                'permission_callback' => static fn() => is_user_logged_in(),
                 'callback'            => array( self::class, 'rest_verify_flag' ),
             ) );
         }
@@ -109,8 +109,16 @@ final class CTF_Engine {
      */
     public static function verify_flag( int $flag_id, string $submitted_flag, int $user_id = 0 ): array {
         global $wpdb;
-        $ip = sanitize_text_field( $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1' );
-        $target_user_id = $user_id > 0 ? $user_id : ( get_current_user_id() ?: 1 );
+        $ip             = sanitize_text_field( $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1' );
+        $target_user_id = $user_id > 0 ? $user_id : get_current_user_id();
+
+        if ( $target_user_id <= 0 ) {
+            return array(
+                'success'    => false,
+                'is_correct' => false,
+                'message'    => 'Sign in to verify CTF flags and claim Scholar XP.',
+            );
+        }
 
         // Rate Limit & Brute-Force Check
         $rate_check = self::check_rate_limit( $ip, $target_user_id );
@@ -143,19 +151,18 @@ final class CTF_Engine {
 
         $clean_flag = trim( $submitted_flag );
 
-        // Fallback server-side challenge validation when DB table has not yet been seeded
+        // Fallback server-side challenge validation when DB table has not yet been seeded (XP-only)
         if ( ! $flag_row ) {
             $server_hashes = array(
-                // sha256('FLAG{hs_priv_esc_root_2026}|hs_ctf_salt')
                 hash( 'sha256', 'FLAG{hs_priv_esc_root_2026}|hs_ctf_salt' ) => array(
                     'title' => 'Privilege Escalation & Root Flag Challenge',
                     'xp'    => 150,
-                    'bdt'   => 10.00,
+                    'bdt'   => 0.00,
                 ),
                 hash( 'sha256', 'HS{PRePARED_STaTEMENTS_PrOTECT_ALL_2026}|hs_ctf_salt' ) => array(
                     'title' => 'SQLi Prepared Statement Mitigation Challenge',
                     'xp'    => 150,
-                    'bdt'   => 10.00,
+                    'bdt'   => 0.00,
                 ),
             );
             $submitted_hash = hash( 'sha256', $clean_flag . '|hs_ctf_salt' );
@@ -171,7 +178,7 @@ final class CTF_Engine {
                 return array(
                     'success'    => false,
                     'is_correct' => false,
-                    'message'    => '❌ Incorrect flag! Inspect the sandbox terminal or type "hint" for a clue.',
+                    'message'    => 'Incorrect flag. Inspect the sandbox terminal or type "hint" for a clue.',
                 );
             }
             $solved_list = get_user_meta( $target_user_id, '_hs_solved_ctf_flags', true );
@@ -181,7 +188,7 @@ final class CTF_Engine {
                     'success'        => true,
                     'is_correct'     => true,
                     'already_solved' => true,
-                    'message'        => '🎉 Already solved! You have previously claimed the reward for this challenge.',
+                    'message'        => 'Already solved. You have previously claimed the Scholar XP for this challenge.',
                     'xp_awarded'     => 0,
                     'bdt_awarded'    => 0.00,
                 );
@@ -190,8 +197,8 @@ final class CTF_Engine {
             update_user_meta( $target_user_id, '_hs_solved_ctf_flags', $solved_list );
             \HackersShikkhok\Theme\Modules\Platform\UserEcosystem::record_ledger_transaction(
                 $target_user_id,
-                'bounty',
-                (float) $matched_spec['bdt'],
+                'reward',
+                0.00,
                 (int) $matched_spec['xp'],
                 'CTF Challenge Solved: ' . $matched_spec['title'],
                 'CTF-' . substr( $submitted_hash, 0, 10 )
@@ -200,9 +207,9 @@ final class CTF_Engine {
                 'success'        => true,
                 'is_correct'     => true,
                 'already_solved' => false,
-                'message'        => sprintf( '🎯 Flag verified! +%d XP & BDT %.2f credited to your wallet!', $matched_spec['xp'], $matched_spec['bdt'] ),
+                'message'        => sprintf( 'Flag verified! +%d Scholar XP credited to your academy profile.', $matched_spec['xp'] ),
                 'xp_awarded'     => (int) $matched_spec['xp'],
-                'bdt_awarded'    => (float) $matched_spec['bdt'],
+                'bdt_awarded'    => 0.00,
                 'challenge'      => $matched_spec['title'],
             );
         }
@@ -249,20 +256,20 @@ final class CTF_Engine {
         }
 
         $xp_reward  = (int) $flag_row['xp_reward'];
-        $bdt_reward = (float) $flag_row['bdt_reward'];
+        $bdt_reward = 0.00; // Strict XP-only academy & CTF reward model
 
         if ( $already_solved ) {
             return array(
                 'success'        => true,
                 'is_correct'     => true,
                 'already_solved' => true,
-                'message'        => '🎉 Already verified! You have already claimed the bounty for this challenge.',
+                'message'        => 'Already verified. You have already claimed Scholar XP for this challenge.',
                 'xp_awarded'     => 0,
                 'bdt_awarded'    => 0.00,
             );
         }
 
-        // Award Rewards into Wallet
+        // Award Scholar XP into Wallet
         self::award_user_wallet(
             $target_user_id,
             $bdt_reward,
@@ -295,9 +302,9 @@ final class CTF_Engine {
             'success'        => true,
             'is_correct'     => true,
             'already_solved' => false,
-            'message'        => sprintf( '🎯 Flag verified! +%d XP & BDT %.2f credited to your wallet!', $xp_reward, $bdt_reward ),
+            'message'        => sprintf( 'Flag verified! +%d Scholar XP credited to your academy profile.', $xp_reward ),
             'xp_awarded'     => $xp_reward,
-            'bdt_awarded'    => $bdt_reward,
+            'bdt_awarded'    => 0.00,
             'challenge'      => $flag_row['challenge_title'],
         );
     }
@@ -504,26 +511,28 @@ final class CTF_Engine {
             case 'status':
                 global $wpdb;
                 $wallet_table = $wpdb->prefix . 'hs_user_wallet';
-                $uid = $user_id > 0 ? $user_id : ( get_current_user_id() ?: 1 );
-                $w = $wpdb->get_row(
-                    $wpdb->prepare( "SELECT * FROM {$wallet_table} WHERE user_id = %d LIMIT 1", $uid ),
-                    ARRAY_A
-                );
-
-                $bdt = (float) ( $w['balance_bdt'] ?? 35.50 );
-                $xp  = (int) ( $w['xp_points'] ?? 420 );
-                $lvl = (int) ( $w['level'] ?? 1 );
-                $rnk = $w['rank_title'] ?? 'Cyber Cadet';
+                $uid          = $user_id > 0 ? $user_id : get_current_user_id();
+                $xp           = 0;
+                $lvl          = 1;
+                $rnk          = 'Guest Cadet';
+                if ( $uid > 0 ) {
+                    $w = $wpdb->get_row(
+                        $wpdb->prepare( "SELECT * FROM {$wallet_table} WHERE user_id = %d LIMIT 1", $uid ),
+                        ARRAY_A
+                    );
+                    $xp  = (int) ( $w['xp_points'] ?? get_user_meta( $uid, '_hs_learning_xp', true ) );
+                    $lvl = max( 1, (int) floor( $xp / 500 ) + 1 );
+                    $rnk = (string) ( $w['rank_title'] ?? 'Cyber Cadet' );
+                }
 
                 return array(
                     'status' => 'success',
-                    'output' => "👤 CADET IDENTIFICATION & STATS:\n" .
-                                "  • User ID:       #{$uid}\n" .
-                                "  • Rank:          {$rnk} [Tier {$lvl}]\n" .
-                                "  • XP Points:     {$xp} XP\n" .
-                                "  • Wallet BDT:    {$bdt}\n" .
-                                "  • Terminal Host: sandbox.hackersshikkhok.local\n" .
-                                "  • Security Clear: Defensive Academy Certified",
+                    'output' => "CADET IDENTIFICATION & SCHOLAR STATUS:\n" .
+                                "  - User ID:       #" . ( $uid ?: 'Guest' ) . "\n" .
+                                "  - Rank:          {$rnk} [Tier {$lvl}]\n" .
+                                "  - Scholar XP:    {$xp} XP\n" .
+                                "  - Terminal Host: sandbox.hackersshikkhok.local\n" .
+                                "  - Clearance:     Defensive Academy Sandbox",
                 );
 
             case 'hint':
@@ -555,7 +564,7 @@ final class CTF_Engine {
                 if ( 'flag.txt' === $target || str_ends_with( $target, '/flag.txt' ) ) {
                     return array(
                         'status' => 'success',
-                        'output' => "FLAG{hs_priv_esc_root_2026}\n[+] Submit this token in the CTF Flag Verification box to claim your reward.",
+                        'output' => "FLAG{hs_priv_esc_root_2026}\n[+] Submit this token in the CTF Flag Verification box to claim your Scholar XP reward.",
                     );
                 }
                 return array(
@@ -577,7 +586,7 @@ final class CTF_Engine {
     public static function rest_execute_command( WP_REST_Request $request ): WP_REST_Response {
         $cmd       = sanitize_text_field( (string) $request->get_param( 'command' ) );
         $lesson_id = (int) $request->get_param( 'lesson_id' );
-        $user_id   = get_current_user_id() ?: 1;
+        $user_id   = get_current_user_id();
 
         $result = self::parse_terminal_command( $cmd, $lesson_id, $user_id );
         return new WP_REST_Response( $result, 200 );
@@ -586,7 +595,11 @@ final class CTF_Engine {
     public static function rest_verify_flag( WP_REST_Request $request ): WP_REST_Response {
         $flag_id        = (int) $request->get_param( 'flag_id' );
         $submitted_flag = sanitize_text_field( (string) $request->get_param( 'flag' ) );
-        $user_id        = get_current_user_id() ?: 1;
+        $user_id        = get_current_user_id();
+
+        if ( $user_id <= 0 ) {
+            return new WP_REST_Response( array( 'success' => false, 'is_correct' => false, 'message' => 'Authentication required.' ), 401 );
+        }
 
         $result = self::verify_flag( $flag_id, $submitted_flag, $user_id );
         return new WP_REST_Response( $result, 200 );

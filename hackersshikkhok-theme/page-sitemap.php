@@ -33,7 +33,7 @@ get_header();
                     <li><a href="<?php echo esc_url( home_url('/') ); ?>" style="color:#f8fafc; text-decoration:none;">🏠 Homepage &amp; Threat Portal</a></li>
                     <li><a href="<?php echo esc_url( home_url('/academy/') ); ?>" style="color:#00f5d4; text-decoration:none;">🎓 Cyber Defense Academy &amp; CTF</a></li>
                     <li><a href="<?php echo esc_url( home_url('/cyber-command/') ); ?>" style="color:#f8fafc; text-decoration:none;">⚡ Cyber Command Center &amp; Threat Feed</a></li>
-                    <li><a href="<?php echo esc_url( home_url('/tools-lab/') ); ?>" style="color:#f8fafc; text-decoration:none;">🧪 2,024+ Developer Tools Lab</a></li>
+                    <li><a href="<?php echo esc_url( home_url('/tools/') ); ?>" style="color:#f8fafc; text-decoration:none;">🧪 Verified Developer Tools Lab</a></li>
                     <li><a href="<?php echo esc_url( home_url('/platform-center/') ); ?>" style="color:#00f5d4; text-decoration:none;">🚀 Platform Center &amp; Studio Hub</a></li>
                     <li><a href="<?php echo esc_url( home_url('/app-maker/') ); ?>" style="color:#f8fafc; text-decoration:none;">📱 Website to Android APK Maker</a></li>
                     <li><a href="<?php echo esc_url( home_url('/verify-certificate/') ); ?>" style="color:#f8fafc; text-decoration:none;">📜 Certificate Verification Portal</a></li>

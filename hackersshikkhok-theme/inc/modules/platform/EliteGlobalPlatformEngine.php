@@ -30,13 +30,13 @@ final class EliteGlobalPlatformEngine {
                 'template' => 'page-academy.php',
             ],
             'tools' => [
-                'title' => '2,024+ Developer & Security Tools Super Platform',
-                'content' => '<p>Explore 2,024+ client-side, privacy-first developer tools, security analyzers, encoders, decoders, and calculators.</p>',
+                'title' => 'Verified Developer & Security Tools Super Platform',
+                'content' => '<p>Explore verified, client-side, privacy-first developer tools, security analyzers, encoders, decoders, and calculators.</p>',
                 'template' => 'page-tools-lab.php',
             ],
             'platform-center' => [
-                'title' => '28 Platform Centers Hub',
-                'content' => '<p>HackersShikkhok 28 Master Platform Centers ecosystem.</p>',
+                'title' => 'Platform Centers & Creator Studio Hub',
+                'content' => '<p>HackersShikkhok Platform Centers and modular creator studios ecosystem.</p>',
                 'template' => 'page-platform-center.php',
             ],
             'app-maker' => [
