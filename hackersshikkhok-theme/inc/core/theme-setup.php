@@ -23,10 +23,38 @@ add_action( 'get_header', static function (): void {
     remove_action( 'wp_head', '_admin_bar_bump_cb' );
 } );
 
-// Prevent zlib output compression conflict on shared hosts/cPanel
+// Prevent zlib output compression notice (functions.php:5581) on shared hosts/cPanel
+if ( ! function_exists( 'hs_theme_safe_ob_end_flush_all' ) ) {
+    function hs_theme_safe_ob_end_flush_all(): void {
+        if ( ! function_exists( 'ob_get_status' ) || ! function_exists( 'ob_end_flush' ) ) {
+            return;
+        }
+        $safety = 32;
+        while ( $safety-- > 0 ) {
+            $statuses = ob_get_status( true );
+            if ( empty( $statuses ) || ! is_array( $statuses ) ) {
+                break;
+            }
+            $top   = end( $statuses );
+            $name  = is_array( $top ) ? (string) ( $top['name'] ?? '' ) : '';
+            $flags = is_array( $top ) ? (int) ( $top['flags'] ?? 0 ) : 0;
+            if ( stripos( $name, 'zlib' ) !== false ) {
+                break;
+            }
+            if ( defined( 'PHP_OUTPUT_HANDLER_REMOVABLE' ) && 0 === ( $flags & PHP_OUTPUT_HANDLER_REMOVABLE ) ) {
+                break;
+            }
+            if ( ! @ob_end_flush() ) {
+                break;
+            }
+        }
+    }
+}
+
 add_action( 'init', static function (): void {
-    if ( ini_get( 'zlib.output_compression' ) || ( function_exists( 'ob_get_level' ) && ob_get_level() > 0 ) ) {
-        remove_action( 'shutdown', 'wp_ob_end_flush_all', 1 );
+    remove_action( 'shutdown', 'wp_ob_end_flush_all', 1 );
+    if ( ! has_action( 'shutdown', 'hs_theme_safe_ob_end_flush_all' ) ) {
+        add_action( 'shutdown', 'hs_theme_safe_ob_end_flush_all', 1 );
     }
 
     // Optional Core Web Vitals optimization: strip WP emoji scripts/styles
@@ -36,9 +64,18 @@ add_action( 'init', static function (): void {
     }
 }, 0 );
 
+add_action( 'admin_init', static function (): void {
+    remove_action( 'shutdown', 'wp_ob_end_flush_all', 1 );
+    if ( ! has_action( 'shutdown', 'hs_theme_safe_ob_end_flush_all' ) ) {
+        add_action( 'shutdown', 'hs_theme_safe_ob_end_flush_all', 1 );
+    }
+}, 0 );
+
 add_action( 'after_setup_theme', static function (): void {
     add_theme_support( 'title-tag' );
     add_theme_support( 'post-thumbnails' );
+    add_image_size( 'hs-card-thumb', 320, 214, true );
+    add_image_size( 'hs-card-thumb-md', 480, 270, true );
     add_theme_support( 'responsive-embeds' );
     add_theme_support( 'automatic-feed-links' );
     add_theme_support( 'html5', array( 'search-form', 'comment-form', 'comment-list', 'gallery', 'caption', 'style', 'script' ) );

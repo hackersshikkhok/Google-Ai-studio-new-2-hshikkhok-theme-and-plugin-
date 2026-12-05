@@ -30,16 +30,16 @@ $login_url       = wp_login_url( home_url( '/dashboard/' ) );
 $register_url    = wp_registration_url();
 
 if ( ! $is_logged_in ) : ?>
-    <main id="primary" class="hs-dashboard-page" style="background:#080D17; color:#E8EEF7; min-height:80vh; padding:48px 16px;">
-        <div style="max-width:620px; margin:0 auto; background:#101827; border:1px solid rgba(32,220,197,0.3); border-radius:20px; padding:36px; text-align:center;">
+    <main id="primary" class="hs-dashboard-page" style="background:var(--hs-bg); color:var(--hs-text-main); min-height:80vh; padding:48px 16px;">
+        <div style="max-width:620px; margin:0 auto; background:var(--hs-card-bg); border:1px solid var(--hs-border-line); border-radius:20px; padding:36px; text-align:center; box-shadow:var(--hs-shadow-card);">
             <div style="font-size:44px; margin-bottom:12px;">🛡️</div>
-            <h1 style="margin:0 0 10px; font-size:1.8rem; color:#E8EEF7;">Operative Dashboard</h1>
-            <p style="color:#929FB2; font-size:14px; line-height:1.6; margin:0 0 24px;">
+            <h1 style="margin:0 0 10px; font-size:1.8rem; color:var(--hs-text-main);">Operative Dashboard</h1>
+            <p style="color:var(--hs-text-muted); font-size:14px; line-height:1.6; margin:0 0 24px;">
                 Sign in to manage your published articles, Q&amp;A topics &amp; answers, enrolled Academy courses, bookmarks, notifications, wallet ledger, and researcher profile.
             </p>
             <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
-                <a href="<?php echo esc_url( $login_url ); ?>" style="padding:12px 26px; background:#20DCC5; color:#080D17; font-weight:800; border-radius:10px; text-decoration:none;">Sign In →</a>
-                <a href="<?php echo esc_url( $register_url ); ?>" style="padding:12px 24px; background:#172435; border:1px solid rgba(255,255,255,0.14); color:#E8EEF7; font-weight:700; border-radius:10px; text-decoration:none;">Create Account</a>
+                <a href="<?php echo esc_url( $login_url ); ?>" style="padding:12px 26px; background:var(--hs-accent-primary); color:#FFFFFF; font-weight:800; border-radius:10px; text-decoration:none;">Sign In →</a>
+                <a href="<?php echo esc_url( $register_url ); ?>" style="padding:12px 24px; background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); color:var(--hs-text-main); font-weight:700; border-radius:10px; text-decoration:none;">Create Account</a>
             </div>
         </div>
     </main>
@@ -258,70 +258,70 @@ if ( ! in_array( $active_tab, $valid_tabs, true ) ) {
 }
 ?>
 
-<main id="primary" class="hs-dashboard-page" style="background:#080D17; color:#E8EEF7; min-height:100vh; padding:32px 16px 80px;">
+<main id="primary" class="hs-dashboard-page" style="background:var(--hs-bg); color:var(--hs-text-main); min-height:100vh; padding:32px 16px 80px;">
     <div style="max-width:1300px; margin:0 auto;">
 
-        <nav class="hs-breadcrumbs" aria-label="Breadcrumb" style="display:flex; align-items:center; gap:8px; font-size:13px; color:#929FB2; margin-bottom:20px; font-family:var(--font-mono);">
-            <a href="<?php echo esc_url( home_url( '/' ) ); ?>" style="color:#20DCC5; text-decoration:none;">Home</a>
+        <nav class="hs-breadcrumbs" aria-label="Breadcrumb" style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--hs-text-muted); margin-bottom:20px; font-family:var(--font-mono);">
+            <a href="<?php echo esc_url( home_url( '/' ) ); ?>" style="color:var(--hs-accent-primary); text-decoration:none;">Home</a>
             <span>/</span>
-            <span style="color:#E8EEF7; font-weight:700;">Operative Dashboard</span>
+            <span style="color:var(--hs-text-main); font-weight:700;">Operative Dashboard</span>
         </nav>
 
         <!-- Profile Header Card -->
-        <section style="background:linear-gradient(135deg, #101827 0%, #172435 100%); border:1px solid rgba(32,220,197,0.3); border-radius:24px; padding:28px; margin-bottom:24px; position:relative; overflow:hidden;">
-            <div style="position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg, #20DCC5, #8B7CFF, #EABF57);"></div>
+        <section style="background:var(--hs-card-bg); border:1px solid var(--hs-border-line); border-radius:24px; padding:28px; margin-bottom:24px; position:relative; overflow:hidden; box-shadow:var(--hs-shadow-card);">
+            <div style="position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg, var(--hs-platform-tools, #0D9488), var(--hs-platform-academy, #4F46E5), var(--hs-platform-community, #D97706));"></div>
 
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:20px;">
                 <div style="display:flex; align-items:center; gap:18px; flex-wrap:wrap;">
-                    <?php echo get_avatar( $current_user_id, 78, '', $user_name, array( 'style' => 'border-radius:50%; border:3px solid #20DCC5; flex-shrink:0;' ) ); ?>
+                    <?php echo get_avatar( $current_user_id, 78, '', $user_name, array( 'style' => 'border-radius:50%; border:3px solid var(--hs-platform-tools, #0D9488); flex-shrink:0;' ) ); ?>
                     <div>
                         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                            <h1 style="font-size:1.7rem; font-weight:900; color:#E8EEF7; margin:0; line-height:1.2;">
+                            <h1 style="font-size:1.7rem; font-weight:900; color:var(--hs-text-main); margin:0; line-height:1.2;">
                                 <?php echo esc_html( $user_name ); ?>
                             </h1>
-                            <span style="background:rgba(32,220,197,0.15); color:#20DCC5; border:1px solid rgba(32,220,197,0.4); font-size:11px; font-weight:800; padding:2px 10px; border-radius:6px; font-family:var(--font-mono);">
+                            <span style="background:var(--hs-platform-tools-soft, rgba(13,148,136,0.12)); color:var(--hs-platform-tools, #0D9488); border:1px solid var(--hs-platform-tools, #0D9488); font-size:11px; font-weight:800; padding:2px 10px; border-radius:6px; font-family:var(--font-mono);">
                                 👑 <?php echo esc_html( $rank ); ?> (Lv.<?php echo (int) $level; ?>)
                             </span>
-                            <span class="hs-tabular" style="background:rgba(234,191,87,0.15); color:#EABF57; border:1px solid rgba(234,191,87,0.4); font-size:11px; font-weight:800; padding:2px 10px; border-radius:6px; font-family:var(--font-mono);">
+                            <span class="hs-tabular" style="background:var(--hs-platform-community-soft, rgba(217,119,6,0.12)); color:var(--hs-platform-community, #D97706); border:1px solid var(--hs-platform-community, #D97706); font-size:11px; font-weight:800; padding:2px 10px; border-radius:6px; font-family:var(--font-mono);">
                                 ⚡ <?php echo number_format( (float) $xp ); ?> XP
                             </span>
                         </div>
-                        <div style="color:#929FB2; font-size:13px; font-family:var(--font-mono); margin:6px 0 8px;">
+                        <div style="color:var(--hs-text-muted); font-size:13px; font-family:var(--font-mono); margin:6px 0 8px;">
                             <span>📧 <?php echo esc_html( $user_email ); ?></span>
                             <?php if ( $user_loc ) : ?> · <span>📍 <?php echo esc_html( $user_loc ); ?></span><?php endif; ?>
                         </div>
-                        <p style="color:#E8EEF7; font-size:13px; margin:0; max-width:640px; line-height:1.5;">
+                        <p style="color:var(--hs-text-main); font-size:13px; margin:0; max-width:640px; line-height:1.5;">
                             <?php echo esc_html( $user_bio ?: 'Set your specialization and bio in the Profile & Badges tab.' ); ?>
                         </p>
                     </div>
                 </div>
 
                 <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                    <a href="<?php echo esc_url( home_url( '/new-post/' ) ); ?>" style="padding:10px 18px; background:#20DCC5; color:#080D17; font-weight:800; font-size:13px; border-radius:10px; text-decoration:none;">
+                    <a href="<?php echo esc_url( home_url( '/new-post/' ) ); ?>" style="padding:10px 18px; background:var(--hs-accent-primary); color:#FFFFFF; font-weight:800; font-size:13px; border-radius:10px; text-decoration:none;">
                         ✍️ Write Post
                     </a>
-                    <a href="<?php echo esc_url( home_url( '/forum/?action=ask' ) ); ?>" style="padding:10px 18px; background:rgba(139,124,255,0.15); border:1px solid #8B7CFF; color:#8B7CFF; font-weight:800; font-size:13px; border-radius:10px; text-decoration:none;">
+                    <a href="<?php echo esc_url( home_url( '/forum/?action=ask' ) ); ?>" style="padding:10px 18px; background:var(--hs-platform-academy-soft, rgba(79,70,229,0.12)); border:1px solid var(--hs-platform-academy, #4F46E5); color:var(--hs-platform-academy, #4F46E5); font-weight:800; font-size:13px; border-radius:10px; text-decoration:none;">
                         ❓ Ask Question
                     </a>
-                    <a href="<?php echo esc_url( home_url( '/profile/' ) ); ?>" style="padding:10px 16px; background:#080D17; border:1px solid rgba(255,255,255,0.15); color:#E8EEF7; font-weight:700; font-size:13px; border-radius:10px; text-decoration:none;">
+                    <a href="<?php echo esc_url( home_url( '/profile/' ) ); ?>" style="padding:10px 16px; background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); color:var(--hs-text-main); font-weight:700; font-size:13px; border-radius:10px; text-decoration:none;">
                         👤 Social Profile
                     </a>
                 </div>
             </div>
 
-            <div style="margin-top:20px; padding-top:16px; border-top:1px solid rgba(255,255,255,0.08);">
+            <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--hs-border-line);">
                 <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:6px; font-family:var(--font-mono);">
-                    <span style="color:#20DCC5; font-weight:700;">XP Progress: <?php echo (int) $xp; ?> / <?php echo (int) $xp_next; ?> XP</span>
-                    <span style="color:#929FB2;">Level <?php echo (int) ( $level + 1 ); ?> in <?php echo max( 0, $xp_next - $xp ); ?> XP</span>
+                    <span style="color:var(--hs-platform-tools, #0D9488); font-weight:700;">XP Progress: <?php echo (int) $xp; ?> / <?php echo (int) $xp_next; ?> XP</span>
+                    <span style="color:var(--hs-text-muted);">Level <?php echo (int) ( $level + 1 ); ?> in <?php echo max( 0, $xp_next - $xp ); ?> XP</span>
                 </div>
-                <div style="width:100%; height:8px; background:rgba(255,255,255,0.08); border-radius:999px; overflow:hidden;">
-                    <div style="width:<?php echo (int) $xp_progress; ?>%; height:100%; background:linear-gradient(90deg, #20DCC5 0%, #8B7CFF 100%); border-radius:999px;"></div>
+                <div style="width:100%; height:8px; background:var(--hs-bg-elevated); border-radius:999px; overflow:hidden;">
+                    <div style="width:<?php echo (int) $xp_progress; ?>%; height:100%; background:linear-gradient(90deg, var(--hs-platform-tools, #0D9488) 0%, var(--hs-platform-academy, #4F46E5) 100%); border-radius:999px;"></div>
                 </div>
             </div>
         </section>
 
         <!-- 8-Tab Navigation -->
-        <nav class="hs-dashboard-nav-tabs" style="display:flex; gap:6px; overflow-x:auto; padding-bottom:6px; margin-bottom:24px; border-bottom:1px solid rgba(255,255,255,0.08);">
+        <nav class="hs-dashboard-nav-tabs" style="display:flex; gap:6px; overflow-x:auto; padding-bottom:6px; margin-bottom:24px; border-bottom:1px solid var(--hs-border-line);">
             <button type="button" class="hs-dash-tab-btn <?php echo ( 'overview' === $active_tab ) ? 'hs-active' : ''; ?>" data-tab="overview">📊 Overview</button>
             <button type="button" class="hs-dash-tab-btn <?php echo ( 'posts' === $active_tab ) ? 'hs-active' : ''; ?>" data-tab="posts">✍️ My Posts <span class="hs-badge"><?php echo count( $my_posts ); ?></span></button>
             <button type="button" class="hs-dash-tab-btn <?php echo ( 'qa' === $active_tab ) ? 'hs-active' : ''; ?>" data-tab="qa">❓ My Q&amp;A <span class="hs-badge"><?php echo count( $my_questions ) + count( $my_answers ); ?></span></button>
@@ -335,34 +335,34 @@ if ( ! in_array( $active_tab, $valid_tabs, true ) ) {
         <!-- TAB 1: OVERVIEW -->
         <div class="hs-dash-tab-content" id="tab-overview" style="<?php echo ( 'overview' === $active_tab ) ? 'display:block;' : 'display:none;'; ?>">
             <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:16px; margin-bottom:24px;">
-                <div style="background:#101827; border:1px solid rgba(32,220,197,0.3); border-radius:16px; padding:20px;">
-                    <span style="font-size:11px; font-weight:700; color:#929FB2; text-transform:uppercase;">Wallet Balance</span>
-                    <div class="hs-tabular" style="font-size:1.8rem; font-weight:900; color:#20DCC5; margin-top:6px;">BDT <?php echo number_format( $balance, 2 ); ?></div>
+                <div style="background:var(--hs-card-bg); border:1px solid var(--hs-border-line); border-radius:16px; padding:20px; box-shadow:var(--hs-shadow-card);">
+                    <span style="font-size:11px; font-weight:700; color:var(--hs-text-muted); text-transform:uppercase;">Wallet Balance</span>
+                    <div class="hs-tabular" style="font-size:1.8rem; font-weight:900; color:var(--hs-platform-tools, #0D9488); margin-top:6px;">BDT <?php echo number_format( $balance, 2 ); ?></div>
                 </div>
-                <div style="background:#101827; border:1px solid rgba(139,124,255,0.35); border-radius:16px; padding:20px;">
-                    <span style="font-size:11px; font-weight:700; color:#929FB2; text-transform:uppercase;">Scholar XP</span>
-                    <div class="hs-tabular" style="font-size:1.8rem; font-weight:900; color:#8B7CFF; margin-top:6px;"><?php echo number_format( (float) $xp ); ?></div>
+                <div style="background:var(--hs-card-bg); border:1px solid var(--hs-border-line); border-radius:16px; padding:20px; box-shadow:var(--hs-shadow-card);">
+                    <span style="font-size:11px; font-weight:700; color:var(--hs-text-muted); text-transform:uppercase;">Scholar XP</span>
+                    <div class="hs-tabular" style="font-size:1.8rem; font-weight:900; color:var(--hs-platform-academy, #4F46E5); margin-top:6px;"><?php echo number_format( (float) $xp ); ?></div>
                 </div>
-                <div style="background:#101827; border:1px solid rgba(234,191,87,0.3); border-radius:16px; padding:20px;">
-                    <span style="font-size:11px; font-weight:700; color:#929FB2; text-transform:uppercase;">Published &amp; Draft Posts</span>
-                    <div class="hs-tabular" style="font-size:1.8rem; font-weight:900; color:#EABF57; margin-top:6px;"><?php echo count( $my_posts ); ?></div>
+                <div style="background:var(--hs-card-bg); border:1px solid var(--hs-border-line); border-radius:16px; padding:20px; box-shadow:var(--hs-shadow-card);">
+                    <span style="font-size:11px; font-weight:700; color:var(--hs-text-muted); text-transform:uppercase;">Published &amp; Draft Posts</span>
+                    <div class="hs-tabular" style="font-size:1.8rem; font-weight:900; color:var(--hs-platform-community, #D97706); margin-top:6px;"><?php echo count( $my_posts ); ?></div>
                 </div>
-                <div style="background:#101827; border:1px solid rgba(32,220,197,0.3); border-radius:16px; padding:20px;">
-                    <span style="font-size:11px; font-weight:700; color:#929FB2; text-transform:uppercase;">Accepted Q&amp;A Solutions</span>
-                    <div class="hs-tabular" style="font-size:1.8rem; font-weight:900; color:#20DCC5; margin-top:6px;"><?php echo (int) ( $accepted_answers_count + $solved_topics_count ); ?></div>
+                <div style="background:var(--hs-card-bg); border:1px solid var(--hs-border-line); border-radius:16px; padding:20px; box-shadow:var(--hs-shadow-card);">
+                    <span style="font-size:11px; font-weight:700; color:var(--hs-text-muted); text-transform:uppercase;">Accepted Q&amp;A Solutions</span>
+                    <div class="hs-tabular" style="font-size:1.8rem; font-weight:900; color:var(--hs-accent-emerald, #059669); margin-top:6px;"><?php echo (int) ( $accepted_answers_count + $solved_topics_count ); ?></div>
                 </div>
             </div>
 
-            <div style="background:#101827; border:1px solid rgba(255,255,255,0.08); border-radius:20px; padding:24px;">
-                <h3 style="color:#E8EEF7; font-size:1.15rem; font-weight:800; margin:0 0 16px;">📈 Recent Real Activity</h3>
+            <div style="background:var(--hs-card-bg); border:1px solid var(--hs-border-line); border-radius:20px; padding:24px; box-shadow:var(--hs-shadow-card);">
+                <h3 style="color:var(--hs-text-main); font-size:1.15rem; font-weight:800; margin:0 0 16px;">📈 Recent Real Activity</h3>
                 <?php if ( empty( $activity_feed ) ) : ?>
-                    <p style="color:#929FB2; font-size:13px; margin:0;">No platform activity recorded yet. Start by publishing an article, answering a forum question, or completing an Academy lesson!</p>
+                    <p style="color:var(--hs-text-muted); font-size:13px; margin:0;">No platform activity recorded yet. Start by publishing an article, answering a forum question, or completing an Academy lesson!</p>
                 <?php else : ?>
                     <div style="display:flex; flex-direction:column; gap:10px; font-size:13px;">
                         <?php foreach ( $activity_feed as $item ) : ?>
-                            <a href="<?php echo esc_url( $item['url'] ); ?>" style="padding:12px 14px; background:#172435; border-radius:10px; display:flex; justify-content:space-between; align-items:center; gap:12px; text-decoration:none; color:#E8EEF7;">
+                            <a href="<?php echo esc_url( $item['url'] ); ?>" style="padding:12px 14px; background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); border-radius:10px; display:flex; justify-content:space-between; align-items:center; gap:12px; text-decoration:none; color:var(--hs-text-main);">
                                 <span><?php echo esc_html( $item['icon'] . ' ' . $item['text'] ); ?></span>
-                                <span style="color:#929FB2; font-size:12px; flex-shrink:0;"><?php echo esc_html( $item['date'] ); ?></span>
+                                <span style="color:var(--hs-text-muted); font-size:12px; flex-shrink:0;"><?php echo esc_html( $item['date'] ); ?></span>
                             </a>
                         <?php endforeach; ?>
                     </div>
@@ -372,21 +372,21 @@ if ( ! in_array( $active_tab, $valid_tabs, true ) ) {
 
         <!-- TAB 2: MY POSTS -->
         <div class="hs-dash-tab-content" id="tab-posts" style="<?php echo ( 'posts' === $active_tab ) ? 'display:block;' : 'display:none;'; ?>">
-            <div style="background:#101827; border:1px solid rgba(255,255,255,0.08); border-radius:20px; padding:24px;">
+            <div style="background:var(--hs-card-bg); border:1px solid var(--hs-border-line); border-radius:20px; padding:24px; box-shadow:var(--hs-shadow-card);">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
-                    <h3 style="color:#E8EEF7; font-size:1.15rem; font-weight:800; margin:0;">📋 My Articles &amp; Tutorials</h3>
-                    <a href="<?php echo esc_url( home_url( '/new-post/' ) ); ?>" style="padding:9px 18px; background:#20DCC5; color:#080D17; font-weight:800; font-size:12px; border-radius:8px; text-decoration:none;">+ Write New Post</a>
+                    <h3 style="color:var(--hs-text-main); font-size:1.15rem; font-weight:800; margin:0;">📋 My Articles &amp; Tutorials</h3>
+                    <a href="<?php echo esc_url( home_url( '/new-post/' ) ); ?>" style="padding:9px 18px; background:var(--hs-accent-primary); color:#FFFFFF; font-weight:800; font-size:12px; border-radius:8px; text-decoration:none;">+ Write New Post</a>
                 </div>
                 <?php if ( empty( $my_posts ) ) : ?>
-                    <div style="background:#172435; border-radius:14px; padding:28px; text-align:center;">
-                        <p style="color:#929FB2; margin:0 0 14px;">You haven't published or saved any articles yet.</p>
-                        <a href="<?php echo esc_url( home_url( '/new-post/' ) ); ?>" style="padding:10px 20px; background:#20DCC5; color:#080D17; font-weight:800; border-radius:8px; text-decoration:none;">Write Your First Article →</a>
+                    <div style="background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); border-radius:14px; padding:28px; text-align:center;">
+                        <p style="color:var(--hs-text-muted); margin:0 0 14px;">You haven't published or saved any articles yet.</p>
+                        <a href="<?php echo esc_url( home_url( '/new-post/' ) ); ?>" style="padding:10px 20px; background:var(--hs-accent-primary); color:#FFFFFF; font-weight:800; border-radius:8px; text-decoration:none;">Write Your First Article →</a>
                     </div>
                 <?php else : ?>
                     <div style="overflow-x:auto;">
                         <table style="width:100%; border-collapse:collapse; font-size:13px;">
                             <thead>
-                                <tr style="border-bottom:1px solid rgba(255,255,255,0.1); color:#929FB2; text-align:left;">
+                                <tr style="border-bottom:1px solid var(--hs-border-line); color:var(--hs-text-muted); text-align:left;">
                                     <th style="padding:10px 8px;">Title</th>
                                     <th style="padding:10px 8px;">Type</th>
                                     <th style="padding:10px 8px;">Status</th>
@@ -396,14 +396,14 @@ if ( ! in_array( $active_tab, $valid_tabs, true ) ) {
                             </thead>
                             <tbody>
                                 <?php foreach ( $my_posts as $p ) : ?>
-                                    <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
-                                        <td style="padding:12px 8px; font-weight:700; color:#E8EEF7;"><?php echo esc_html( $p['title'] ); ?></td>
-                                        <td style="padding:12px 8px;"><code style="background:rgba(255,255,255,0.06); padding:2px 8px; border-radius:4px; font-size:11px;"><?php echo esc_html( $p['type'] ); ?></code></td>
-                                        <td style="padding:12px 8px;"><span style="color:#20DCC5; font-weight:700; text-transform:uppercase;"><?php echo esc_html( $p['status'] ); ?></span></td>
+                                    <tr style="border-bottom:1px solid var(--hs-border-line);">
+                                        <td style="padding:12px 8px; font-weight:700; color:var(--hs-text-main);"><?php echo esc_html( $p['title'] ); ?></td>
+                                        <td style="padding:12px 8px;"><code style="background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); color:var(--hs-text-main); padding:2px 8px; border-radius:4px; font-size:11px;"><?php echo esc_html( $p['type'] ); ?></code></td>
+                                        <td style="padding:12px 8px;"><span style="color:var(--hs-platform-tools, #0D9488); font-weight:700; text-transform:uppercase;"><?php echo esc_html( $p['status'] ); ?></span></td>
                                         <td style="padding:12px 8px;" class="hs-tabular"><?php echo number_format( (float) $p['views'] ); ?></td>
                                         <td style="padding:12px 8px; white-space:nowrap;">
-                                            <a href="<?php echo esc_url( $p['permalink'] ?? '#' ); ?>" style="color:#20DCC5; text-decoration:none; font-weight:700; margin-right:10px;">View</a>
-                                            <a href="<?php echo esc_url( home_url( '/new-post/?edit=' . (int) $p['id'] ) ); ?>" style="color:#8B7CFF; text-decoration:none; font-weight:700;">Edit</a>
+                                            <a href="<?php echo esc_url( $p['permalink'] ?? '#' ); ?>" style="color:var(--hs-accent-primary); text-decoration:none; font-weight:700; margin-right:10px;">View</a>
+                                            <a href="<?php echo esc_url( home_url( '/new-post/?edit=' . (int) $p['id'] ) ); ?>" style="color:var(--hs-platform-academy, #4F46E5); text-decoration:none; font-weight:700;">Edit</a>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
@@ -417,29 +417,29 @@ if ( ! in_array( $active_tab, $valid_tabs, true ) ) {
         <!-- TAB 3: MY Q&A & ANSWERS -->
         <div class="hs-dash-tab-content" id="tab-qa" style="<?php echo ( 'qa' === $active_tab ) ? 'display:block;' : 'display:none;'; ?>">
             <div style="display:flex; flex-direction:column; gap:20px;">
-                <div style="background:#101827; border:1px solid rgba(139,124,255,0.3); border-radius:20px; padding:24px;">
+                <div style="background:var(--hs-card-bg); border:1px solid var(--hs-border-line); border-radius:20px; padding:24px; box-shadow:var(--hs-shadow-card);">
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
-                        <h3 style="color:#E8EEF7; font-size:1.15rem; font-weight:800; margin:0;">❓ My Questions &amp; Discussions (<?php echo count( $my_questions ); ?>)</h3>
-                        <a href="<?php echo esc_url( home_url( '/forum/?action=ask' ) ); ?>" style="padding:8px 16px; background:#8B7CFF; color:#fff; font-weight:800; font-size:12px; border-radius:8px; text-decoration:none;">+ Ask Question</a>
+                        <h3 style="color:var(--hs-text-main); font-size:1.15rem; font-weight:800; margin:0;">❓ My Questions &amp; Discussions (<?php echo count( $my_questions ); ?>)</h3>
+                        <a href="<?php echo esc_url( home_url( '/forum/?action=ask' ) ); ?>" style="padding:8px 16px; background:var(--hs-platform-academy, #4F46E5); color:#FFFFFF; font-weight:800; font-size:12px; border-radius:8px; text-decoration:none;">+ Ask Question</a>
                     </div>
                     <?php if ( empty( $my_questions ) ) : ?>
-                        <p style="color:#929FB2; font-size:13px; margin:0;">You haven't asked a question or started a discussion yet.</p>
+                        <p style="color:var(--hs-text-muted); font-size:13px; margin:0;">You haven't asked a question or started a discussion yet.</p>
                     <?php else : ?>
                         <div style="display:flex; flex-direction:column; gap:10px;">
                             <?php foreach ( $my_questions as $q ) : ?>
-                                <div style="background:#172435; border-radius:12px; padding:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                                <div style="background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); border-radius:12px; padding:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                                     <div>
                                         <div style="display:flex; gap:8px; align-items:center; margin-bottom:6px; flex-wrap:wrap;">
-                                            <span style="font-size:11px; color:#8B7CFF; font-family:var(--font-mono); background:rgba(139,124,255,0.14); padding:2px 8px; border-radius:4px;"><?php echo esc_html( strtoupper( $q['type'] ) ); ?></span>
-                                            <span style="font-size:11px; color:#929FB2;"><?php echo esc_html( $q['category'] ); ?></span>
-                                            <?php if ( $q['solved'] ) : ?><span style="font-size:11px; color:#20DCC5; font-weight:800;">✓ Solved</span><?php endif; ?>
+                                            <span style="font-size:11px; color:var(--hs-platform-academy, #4F46E5); font-family:var(--font-mono); background:var(--hs-platform-academy-soft, rgba(79,70,229,0.12)); padding:2px 8px; border-radius:4px;"><?php echo esc_html( strtoupper( $q['type'] ) ); ?></span>
+                                            <span style="font-size:11px; color:var(--hs-text-muted);"><?php echo esc_html( $q['category'] ); ?></span>
+                                            <?php if ( $q['solved'] ) : ?><span style="font-size:11px; color:var(--hs-accent-emerald, #059669); font-weight:800;">✓ Solved</span><?php endif; ?>
                                         </div>
-                                        <h4 style="margin:0; font-size:15px; color:#E8EEF7;"><?php echo esc_html( $q['title'] ); ?></h4>
+                                        <h4 style="margin:0; font-size:15px; color:var(--hs-text-main);"><?php echo esc_html( $q['title'] ); ?></h4>
                                     </div>
-                                    <div style="display:flex; gap:14px; align-items:center; font-size:12px; color:#929FB2;">
+                                    <div style="display:flex; gap:14px; align-items:center; font-size:12px; color:var(--hs-text-muted);">
                                         <span>▲ <?php echo (int) $q['votes']; ?></span>
                                         <span>💬 <?php echo (int) $q['answers']; ?></span>
-                                        <a href="<?php echo esc_url( $q['permalink'] ); ?>" style="color:#20DCC5; font-weight:700; text-decoration:none;">Open →</a>
+                                        <a href="<?php echo esc_url( $q['permalink'] ); ?>" style="color:var(--hs-accent-primary); font-weight:700; text-decoration:none;">Open →</a>
                                     </div>
                                 </div>
                             <?php endforeach; ?>
@@ -447,21 +447,21 @@ if ( ! in_array( $active_tab, $valid_tabs, true ) ) {
                     <?php endif; ?>
                 </div>
 
-                <div style="background:#101827; border:1px solid rgba(32,220,197,0.25); border-radius:20px; padding:24px;">
-                    <h3 style="color:#E8EEF7; font-size:1.15rem; font-weight:800; margin:0 0 14px;">💡 My Submitted Answers (<?php echo count( $my_answers ); ?>)</h3>
+                <div style="background:var(--hs-card-bg); border:1px solid var(--hs-border-line); border-radius:20px; padding:24px; box-shadow:var(--hs-shadow-card);">
+                    <h3 style="color:var(--hs-text-main); font-size:1.15rem; font-weight:800; margin:0 0 14px;">💡 My Submitted Answers (<?php echo count( $my_answers ); ?>)</h3>
                     <?php if ( empty( $my_answers ) ) : ?>
-                        <p style="color:#929FB2; font-size:13px; margin:0;">No answers posted yet. Help fellow engineers in the <a href="<?php echo esc_url( home_url( '/forum/' ) ); ?>" style="color:#20DCC5;">Q&amp;A Forum</a> to earn XP!</p>
+                        <p style="color:var(--hs-text-muted); font-size:13px; margin:0;">No answers posted yet. Help fellow engineers in the <a href="<?php echo esc_url( home_url( '/forum/' ) ); ?>" style="color:var(--hs-accent-primary);">Q&amp;A Forum</a> to earn XP!</p>
                     <?php else : ?>
                         <div style="display:flex; flex-direction:column; gap:10px;">
                             <?php foreach ( $my_answers as $ans ) :
                                 $is_acc = (bool) get_comment_meta( (int) $ans->comment_ID, '_hs_is_accepted_solution', true );
                             ?>
-                                <a href="<?php echo esc_url( get_comment_link( $ans ) ); ?>" style="background:#172435; border-radius:12px; padding:14px; text-decoration:none; color:#E8EEF7; display:block;">
+                                <a href="<?php echo esc_url( get_comment_link( $ans ) ); ?>" style="background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); border-radius:12px; padding:14px; text-decoration:none; color:var(--hs-text-main); display:block;">
                                     <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:6px;">
-                                        <strong style="color:#20DCC5;"><?php echo esc_html( get_the_title( (int) $ans->comment_post_ID ) ); ?></strong>
-                                        <span><?php echo $is_acc ? '<strong style="color:#20DCC5;">✓ Accepted Solution</strong>' : esc_html( gmdate( 'M d, Y', strtotime( $ans->comment_date ) ) ); ?></span>
+                                        <strong style="color:var(--hs-accent-primary);"><?php echo esc_html( get_the_title( (int) $ans->comment_post_ID ) ); ?></strong>
+                                        <span><?php echo $is_acc ? '<strong style="color:var(--hs-accent-emerald, #059669);">✓ Accepted Solution</strong>' : esc_html( gmdate( 'M d, Y', strtotime( $ans->comment_date ) ) ); ?></span>
                                     </div>
-                                    <p style="margin:0; font-size:13px; color:#929FB2;"><?php echo esc_html( wp_trim_words( wp_strip_all_tags( $ans->comment_content ), 24 ) ); ?></p>
+                                    <p style="margin:0; font-size:13px; color:var(--hs-text-muted);"><?php echo esc_html( wp_trim_words( wp_strip_all_tags( $ans->comment_content ), 24 ) ); ?></p>
                                 </a>
                             <?php endforeach; ?>
                         </div>
@@ -473,45 +473,45 @@ if ( ! in_array( $active_tab, $valid_tabs, true ) ) {
         <!-- TAB 4: MY LEARNING & CERTIFICATES -->
         <div class="hs-dash-tab-content" id="tab-courses" style="<?php echo ( 'courses' === $active_tab ) ? 'display:block;' : 'display:none;'; ?>">
             <div style="display:flex; flex-direction:column; gap:20px;">
-                <div style="background:#101827; border:1px solid rgba(234,191,87,0.3); border-radius:20px; padding:24px;">
+                <div style="background:var(--hs-card-bg); border:1px solid var(--hs-border-line); border-radius:20px; padding:24px; box-shadow:var(--hs-shadow-card);">
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:18px;">
-                        <h3 style="color:#E8EEF7; font-size:1.15rem; font-weight:800; margin:0;">🎓 Enrolled Courses</h3>
-                        <a href="<?php echo esc_url( home_url( '/academy/' ) ); ?>" style="padding:8px 16px; background:#EABF57; color:#080D17; font-weight:800; font-size:12px; border-radius:8px; text-decoration:none;">Explore Academy</a>
+                        <h3 style="color:var(--hs-text-main); font-size:1.15rem; font-weight:800; margin:0;">🎓 Enrolled Courses</h3>
+                        <a href="<?php echo esc_url( home_url( '/academy/' ) ); ?>" style="padding:8px 16px; background:var(--hs-platform-academy, #4F46E5); color:#FFFFFF; font-weight:800; font-size:12px; border-radius:8px; text-decoration:none;">Explore Academy</a>
                     </div>
                     <?php if ( empty( $my_courses ) ) : ?>
-                        <p style="color:#929FB2; font-size:13px; margin:0;">You are not enrolled in any courses yet. Browse the <a href="<?php echo esc_url( home_url( '/academy/' ) ); ?>" style="color:#20DCC5;">Cyber Academy</a> to start learning.</p>
+                        <p style="color:var(--hs-text-muted); font-size:13px; margin:0;">You are not enrolled in any courses yet. Browse the <a href="<?php echo esc_url( home_url( '/academy/' ) ); ?>" style="color:var(--hs-platform-academy, #4F46E5);">Cyber Academy</a> to start learning.</p>
                     <?php else : ?>
                         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:16px;">
                             <?php foreach ( $my_courses as $c ) : ?>
-                                <div style="background:#172435; border-radius:14px; padding:18px;">
-                                    <span style="font-size:11px; color:#EABF57; font-family:var(--font-mono); font-weight:800;"><?php echo esc_html( $c['level'] ); ?></span>
-                                    <h4 style="color:#E8EEF7; font-size:1.05rem; margin:8px 0 10px;"><?php echo esc_html( $c['title'] ); ?></h4>
-                                    <div style="display:flex; justify-content:space-between; font-size:12px; color:#929FB2; margin-bottom:6px;">
+                                <div style="background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); border-radius:14px; padding:18px;">
+                                    <span style="font-size:11px; color:var(--hs-platform-community, #D97706); font-family:var(--font-mono); font-weight:800;"><?php echo esc_html( $c['level'] ); ?></span>
+                                    <h4 style="color:var(--hs-text-main); font-size:1.05rem; margin:8px 0 10px;"><?php echo esc_html( $c['title'] ); ?></h4>
+                                    <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--hs-text-muted); margin-bottom:6px;">
                                         <span><?php echo (int) $c['progress']; ?>% Complete</span>
                                         <span><?php echo esc_html( $c['lessons'] ); ?></span>
                                     </div>
-                                    <div style="width:100%; height:6px; background:rgba(255,255,255,0.08); border-radius:999px; overflow:hidden; margin-bottom:14px;">
-                                        <div style="width:<?php echo (int) $c['progress']; ?>%; height:100%; background:#EABF57;"></div>
+                                    <div style="width:100%; height:6px; background:var(--hs-card-bg); border:1px solid var(--hs-border-line); border-radius:999px; overflow:hidden; margin-bottom:14px;">
+                                        <div style="width:<?php echo (int) $c['progress']; ?>%; height:100%; background:var(--hs-platform-academy, #4F46E5);"></div>
                                     </div>
-                                    <a href="<?php echo esc_url( $c['url'] ); ?>" style="display:inline-block; padding:8px 14px; background:#EABF57; color:#080D17; font-weight:800; font-size:12px; border-radius:8px; text-decoration:none;">Resume Course →</a>
+                                    <a href="<?php echo esc_url( $c['url'] ); ?>" style="display:inline-block; padding:8px 14px; background:var(--hs-platform-academy, #4F46E5); color:#FFFFFF; font-weight:800; font-size:12px; border-radius:8px; text-decoration:none;">Resume Course →</a>
                                 </div>
                             <?php endforeach; ?>
                         </div>
                     <?php endif; ?>
                 </div>
 
-                <div style="background:#101827; border:1px solid rgba(32,220,197,0.3); border-radius:20px; padding:24px;">
-                    <h3 style="color:#E8EEF7; font-size:1.15rem; font-weight:800; margin:0 0 14px;">📜 Earned Certificates (<?php echo count( $my_certificates ); ?>)</h3>
+                <div style="background:var(--hs-card-bg); border:1px solid var(--hs-border-line); border-radius:20px; padding:24px; box-shadow:var(--hs-shadow-card);">
+                    <h3 style="color:var(--hs-text-main); font-size:1.15rem; font-weight:800; margin:0 0 14px;">📜 Earned Certificates (<?php echo count( $my_certificates ); ?>)</h3>
                     <?php if ( empty( $my_certificates ) ) : ?>
-                        <p style="color:#929FB2; font-size:13px; margin:0;">Complete 100% of a course's lessons and pass its module quiz to earn a cryptographically signed certificate.</p>
+                        <p style="color:var(--hs-text-muted); font-size:13px; margin:0;">Complete 100% of a course's lessons and pass its module quiz to earn a cryptographically signed certificate.</p>
                     <?php else : ?>
                         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px;">
                             <?php foreach ( $my_certificates as $cert ) : ?>
-                                <div style="background:#172435; border:1px solid rgba(32,220,197,0.28); border-radius:12px; padding:16px;">
-                                    <div style="color:#20DCC5; font-size:11px; font-family:var(--font-mono); font-weight:800;"><?php echo esc_html( (string) $cert['cert_code'] ); ?></div>
-                                    <h4 style="color:#E8EEF7; margin:6px 0; font-size:15px;"><?php echo esc_html( (string) $cert['course_title_snapshot'] ); ?></h4>
-                                    <div style="color:#929FB2; font-size:12px; margin-bottom:10px;">Issued <?php echo esc_html( gmdate( 'M d, Y', strtotime( (string) $cert['issued_at'] ) ) ); ?></div>
-                                    <a href="<?php echo esc_url( home_url( '/verify-certificate/?cert_id=' . urlencode( (string) $cert['cert_code'] ) ) ); ?>" style="color:#20DCC5; font-size:12px; font-weight:700; text-decoration:none;">Verify Credential →</a>
+                                <div style="background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); border-radius:12px; padding:16px;">
+                                    <div style="color:var(--hs-platform-tools, #0D9488); font-size:11px; font-family:var(--font-mono); font-weight:800;"><?php echo esc_html( (string) $cert['cert_code'] ); ?></div>
+                                    <h4 style="color:var(--hs-text-main); margin:6px 0; font-size:15px;"><?php echo esc_html( (string) $cert['course_title_snapshot'] ); ?></h4>
+                                    <div style="color:var(--hs-text-muted); font-size:12px; margin-bottom:10px;">Issued <?php echo esc_html( gmdate( 'M d, Y', strtotime( (string) $cert['issued_at'] ) ) ); ?></div>
+                                    <a href="<?php echo esc_url( home_url( '/verify-certificate/?cert_id=' . urlencode( (string) $cert['cert_code'] ) ) ); ?>" style="color:var(--hs-accent-primary); font-size:12px; font-weight:700; text-decoration:none;">Verify Credential →</a>
                                 </div>
                             <?php endforeach; ?>
                         </div>
@@ -522,21 +522,21 @@ if ( ! in_array( $active_tab, $valid_tabs, true ) ) {
 
         <!-- TAB 5: BOOKMARKS -->
         <div class="hs-dash-tab-content" id="tab-bookmarks" style="<?php echo ( 'bookmarks' === $active_tab ) ? 'display:block;' : 'display:none;'; ?>">
-            <div style="background:#101827; border:1px solid rgba(255,255,255,0.08); border-radius:20px; padding:24px;">
-                <h3 style="color:#E8EEF7; font-size:1.15rem; font-weight:800; margin:0 0 18px;">🔖 Saved Articles, Courses &amp; Bookmarked Tools</h3>
+            <div style="background:var(--hs-card-bg); border:1px solid var(--hs-border-line); border-radius:20px; padding:24px; box-shadow:var(--hs-shadow-card);">
+                <h3 style="color:var(--hs-text-main); font-size:1.15rem; font-weight:800; margin:0 0 18px;">🔖 Saved Articles, Courses &amp; Bookmarked Tools</h3>
                 <?php if ( empty( $my_bookmarks ) ) : ?>
-                    <p style="color:#929FB2; font-size:13px; margin:0;">No saved items yet. Bookmark tools in the <a href="<?php echo esc_url( home_url( '/tools/' ) ); ?>" style="color:#20DCC5;">Tools Directory</a> or courses in the <a href="<?php echo esc_url( home_url( '/academy/' ) ); ?>" style="color:#20DCC5;">Academy</a>.</p>
+                    <p style="color:var(--hs-text-muted); font-size:13px; margin:0;">No saved items yet. Bookmark tools in the <a href="<?php echo esc_url( home_url( '/tools/' ) ); ?>" style="color:var(--hs-platform-tools, #0D9488);">Tools Directory</a> or courses in the <a href="<?php echo esc_url( home_url( '/academy/' ) ); ?>" style="color:var(--hs-platform-academy, #4F46E5);">Academy</a>.</p>
                 <?php else : ?>
                     <div id="hs-dash-bookmarks-list" style="display:flex; flex-direction:column; gap:12px;">
                         <?php foreach ( $my_bookmarks as $bm ) : ?>
-                            <div class="hs-dash-bm-row" data-item-id="<?php echo esc_attr( (string) ( $bm['item_id'] ?? '' ) ); ?>" style="background:#172435; border-radius:12px; padding:14px 16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                            <div class="hs-dash-bm-row" data-item-id="<?php echo esc_attr( (string) ( $bm['item_id'] ?? '' ) ); ?>" style="background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); border-radius:12px; padding:14px 16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                                 <div>
-                                    <span style="font-size:10px; color:#20DCC5; font-family:var(--font-mono); font-weight:800; text-transform:uppercase;"><?php echo esc_html( (string) ( $bm['item_type'] ?? 'saved' ) ); ?></span>
-                                    <h4 style="margin:4px 0 0; color:#E8EEF7; font-size:15px;"><?php echo esc_html( (string) ( $bm['title'] ?? 'Saved Item' ) ); ?></h4>
+                                    <span style="font-size:10px; color:var(--hs-platform-tools, #0D9488); font-family:var(--font-mono); font-weight:800; text-transform:uppercase;"><?php echo esc_html( (string) ( $bm['item_type'] ?? 'saved' ) ); ?></span>
+                                    <h4 style="margin:4px 0 0; color:var(--hs-text-main); font-size:15px;"><?php echo esc_html( (string) ( $bm['title'] ?? 'Saved Item' ) ); ?></h4>
                                 </div>
                                 <div style="display:flex; gap:12px; align-items:center;">
-                                    <a href="<?php echo esc_url( (string) ( $bm['url'] ?? '#' ) ); ?>" style="color:#20DCC5; font-weight:700; text-decoration:none; font-size:13px;">Open →</a>
-                                    <button type="button" class="hs-remove-bookmark-btn" data-id="<?php echo esc_attr( (string) ( $bm['item_id'] ?? '' ) ); ?>" style="background:rgba(244,63,94,0.12); border:1px solid rgba(244,63,94,0.3); color:#fb7185; border-radius:6px; padding:5px 10px; font-size:11px; font-weight:700; cursor:pointer;">Remove</button>
+                                    <a href="<?php echo esc_url( (string) ( $bm['url'] ?? '#' ) ); ?>" style="color:var(--hs-accent-primary); font-weight:700; text-decoration:none; font-size:13px;">Open →</a>
+                                    <button type="button" class="hs-remove-bookmark-btn" data-id="<?php echo esc_attr( (string) ( $bm['item_id'] ?? '' ) ); ?>" style="background:rgba(220,38,38,0.1); border:1px solid rgba(220,38,38,0.3); color:var(--hs-accent-red, #DC2626); border-radius:6px; padding:5px 10px; font-size:11px; font-weight:700; cursor:pointer;">Remove</button>
                                 </div>
                             </div>
                         <?php endforeach; ?>
@@ -547,13 +547,13 @@ if ( ! in_array( $active_tab, $valid_tabs, true ) ) {
 
         <!-- TAB 6: NOTIFICATIONS -->
         <div class="hs-dash-tab-content" id="tab-notifications" style="<?php echo ( 'notifications' === $active_tab ) ? 'display:block;' : 'display:none;'; ?>">
-            <div style="background:#101827; border:1px solid rgba(255,255,255,0.08); border-radius:20px; padding:24px;">
+            <div style="background:var(--hs-card-bg); border:1px solid var(--hs-border-line); border-radius:20px; padding:24px; box-shadow:var(--hs-shadow-card);">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:18px;">
-                    <h3 style="color:#E8EEF7; font-size:1.15rem; font-weight:800; margin:0;">🔔 Platform Notifications</h3>
-                    <button type="button" id="hs-mark-notifs-read-btn" style="padding:8px 14px; background:#172435; border:1px solid #20DCC5; color:#20DCC5; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer;">✓ Mark All Read</button>
+                    <h3 style="color:var(--hs-text-main); font-size:1.15rem; font-weight:800; margin:0;">🔔 Platform Notifications</h3>
+                    <button type="button" id="hs-mark-notifs-read-btn" style="padding:8px 14px; background:var(--hs-bg-elevated); border:1px solid var(--hs-accent-primary); color:var(--hs-accent-primary); border-radius:8px; font-size:12px; font-weight:700; cursor:pointer;">✓ Mark All Read</button>
                 </div>
                 <?php if ( empty( $my_notifs ) ) : ?>
-                    <p style="color:#929FB2; font-size:13px; margin:0;">No new notifications at the moment.</p>
+                    <p style="color:var(--hs-text-muted); font-size:13px; margin:0;">No new notifications at the moment.</p>
                 <?php else : ?>
                     <div id="hs-dash-notifs-list" style="display:flex; flex-direction:column; gap:10px;">
                         <?php foreach ( $my_notifs as $nf ) :
@@ -562,14 +562,14 @@ if ( ! in_array( $active_tab, $valid_tabs, true ) ) {
                             $nf_body   = $nf['message'] ?? ( $nf['body'] ?? '' );
                             $nf_icon   = $nf['icon'] ?? '🔔';
                         ?>
-                            <a href="<?php echo esc_url( (string) ( $nf['url'] ?? '#' ) ); ?>" class="hs-dash-notif-row" style="display:flex; align-items:flex-start; gap:12px; text-decoration:none; background:#172435; border-left:3px solid <?php echo $is_unread ? '#20DCC5' : 'transparent'; ?>; border-radius:10px; padding:14px;">
-                                <span style="width:36px; height:36px; border-radius:50%; background:rgba(32,220,197,0.12); display:inline-flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0;"><?php echo esc_html( (string) $nf_icon ); ?></span>
+                            <a href="<?php echo esc_url( (string) ( $nf['url'] ?? '#' ) ); ?>" class="hs-dash-notif-row" style="display:flex; align-items:flex-start; gap:12px; text-decoration:none; background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); border-left:3px solid <?php echo $is_unread ? 'var(--hs-accent-primary)' : 'var(--hs-border-line)'; ?>; border-radius:10px; padding:14px;">
+                                <span style="width:36px; height:36px; border-radius:50%; background:var(--hs-platform-tools-soft, rgba(13,148,136,0.12)); display:inline-flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0;"><?php echo esc_html( (string) $nf_icon ); ?></span>
                                 <div style="flex:1; min-width:0;">
                                     <div style="display:flex; justify-content:space-between; gap:8px; font-size:13px; margin-bottom:4px;">
-                                        <strong style="color:#E8EEF7;"><?php echo esc_html( (string) ( $nf['title'] ?? 'Alert' ) ); ?></strong>
-                                        <span style="color:#929FB2; font-size:11px; flex-shrink:0;"><?php echo esc_html( (string) $nf_time ); ?></span>
+                                        <strong style="color:var(--hs-text-main);"><?php echo esc_html( (string) ( $nf['title'] ?? 'Alert' ) ); ?></strong>
+                                        <span style="color:var(--hs-text-muted); font-size:11px; flex-shrink:0;"><?php echo esc_html( (string) $nf_time ); ?></span>
                                     </div>
-                                    <p style="margin:0; color:#929FB2; font-size:12px; line-height:1.45;"><?php echo esc_html( (string) $nf_body ); ?></p>
+                                    <p style="margin:0; color:var(--hs-text-muted); font-size:12px; line-height:1.45;"><?php echo esc_html( (string) $nf_body ); ?></p>
                                 </div>
                             </a>
                         <?php endforeach; ?>
@@ -580,43 +580,43 @@ if ( ! in_array( $active_tab, $valid_tabs, true ) ) {
 
         <!-- TAB 7: WALLET LEDGER & CASHOUT -->
         <div class="hs-dash-tab-content" id="tab-wallet" style="<?php echo ( 'wallet' === $active_tab ) ? 'display:block;' : 'display:none;'; ?>">
-            <div style="background:#101827; border:1px solid rgba(32,220,197,0.3); border-radius:20px; padding:26px;">
+            <div style="background:var(--hs-card-bg); border:1px solid var(--hs-border-line); border-radius:20px; padding:26px; box-shadow:var(--hs-shadow-card);">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; margin-bottom:22px;">
                     <div>
-                        <h2 style="color:#E8EEF7; font-size:1.35rem; font-weight:800; margin:0 0 4px;">💳 Wallet Ledger &amp; Payouts</h2>
-                        <p style="color:#929FB2; font-size:13px; margin:0;">Authoritative SQL-backed balance earned from tutorials, accepted solutions, tools, and CTF bounties.</p>
+                        <h2 style="color:var(--hs-text-main); font-size:1.35rem; font-weight:800; margin:0 0 4px;">💳 Wallet Ledger &amp; Payouts</h2>
+                        <p style="color:var(--hs-text-muted); font-size:13px; margin:0;">Authoritative SQL-backed balance earned from tutorials, accepted solutions, tools, and CTF bounties.</p>
                     </div>
-                    <div style="background:#172435; padding:12px 20px; border-radius:14px; border:1px solid #20DCC5;">
-                        <span style="font-size:11px; color:#929FB2; text-transform:uppercase; font-weight:700; display:block;">Available Balance</span>
-                        <span id="hs-wallet-live-balance" class="hs-tabular" style="font-size:1.7rem; font-weight:900; color:#20DCC5;">BDT <?php echo number_format( $balance, 2 ); ?></span>
+                    <div style="background:var(--hs-bg-elevated); padding:12px 20px; border-radius:14px; border:1px solid var(--hs-platform-tools, #0D9488);">
+                        <span style="font-size:11px; color:var(--hs-text-muted); text-transform:uppercase; font-weight:700; display:block;">Available Balance</span>
+                        <span id="hs-wallet-live-balance" class="hs-tabular" style="font-size:1.7rem; font-weight:900; color:var(--hs-platform-tools, #0D9488);">BDT <?php echo number_format( $balance, 2 ); ?></span>
                     </div>
                 </div>
 
                 <!-- Withdrawal Form -->
-                <form id="hs-withdraw-form" style="background:#172435; border-radius:14px; padding:18px; margin-bottom:22px;">
-                    <h4 style="color:#E8EEF7; font-size:14px; margin:0 0 12px;">💸 Request Cashout (Minimum BDT 100.00)</h4>
+                <form id="hs-withdraw-form" style="background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); border-radius:14px; padding:18px; margin-bottom:22px;">
+                    <h4 style="color:var(--hs-text-main); font-size:14px; margin:0 0 12px;">💸 Request Cashout (Minimum BDT 100.00)</h4>
                     <div class="hs-dash-2col" style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-bottom:12px;">
-                        <select id="hs-wdr-method" style="padding:10px; background:#080D17; border:1px solid rgba(255,255,255,0.14); color:#E8EEF7; border-radius:8px;">
+                        <select id="hs-wdr-method" style="padding:10px; background:var(--hs-card-bg); border:1px solid var(--hs-border-line); color:var(--hs-text-main); border-radius:8px;">
                             <option value="bKash">bKash</option>
                             <option value="Nagad">Nagad</option>
                             <option value="Rocket">Rocket</option>
                         </select>
-                        <input type="text" id="hs-wdr-number" required placeholder="Wallet Number (e.g. 017XXXXXXXX)" style="padding:10px; background:#080D17; border:1px solid rgba(255,255,255,0.14); color:#E8EEF7; border-radius:8px;" />
-                        <input type="number" id="hs-wdr-amount" min="100" step="1" required placeholder="Amount (BDT)" style="padding:10px; background:#080D17; border:1px solid rgba(255,255,255,0.14); color:#E8EEF7; border-radius:8px;" />
+                        <input type="text" id="hs-wdr-number" required placeholder="Wallet Number (e.g. 017XXXXXXXX)" style="padding:10px; background:var(--hs-card-bg); border:1px solid var(--hs-border-line); color:var(--hs-text-main); border-radius:8px;" />
+                        <input type="number" id="hs-wdr-amount" min="100" step="1" required placeholder="Amount (BDT)" style="padding:10px; background:var(--hs-card-bg); border:1px solid var(--hs-border-line); color:var(--hs-text-main); border-radius:8px;" />
                     </div>
-                    <button type="submit" style="min-height:42px; padding:10px 20px; background:#20DCC5; color:#080D17; font-weight:800; border:none; border-radius:8px; cursor:pointer; font-size:13px;">Submit Withdrawal Request</button>
+                    <button type="submit" style="min-height:42px; padding:10px 20px; background:var(--hs-accent-primary); color:#FFFFFF; font-weight:800; border:none; border-radius:8px; cursor:pointer; font-size:13px;">Submit Withdrawal Request</button>
                     <div id="hs-wdr-msg" style="display:none; margin-top:10px; font-size:13px; font-weight:700;"></div>
                 </form>
 
                 <!-- Ledger Table -->
-                <h4 style="color:#E8EEF7; font-size:14px; margin:0 0 12px;">📜 Recent Ledger Transactions</h4>
+                <h4 style="color:var(--hs-text-main); font-size:14px; margin:0 0 12px;">📜 Recent Ledger Transactions</h4>
                 <?php if ( empty( $ledger_rows ) ) : ?>
-                    <p style="color:#929FB2; font-size:13px; margin:0;">No wallet transactions yet.</p>
+                    <p style="color:var(--hs-text-muted); font-size:13px; margin:0;">No wallet transactions yet.</p>
                 <?php else : ?>
                     <div style="overflow-x:auto;">
                         <table style="width:100%; border-collapse:collapse; font-size:12px;">
                             <thead>
-                                <tr style="border-bottom:1px solid rgba(255,255,255,0.1); color:#929FB2; text-align:left;">
+                                <tr style="border-bottom:1px solid var(--hs-border-line); color:var(--hs-text-muted); text-align:left;">
                                     <th style="padding:8px;">Date</th>
                                     <th style="padding:8px;">Type</th>
                                     <th style="padding:8px;">Description</th>
@@ -627,18 +627,18 @@ if ( ! in_array( $active_tab, $valid_tabs, true ) ) {
                             </thead>
                             <tbody>
                                 <?php foreach ( $ledger_rows as $lr ) : ?>
-                                    <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
-                                        <td style="padding:10px 8px; color:#929FB2;"><?php echo esc_html( gmdate( 'M d, Y', strtotime( (string) $lr['created_at'] ) ) ); ?></td>
-                                        <td style="padding:10px 8px; color:#8B7CFF; text-transform:uppercase; font-weight:700;"><?php echo esc_html( (string) $lr['tx_type'] ); ?></td>
-                                        <td style="padding:10px 8px; color:#E8EEF7;">
-                                            <a href="<?php echo esc_url( (string) ( $lr['target_url'] ?? home_url( '/balance/' ) ) ); ?>" style="color:#E8EEF7; text-decoration:none; font-weight:600;">
+                                    <tr style="border-bottom:1px solid var(--hs-border-line);">
+                                        <td style="padding:10px 8px; color:var(--hs-text-muted);"><?php echo esc_html( gmdate( 'M d, Y', strtotime( (string) $lr['created_at'] ) ) ); ?></td>
+                                        <td style="padding:10px 8px; color:var(--hs-platform-academy, #4F46E5); text-transform:uppercase; font-weight:700;"><?php echo esc_html( (string) $lr['tx_type'] ); ?></td>
+                                        <td style="padding:10px 8px; color:var(--hs-text-main);">
+                                            <a href="<?php echo esc_url( (string) ( $lr['target_url'] ?? home_url( '/balance/' ) ) ); ?>" style="color:var(--hs-text-main); text-decoration:none; font-weight:600;">
                                                 <?php echo esc_html( (string) $lr['description'] ); ?>
-                                                <span style="color:#20DCC5; font-size:11px; margin-left:4px;"><?php echo esc_html( (string) ( $lr['target_label'] ?? 'View →' ) ); ?></span>
+                                                <span style="color:var(--hs-accent-primary); font-size:11px; margin-left:4px;"><?php echo esc_html( (string) ( $lr['target_label'] ?? 'View →' ) ); ?></span>
                                             </a>
                                         </td>
-                                        <td style="padding:10px 8px; color:#20DCC5;" class="hs-tabular"><?php echo number_format( (float) $lr['amount_bdt'], 2 ); ?></td>
-                                        <td style="padding:10px 8px; color:#EABF57;" class="hs-tabular">+<?php echo (int) $lr['points_delta']; ?></td>
-                                        <td style="padding:10px 8px; color:#E8EEF7;" class="hs-tabular"><?php echo number_format( (float) $lr['balance_after'], 2 ); ?></td>
+                                        <td style="padding:10px 8px; color:var(--hs-platform-tools, #0D9488); font-weight:700;" class="hs-tabular"><?php echo number_format( (float) $lr['amount_bdt'], 2 ); ?></td>
+                                        <td style="padding:10px 8px; color:var(--hs-platform-community, #D97706); font-weight:700;" class="hs-tabular">+<?php echo (int) $lr['points_delta']; ?></td>
+                                        <td style="padding:10px 8px; color:var(--hs-text-main);" class="hs-tabular"><?php echo number_format( (float) $lr['balance_after'], 2 ); ?></td>
                                     </tr>
                                 <?php endforeach; ?>
                             </tbody>
@@ -650,18 +650,18 @@ if ( ! in_array( $active_tab, $valid_tabs, true ) ) {
 
         <!-- TAB 8: PROFILE & BADGES -->
         <div class="hs-dash-tab-content" id="tab-profile" style="<?php echo ( 'profile' === $active_tab ) ? 'display:block;' : 'display:none;'; ?>">
-            <div style="background:#101827; border:1px solid rgba(32,220,197,0.3); border-radius:20px; padding:26px;">
-                <h2 style="color:#E8EEF7; font-size:1.35rem; font-weight:800; margin:0 0 6px;">⚙️ Profile, Badges &amp; AI Voice</h2>
-                <p style="color:#929FB2; font-size:13px; margin:0 0 20px;">Manage your public researcher profile, social links, and preferred voice reader.</p>
+            <div style="background:var(--hs-card-bg); border:1px solid var(--hs-border-line); border-radius:20px; padding:26px; box-shadow:var(--hs-shadow-card);">
+                <h2 style="color:var(--hs-text-main); font-size:1.35rem; font-weight:800; margin:0 0 6px;">⚙️ Profile, Badges &amp; AI Voice</h2>
+                <p style="color:var(--hs-text-muted); font-size:13px; margin:0 0 20px;">Manage your public researcher profile, social links, and preferred voice reader.</p>
 
                 <?php if ( ! empty( $earned_badges ) ) : ?>
                     <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:12px; margin-bottom:24px;">
                         <?php foreach ( $earned_badges as $bd ) : ?>
-                            <div style="background:#172435; border:1px solid rgba(32,220,197,0.28); border-radius:12px; padding:12px; display:flex; align-items:center; gap:10px;">
+                            <div style="background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); border-radius:12px; padding:12px; display:flex; align-items:center; gap:10px;">
                                 <span style="font-size:24px;"><?php echo esc_html( $bd['icon'] ); ?></span>
                                 <div>
-                                    <div style="color:#E8EEF7; font-weight:800; font-size:13px;"><?php echo esc_html( $bd['name'] ); ?></div>
-                                    <div style="color:#929FB2; font-size:11px;"><?php echo esc_html( $bd['desc'] ); ?></div>
+                                    <div style="color:var(--hs-text-main); font-weight:800; font-size:13px;"><?php echo esc_html( $bd['name'] ); ?></div>
+                                    <div style="color:var(--hs-text-muted); font-size:11px;"><?php echo esc_html( $bd['desc'] ); ?></div>
                                 </div>
                             </div>
                         <?php endforeach; ?>
@@ -673,23 +673,23 @@ if ( ! in_array( $active_tab, $valid_tabs, true ) ) {
                 <form id="hs-profile-form" style="display:flex; flex-direction:column; gap:16px;">
                     <div class="hs-dash-2col" style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
                         <div>
-                            <label style="display:block; font-size:12px; font-weight:700; color:#E8EEF7; margin-bottom:6px;">Display Name:</label>
-                            <input type="text" id="hs-prof-name" value="<?php echo esc_attr( $user_name ); ?>" style="width:100%; box-sizing:border-box; background:#172435; border:1px solid rgba(255,255,255,0.15); color:#E8EEF7; padding:11px 14px; border-radius:8px; font-size:14px;" />
+                            <label style="display:block; font-size:12px; font-weight:700; color:var(--hs-text-main); margin-bottom:6px;">Display Name:</label>
+                            <input type="text" id="hs-prof-name" value="<?php echo esc_attr( $user_name ); ?>" style="width:100%; box-sizing:border-box; background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); color:var(--hs-text-main); padding:11px 14px; border-radius:8px; font-size:14px;" />
                         </div>
                         <div>
-                            <label style="display:block; font-size:12px; font-weight:700; color:#E8EEF7; margin-bottom:6px;">Location / Region:</label>
-                            <input type="text" id="hs-prof-loc" value="<?php echo esc_attr( $user_loc ); ?>" style="width:100%; box-sizing:border-box; background:#172435; border:1px solid rgba(255,255,255,0.15); color:#E8EEF7; padding:11px 14px; border-radius:8px; font-size:14px;" />
+                            <label style="display:block; font-size:12px; font-weight:700; color:var(--hs-text-main); margin-bottom:6px;">Location / Region:</label>
+                            <input type="text" id="hs-prof-loc" value="<?php echo esc_attr( $user_loc ); ?>" style="width:100%; box-sizing:border-box; background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); color:var(--hs-text-main); padding:11px 14px; border-radius:8px; font-size:14px;" />
                         </div>
                     </div>
 
                     <div class="hs-dash-2col" style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
                         <div>
-                            <label style="display:block; font-size:12px; font-weight:700; color:#E8EEF7; margin-bottom:6px;">Website URL:</label>
-                            <input type="url" id="hs-prof-web" value="<?php echo esc_attr( $user_web ); ?>" placeholder="https://..." style="width:100%; box-sizing:border-box; background:#172435; border:1px solid rgba(255,255,255,0.15); color:#E8EEF7; padding:11px 14px; border-radius:8px; font-size:14px;" />
+                            <label style="display:block; font-size:12px; font-weight:700; color:var(--hs-text-main); margin-bottom:6px;">Website URL:</label>
+                            <input type="url" id="hs-prof-web" value="<?php echo esc_attr( $user_web ); ?>" placeholder="https://..." style="width:100%; box-sizing:border-box; background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); color:var(--hs-text-main); padding:11px 14px; border-radius:8px; font-size:14px;" />
                         </div>
                         <div>
-                            <label style="display:block; font-size:12px; font-weight:700; color:#E8EEF7; margin-bottom:6px;">AI Voice Persona:</label>
-                            <select id="hs-prof-voice" style="width:100%; box-sizing:border-box; background:#172435; border:1px solid rgba(255,255,255,0.15); color:#E8EEF7; padding:11px 14px; border-radius:8px; font-size:14px;">
+                            <label style="display:block; font-size:12px; font-weight:700; color:var(--hs-text-main); margin-bottom:6px;">AI Voice Persona:</label>
+                            <select id="hs-prof-voice" style="width:100%; box-sizing:border-box; background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); color:var(--hs-text-main); padding:11px 14px; border-radius:8px; font-size:14px;">
                                 <option value="Ananya" <?php selected( $user_voice, 'Ananya' ); ?>>Ananya (Natural Reader)</option>
                                 <option value="Aarav" <?php selected( $user_voice, 'Aarav' ); ?>>Aarav (Technical Host)</option>
                                 <option value="Aria" <?php selected( $user_voice, 'Aria' ); ?>>Aria (English Studio)</option>
@@ -699,32 +699,32 @@ if ( ! in_array( $active_tab, $valid_tabs, true ) ) {
 
                     <div class="hs-dash-2col" style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
                         <div>
-                            <label style="display:block; font-size:12px; font-weight:700; color:#E8EEF7; margin-bottom:6px;">GitHub Username / URL:</label>
-                            <input type="text" id="hs-prof-github" value="<?php echo esc_attr( $user_github ); ?>" style="width:100%; box-sizing:border-box; background:#172435; border:1px solid rgba(255,255,255,0.15); color:#E8EEF7; padding:11px 14px; border-radius:8px; font-size:14px;" />
+                            <label style="display:block; font-size:12px; font-weight:700; color:var(--hs-text-main); margin-bottom:6px;">GitHub Username / URL:</label>
+                            <input type="text" id="hs-prof-github" value="<?php echo esc_attr( $user_github ); ?>" style="width:100%; box-sizing:border-box; background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); color:var(--hs-text-main); padding:11px 14px; border-radius:8px; font-size:14px;" />
                         </div>
                         <div>
-                            <label style="display:block; font-size:12px; font-weight:700; color:#E8EEF7; margin-bottom:6px;">Twitter / X Handle:</label>
-                            <input type="text" id="hs-prof-twitter" value="<?php echo esc_attr( $user_twitter ); ?>" style="width:100%; box-sizing:border-box; background:#172435; border:1px solid rgba(255,255,255,0.15); color:#E8EEF7; padding:11px 14px; border-radius:8px; font-size:14px;" />
+                            <label style="display:block; font-size:12px; font-weight:700; color:var(--hs-text-main); margin-bottom:6px;">Twitter / X Handle:</label>
+                            <input type="text" id="hs-prof-twitter" value="<?php echo esc_attr( $user_twitter ); ?>" style="width:100%; box-sizing:border-box; background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); color:var(--hs-text-main); padding:11px 14px; border-radius:8px; font-size:14px;" />
                         </div>
                     </div>
 
                     <div class="hs-dash-2col" style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
                         <div>
-                            <label style="display:block; font-size:12px; font-weight:700; color:#E8EEF7; margin-bottom:6px;">YouTube Channel:</label>
-                            <input type="text" id="hs-prof-youtube" value="<?php echo esc_attr( $user_youtube ); ?>" style="width:100%; box-sizing:border-box; background:#172435; border:1px solid rgba(255,255,255,0.15); color:#E8EEF7; padding:11px 14px; border-radius:8px; font-size:14px;" />
+                            <label style="display:block; font-size:12px; font-weight:700; color:var(--hs-text-main); margin-bottom:6px;">YouTube Channel:</label>
+                            <input type="text" id="hs-prof-youtube" value="<?php echo esc_attr( $user_youtube ); ?>" style="width:100%; box-sizing:border-box; background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); color:var(--hs-text-main); padding:11px 14px; border-radius:8px; font-size:14px;" />
                         </div>
                         <div>
-                            <label style="display:block; font-size:12px; font-weight:700; color:#E8EEF7; margin-bottom:6px;">LinkedIn Profile:</label>
-                            <input type="text" id="hs-prof-linkedin" value="<?php echo esc_attr( $user_linkedin ); ?>" style="width:100%; box-sizing:border-box; background:#172435; border:1px solid rgba(255,255,255,0.15); color:#E8EEF7; padding:11px 14px; border-radius:8px; font-size:14px;" />
+                            <label style="display:block; font-size:12px; font-weight:700; color:var(--hs-text-main); margin-bottom:6px;">LinkedIn Profile:</label>
+                            <input type="text" id="hs-prof-linkedin" value="<?php echo esc_attr( $user_linkedin ); ?>" style="width:100%; box-sizing:border-box; background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); color:var(--hs-text-main); padding:11px 14px; border-radius:8px; font-size:14px;" />
                         </div>
                     </div>
 
                     <div>
-                        <label style="display:block; font-size:12px; font-weight:700; color:#E8EEF7; margin-bottom:6px;">Bio &amp; Specialization:</label>
-                        <textarea id="hs-prof-bio" rows="3" style="width:100%; box-sizing:border-box; background:#172435; border:1px solid rgba(255,255,255,0.15); color:#E8EEF7; padding:12px 14px; border-radius:8px; font-size:13px; line-height:1.6;"><?php echo esc_textarea( $user_bio ); ?></textarea>
+                        <label style="display:block; font-size:12px; font-weight:700; color:var(--hs-text-main); margin-bottom:6px;">Bio &amp; Specialization:</label>
+                        <textarea id="hs-prof-bio" rows="3" style="width:100%; box-sizing:border-box; background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); color:var(--hs-text-main); padding:12px 14px; border-radius:8px; font-size:13px; line-height:1.6;"><?php echo esc_textarea( $user_bio ); ?></textarea>
                     </div>
 
-                    <button type="button" id="hs-save-profile-btn" style="min-height:46px; background:#20DCC5; color:#080D17; border:none; padding:12px 26px; font-weight:900; border-radius:10px; cursor:pointer; font-size:14px; align-self:flex-start;">
+                    <button type="button" id="hs-save-profile-btn" style="min-height:46px; background:var(--hs-accent-primary); color:#FFFFFF; border:none; padding:12px 26px; font-weight:900; border-radius:10px; cursor:pointer; font-size:14px; align-self:flex-start;">
                         💾 Save Profile Settings
                     </button>
                 </form>
@@ -739,7 +739,7 @@ if ( ! in_array( $active_tab, $valid_tabs, true ) ) {
     background: transparent;
     border: none;
     border-bottom: 3px solid transparent;
-    color: #929FB2;
+    color: var(--hs-text-muted);
     padding: 10px 14px;
     font-size: 13px;
     font-weight: 700;
@@ -750,16 +750,17 @@ if ( ! in_array( $active_tab, $valid_tabs, true ) ) {
     align-items: center;
     gap: 8px;
 }
-.hs-dash-tab-btn:hover { color: #20DCC5; }
+.hs-dash-tab-btn:hover { color: var(--hs-accent-primary); }
 .hs-dash-tab-btn.hs-active {
-    color: #20DCC5;
-    border-bottom-color: #20DCC5;
-    background: rgba(32, 220, 197, 0.08);
+    color: var(--hs-accent-primary);
+    border-bottom-color: var(--hs-accent-primary);
+    background: var(--hs-platform-editorial-soft, rgba(37, 99, 235, 0.1));
     border-radius: 8px 8px 0 0;
 }
 .hs-badge {
-    background: rgba(255, 255, 255, 0.1);
-    color: #E8EEF7;
+    background: var(--hs-bg-elevated);
+    border: 1px solid var(--hs-border-line);
+    color: var(--hs-text-main);
     font-size: 10px;
     padding: 2px 6px;
     border-radius: 999px;
@@ -815,9 +816,9 @@ document.addEventListener('DOMContentLoaded', function () {
             .then(r => r.json())
             .then(d => {
                 alertBox.style.display = 'block';
-                alertBox.style.background = d.success ? 'rgba(32,220,197,0.15)' : 'rgba(244,63,94,0.15)';
-                alertBox.style.border = d.success ? '1px solid #20DCC5' : '1px solid #f43f5e';
-                alertBox.style.color = d.success ? '#20DCC5' : '#fb7185';
+                alertBox.style.background = d.success ? 'var(--hs-platform-tools-soft, rgba(13,148,136,0.14))' : 'rgba(220,38,38,0.12)';
+                alertBox.style.border = d.success ? '1px solid var(--hs-platform-tools, #0D9488)' : '1px solid var(--hs-accent-red, #DC2626)';
+                alertBox.style.color = d.success ? 'var(--hs-platform-tools, #0D9488)' : 'var(--hs-accent-red, #DC2626)';
                 alertBox.textContent = d.message || 'Update complete.';
             })
             .catch(() => {
@@ -892,7 +893,7 @@ document.addEventListener('DOMContentLoaded', function () {
             .then(d => {
                 if (wdrMsg) {
                     wdrMsg.style.display = 'block';
-                    wdrMsg.style.color = d.success ? '#20DCC5' : '#fb7185';
+                    wdrMsg.style.color = d.success ? 'var(--hs-platform-tools, #0D9488)' : 'var(--hs-accent-red, #DC2626)';
                     wdrMsg.textContent = d.message || 'Done.';
                 }
                 if (d.success && typeof d.balance !== 'undefined') {

@@ -380,7 +380,7 @@ $hub_faqs = array(
                             <p style="color:var(--hs-text-muted);font-size:12.5px;margin:0;line-height:1.5;"><?php echo esc_html( $cfg['desc'] ); ?></p>
                         </div>
                         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:8px;border-top:1px solid var(--hs-border-line);">
-                            <a href="<?php echo esc_url( $cat_link ); ?>" style="font-size:12px;font-weight:700;color:var(--hs-platform-tools);text-decoration:none;">Category Page &rarr;</a>
+                            <a href="<?php echo esc_url( $cat_link ); ?>" aria-label="Browse <?php echo esc_attr( $cfg['name'] ); ?> category tools" style="font-size:12px;font-weight:700;color:var(--hs-platform-tools);text-decoration:none;">Category Page &rarr;</a>
                             <button type="button" onclick="HS_TOOL_RUNNER.selectCategoryAndScroll('<?php echo esc_attr( $slug ); ?>')"
                                     style="background:transparent;border:none;color:var(--hs-text-muted);font-size:12px;font-weight:700;cursor:pointer;padding:0;">
                                 Quick Filter &darr;
@@ -396,13 +396,13 @@ $hub_faqs = array(
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;margin-bottom:16px;">
                 <h2 style="font-size:1.25rem;font-weight:800;color:var(--hs-text-main);margin:0;">Who Is HackersShikkhok Tools For?</h2>
                 <div role="tablist" aria-label="Target Audiences" style="display:flex;flex-wrap:wrap;gap:6px;padding:4px;background:var(--hs-bg-elevated);border:1px solid var(--hs-border-line);border-radius:10px;">
-                    <button type="button" class="hs-aud-tab is-active" data-aud="students" onclick="HS_TOOL_RUNNER.switchAudience('students', this)"
+                    <button type="button" class="hs-aud-tab is-active" role="tab" aria-selected="true" data-aud="students" onclick="HS_TOOL_RUNNER.switchAudience('students', this)"
                             style="padding:7px 14px;font-size:12px;font-weight:700;border:none;border-radius:7px;cursor:pointer;background:var(--hs-platform-tools);color:#ffffff;white-space:nowrap;">Students</button>
-                    <button type="button" class="hs-aud-tab" data-aud="developers" onclick="HS_TOOL_RUNNER.switchAudience('developers', this)"
+                    <button type="button" class="hs-aud-tab" role="tab" aria-selected="false" data-aud="developers" onclick="HS_TOOL_RUNNER.switchAudience('developers', this)"
                             style="padding:7px 14px;font-size:12px;font-weight:700;border:none;border-radius:7px;cursor:pointer;background:transparent;color:var(--hs-text-muted);white-space:nowrap;">Developers</button>
-                    <button type="button" class="hs-aud-tab" data-aud="security" onclick="HS_TOOL_RUNNER.switchAudience('security', this)"
+                    <button type="button" class="hs-aud-tab" role="tab" aria-selected="false" data-aud="security" onclick="HS_TOOL_RUNNER.switchAudience('security', this)"
                             style="padding:7px 14px;font-size:12px;font-weight:700;border:none;border-radius:7px;cursor:pointer;background:transparent;color:var(--hs-text-muted);white-space:nowrap;">Security Analysts</button>
-                    <button type="button" class="hs-aud-tab" data-aud="creators" onclick="HS_TOOL_RUNNER.switchAudience('creators', this)"
+                    <button type="button" class="hs-aud-tab" role="tab" aria-selected="false" data-aud="creators" onclick="HS_TOOL_RUNNER.switchAudience('creators', this)"
                             style="padding:7px 14px;font-size:12px;font-weight:700;border:none;border-radius:7px;cursor:pointer;background:transparent;color:var(--hs-text-muted);white-space:nowrap;">Content Creators</button>
                 </div>
             </div>
@@ -527,7 +527,7 @@ $hub_faqs = array(
                         </div>
 
                         <div class="hs-card__meta" style="padding-top:10px;border-top:1px solid var(--hs-border-line);">
-                            <a href="<?php echo esc_url( $tool['url'] ); ?>" style="color:var(--hs-platform-tools);font-size:12px;font-weight:800;text-decoration:none;white-space:nowrap;">
+                            <a href="<?php echo esc_url( $tool['url'] ); ?>" aria-label="Open Workspace: <?php echo esc_attr( $tool['name'] ); ?>" style="color:var(--hs-platform-tools);font-size:12px;font-weight:800;text-decoration:none;white-space:nowrap;">
                                 Open Workspace &rarr;
                             </a>
                             <button type="button"
@@ -765,10 +765,12 @@ window.HS_TOOL_RUNNER = {
         document.querySelectorAll('.hs-aud-tab').forEach(function(b) {
             b.style.background = 'transparent';
             b.style.color = 'var(--hs-text-muted)';
+            b.setAttribute('aria-selected', 'false');
         });
         if (btn) {
             btn.style.background = 'var(--hs-platform-tools)';
             btn.style.color = '#ffffff';
+            btn.setAttribute('aria-selected', 'true');
         }
         document.querySelectorAll('.hs-aud-panel').forEach(function(p) {
             p.style.display = 'none';
@@ -846,7 +848,7 @@ window.HS_TOOL_RUNNER = {
                         <p class="hs-card__excerpt">${safeDesc}</p>
                     </div>
                     <div class="hs-card__meta" style="padding-top:10px;border-top:1px solid var(--hs-border-line);">
-                        <a href="${safeUrl}" style="color:var(--hs-platform-tools);font-size:12px;font-weight:800;text-decoration:none;white-space:nowrap;">Open Workspace &rarr;</a>
+                        <a href="${safeUrl}" aria-label="Open Workspace: ${safeName}" style="color:var(--hs-platform-tools);font-size:12px;font-weight:800;text-decoration:none;white-space:nowrap;">Open Workspace &rarr;</a>
                         <button type="button" onclick="HS_TOOL_RUNNER.openTool('${safeId}', '${jsName}', '${jsDesc}')" class="hs-btn-ghost" style="min-height:32px;padding:4px 10px;font-size:11.5px;white-space:nowrap;">Quick Run</button>
                     </div>
                 </div>`;

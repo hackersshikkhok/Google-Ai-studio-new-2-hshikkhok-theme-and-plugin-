@@ -275,35 +275,43 @@
     var ajaxUrl = (typeof window.hsThemeData !== 'undefined' && window.hsThemeData.ajax_url) ? window.hsThemeData.ajax_url : '/wp-admin/admin-ajax.php';
     var nonce = (typeof window.hsThemeData !== 'undefined' && window.hsThemeData.ajax_nonce) ? window.hsThemeData.ajax_nonce : '';
 
-    document.querySelectorAll('.hs-like-btn').forEach(function (btn) {
-      btn.addEventListener('click', function (e) {
-        e.preventDefault();
-        var postId = this.dataset.postId;
-        if (!postId) return;
-        var formData = new FormData();
-        formData.append('action', 'hs_like_post');
-        formData.append('post_id', postId);
-        formData.append('nonce', nonce);
+    document.addEventListener('click', function (e) {
+      var btn = e.target.closest ? e.target.closest('.hs-like-btn') : null;
+      if (!btn) return;
+      e.preventDefault();
+      e.stopPropagation();
 
-        fetch(ajaxUrl, {
-          method: 'POST',
-          body: formData
-        })
-        .then(function (res) { return res.json(); })
-        .then(function (data) {
-          if (data && data.success && data.data) {
-            var countEl = btn.querySelector('.hs-likes-count');
+      if (btn.dataset.hsPending === '1') return;
+      var postId = btn.dataset.postId;
+      if (!postId) return;
+
+      btn.dataset.hsPending = '1';
+      var formData = new FormData();
+      formData.append('action', 'hs_like_post');
+      formData.append('post_id', postId);
+      formData.append('nonce', nonce);
+
+      fetch(ajaxUrl, {
+        method: 'POST',
+        body: formData
+      })
+      .then(function (res) { return res.json(); })
+      .then(function (data) {
+        if (data && data.success && data.data) {
+          var isLiked = typeof data.data.is_liked !== 'undefined' ? !!data.data.is_liked : true;
+          document.querySelectorAll('.hs-like-btn[data-post-id="' + postId + '"]').forEach(function (matchBtn) {
+            var countEl = matchBtn.querySelector('.hs-likes-count, .hs-like-count');
             if (countEl) countEl.textContent = data.data.likes;
-            if (typeof data.data.is_liked !== 'undefined') {
-              btn.classList.toggle('is-liked', data.data.is_liked);
-            } else {
-              btn.classList.add('is-liked');
-            }
-            var statEl = document.getElementById('hs-likes-stat');
-            if (statEl) statEl.textContent = data.data.likes;
-          }
-        })
-        .catch(function () {});
+            matchBtn.classList.toggle('is-liked', isLiked);
+            matchBtn.setAttribute('aria-pressed', isLiked ? 'true' : 'false');
+          });
+          var statEl = document.getElementById('hs-likes-stat');
+          if (statEl) statEl.textContent = data.data.likes;
+        }
+      })
+      .catch(function () {})
+      .finally(function () {
+        delete btn.dataset.hsPending;
       });
     });
   }

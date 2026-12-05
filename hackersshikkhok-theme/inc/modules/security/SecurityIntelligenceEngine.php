@@ -122,18 +122,40 @@ final class SecurityIntelligenceEngine {
             <meta name="description" content="<?php echo esc_attr( substr( $record['technical_analysis'], 0, 155 ) ); ?>" />
             <link rel="canonical" href="<?php echo esc_url( home_url( '/cve/' . $record['cve_id'] . '/' ) ); ?>" />
             <script type="application/ld+json">
-            {
-                "@context": "https://schema.org",
-                "@type": "TechArticle",
-                "headline": "<?php echo esc_js( $record['cve_id'] . ' Security Advisory' ); ?>",
-                "articleSection": "Cybersecurity & Vulnerability Intelligence",
-                "dependencies": "<?php echo esc_js( $record['affected_systems'] ); ?>",
-                "publisher": {
-                    "@type": "Organization",
-                    "name": "HackersShikkhok",
-                    "url": "https://hackersshikkhok.com"
-                }
-            }
+            <?php
+            $cve_schema = array(
+                '@context'            => 'https://schema.org',
+                '@type'               => 'TechArticle',
+                'headline'            => (string) ( $record['cve_id'] . ': ' . ( $record['title_en'] ?? 'Security Advisory' ) ),
+                'description'         => substr( (string) ( $record['technical_analysis'] ?? '' ), 0, 160 ),
+                'articleSection'      => 'Cybersecurity & Vulnerability Intelligence',
+                'dependencies'        => (string) ( $record['affected_systems'] ?? '' ),
+                'datePublished'       => gmdate( 'c', strtotime( (string) ( $record['created_at'] ?? 'now' ) ) ?: time() ),
+                'dateModified'        => gmdate( 'c', strtotime( (string) ( $record['updated_at'] ?? 'now' ) ) ?: time() ),
+                'isAccessibleForFree' => true,
+                'image'               => array(
+                    '@type'  => 'ImageObject',
+                    'url'    => home_url( '/wp-content/plugins/hackersshikkhok-core/assets/images/og-preview.png' ),
+                    'width'  => 1200,
+                    'height' => 630,
+                ),
+                'author'              => array(
+                    '@type' => 'Organization',
+                    'name'  => 'HackersShikkhok Security Intelligence',
+                    'url'   => home_url( '/' ),
+                ),
+                'publisher'           => array(
+                    '@type' => 'Organization',
+                    'name'  => 'HackersShikkhok',
+                    'url'   => home_url( '/' ),
+                    'logo'  => array(
+                        '@type' => 'ImageObject',
+                        'url'   => home_url( '/wp-content/plugins/hackersshikkhok-core/assets/images/icon-256x256.png' ),
+                    ),
+                ),
+            );
+            echo wp_json_encode( $cve_schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+            ?>
             </script>
             <style>
                 body { background: #070b14; color: #e2e8f0; font-family: system-ui, sans-serif; padding: 2rem 1rem; line-height: 1.6; }

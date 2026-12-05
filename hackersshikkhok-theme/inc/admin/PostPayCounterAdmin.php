@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace HackersShikkhok\Theme\Admin;
 
+use HackersShikkhok\Theme\Modules\Community\NotificationEngine;
 use HackersShikkhok\Theme\Modules\Monetization\PostPayCounterEngine;
 use HackersShikkhok\Theme\Modules\Platform\UserEcosystem;
 
@@ -22,6 +23,65 @@ final class PostPayCounterAdmin {
         add_action( 'admin_menu', array( __CLASS__, 'add_admin_menu' ), 20 );
         add_action( 'admin_init', array( __CLASS__, 'handle_settings_save' ) );
         add_action( 'admin_init', array( __CLASS__, 'handle_admin_actions' ) );
+        add_action( 'wp_dashboard_setup', array( __CLASS__, 'register_dashboard_widget' ) );
+    }
+
+    public static function register_dashboard_widget(): void {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            return;
+        }
+        wp_add_dashboard_widget(
+            'hs_dashboard_balance_ppc_widget',
+            '💰 Wallet Balance, PPC & Payout Queue',
+            array( __CLASS__, 'render_dashboard_widget' )
+        );
+    }
+
+    public static function render_dashboard_widget(): void {
+        global $wpdb;
+        $p = $wpdb->prefix . 'hs_';
+        $ppc_table = $p . 'ppc_earnings';
+        $approved_bdt = 0.0;
+        $pending_bdt  = 0.0;
+        $pending_cnt  = 0;
+
+        if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $ppc_table ) ) === $ppc_table ) {
+            $approved_bdt = (float) $wpdb->get_var( "SELECT SUM(amount) FROM {$ppc_table} WHERE status = 'approved'" );
+            $pending_bdt  = (float) $wpdb->get_var( "SELECT SUM(amount) FROM {$ppc_table} WHERE status = 'pending'" );
+            $pending_cnt  = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$ppc_table} WHERE status = 'pending'" );
+        }
+
+        $wdr_queue = get_option( 'hs_pending_withdrawals_queue', array() );
+        $wdr_cnt   = 0;
+        $wdr_sum   = 0.0;
+        if ( is_array( $wdr_queue ) ) {
+            foreach ( $wdr_queue as $w ) {
+                if ( 'pending' === ( $w['status'] ?? 'pending' ) ) {
+                    $wdr_cnt++;
+                    $wdr_sum += (float) ( $w['amount'] ?? 0 );
+                }
+            }
+        }
+        ?>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;">
+            <div style="padding:8px 10px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;">
+                <div style="font-size:11px;color:#64748b;font-weight:600;">Approved PPC</div>
+                <div style="font-size:15px;font-weight:800;color:#059669;">৳ <?php echo esc_html( number_format( $approved_bdt, 2 ) ); ?></div>
+            </div>
+            <div style="padding:8px 10px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;">
+                <div style="font-size:11px;color:#92400e;font-weight:600;">Pending PPC (<?php echo (int) $pending_cnt; ?>)</div>
+                <div style="font-size:15px;font-weight:800;color:#d97706;">৳ <?php echo esc_html( number_format( $pending_bdt, 2 ) ); ?></div>
+            </div>
+            <div style="padding:8px 10px;border-radius:8px;background:#fef2f2;border:1px solid #fecaca;">
+                <div style="font-size:11px;color:#991b1b;font-weight:600;">Payouts (<?php echo (int) $wdr_cnt; ?>)</div>
+                <div style="font-size:15px;font-weight:800;color:#dc2626;">৳ <?php echo esc_html( number_format( $wdr_sum, 2 ) ); ?></div>
+            </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <a href="<?php echo esc_url( admin_url( 'admin.php?page=hs-ppc-calculator' ) ); ?>" class="button button-primary button-small">Manage Payouts &amp; PPC</a>
+            <a href="<?php echo esc_url( admin_url( 'admin.php?page=hs-points-rewards' ) ); ?>" class="button button-small">🏆 Points &amp; Levels →</a>
+        </div>
+        <?php
     }
 
     public static function add_admin_menu(): void {
@@ -73,7 +133,21 @@ final class PostPayCounterAdmin {
         $action = sanitize_key( (string) ( $_POST['hs_action_type'] ?? '' ) );
 
         if ( 'approve_ppc' === $action && ! empty( $_POST['earning_id'] ) ) {
-            $ok = PostPayCounterEngine::approve_earning( (int) $_POST['earning_id'] );
+            $eid = (int) $_POST['earning_id'];
+            $ok  = PostPayCounterEngine::approve_earning( $eid );
+            if ( $ok && class_exists( NotificationEngine::class ) ) {
+                global $wpdb;
+                $row = $wpdb->get_row( $wpdb->prepare( "SELECT user_id, amount FROM {$wpdb->prefix}hs_ppc_earnings WHERE id = %d LIMIT 1", $eid ), ARRAY_A );
+                if ( $row && (int) $row['user_id'] > 0 ) {
+                    NotificationEngine::push( (int) $row['user_id'], array(
+                        'type'    => 'wallet',
+                        'icon'    => '💰',
+                        'title'   => 'PPC Earning Credited',
+                        'message' => 'BDT ' . number_format( (float) $row['amount'], 2 ) . ' was approved and added to your wallet.',
+                        'url'     => home_url( '/balance/' ),
+                    ) );
+                }
+            }
             add_settings_error( 'hs_ppc_messages', 'ppc_approved', $ok ? 'PPC earning approved & credited to user wallet ledger.' : 'Could not approve earning.', $ok ? 'updated' : 'error' );
         } elseif ( 'reject_ppc' === $action && ! empty( $_POST['earning_id'] ) ) {
             $ok = PostPayCounterEngine::reject_earning( (int) $_POST['earning_id'] );
@@ -84,37 +158,46 @@ final class PostPayCounterAdmin {
             if ( is_array( $queue ) ) {
                 foreach ( $queue as $idx => $item ) {
                     if ( ( $item['ref_id'] ?? '' ) === $ref_id && 'pending' === ( $item['status'] ?? 'pending' ) ) {
+                        $uid = (int) ( $item['user_id'] ?? 0 );
                         if ( 'mark_wdr_paid' === $action ) {
                             $queue[ $idx ]['status']     = 'paid';
                             $queue[ $idx ]['settled_at'] = current_time( 'mysql' );
+                            if ( $uid > 0 && class_exists( NotificationEngine::class ) ) {
+                                NotificationEngine::push( $uid, array(
+                                    'type'    => 'wallet',
+                                    'icon'    => '💸',
+                                    'title'   => 'Withdrawal Paid (' . $ref_id . ')',
+                                    'message' => 'Your payout of BDT ' . number_format( (float) ( $item['amount'] ?? 0 ), 2 ) . ' has been settled.',
+                                    'url'     => home_url( '/balance/' ),
+                                ) );
+                            }
                             add_settings_error( 'hs_ppc_messages', 'wdr_paid', "Withdrawal {$ref_id} marked as Paid.", 'updated' );
                         } else {
                             $queue[ $idx ]['status']     = 'rejected';
                             $queue[ $idx ]['settled_at'] = current_time( 'mysql' );
                             UserEcosystem::record_ledger_transaction(
-                                (int) $item['user_id'],
+                                $uid,
                                 'credit',
                                 (float) $item['amount'],
                                 0,
                                 "Refund for rejected withdrawal {$ref_id}",
                                 'REFUND-' . $ref_id
                             );
+                            if ( $uid > 0 && class_exists( NotificationEngine::class ) ) {
+                                NotificationEngine::push( $uid, array(
+                                    'type'    => 'wallet',
+                                    'icon'    => '↩️',
+                                    'title'   => 'Withdrawal Refunded (' . $ref_id . ')',
+                                    'message' => 'BDT ' . number_format( (float) ( $item['amount'] ?? 0 ), 2 ) . ' was returned to your wallet balance.',
+                                    'url'     => home_url( '/balance/' ),
+                                ) );
+                            }
                             add_settings_error( 'hs_ppc_messages', 'wdr_rejected', "Withdrawal {$ref_id} rejected & refunded to user SQL ledger.", 'updated' );
                         }
                         break;
                     }
                 }
                 update_option( 'hs_pending_withdrawals_queue', $queue, false );
-            }
-        } elseif ( 'adjust_xp' === $action ) {
-            $target_user = (int) ( $_POST['target_user_id'] ?? 0 );
-            $xp_delta    = (int) ( $_POST['xp_delta'] ?? 0 );
-            $note        = sanitize_text_field( (string) ( $_POST['xp_note'] ?? 'Admin XP Adjustment' ) );
-            if ( $target_user > 0 && 0 !== $xp_delta && get_userdata( $target_user ) ) {
-                UserEcosystem::record_ledger_transaction( $target_user, 'adjustment', 0.0, $xp_delta, $note );
-                add_settings_error( 'hs_ppc_messages', 'xp_adjusted', "Adjusted {$xp_delta} Scholar XP for User #{$target_user}.", 'updated' );
-            } else {
-                add_settings_error( 'hs_ppc_messages', 'xp_err', 'Valid User ID and non-zero XP delta are required.', 'error' );
             }
         }
     }
@@ -141,7 +224,7 @@ final class PostPayCounterAdmin {
         ?>
         <div class="wrap" style="color: #f8fafc; font-family: Inter, sans-serif;">
             <h1 style="color: #20dcc5; font-size: 24px; font-weight: 800; margin-bottom: 20px;">
-                💰 HackersShikkhok PostPay Counter, Payouts &amp; Scholar XP Ledger
+                💰 HackersShikkhok Wallet Balance, PPC &amp; Payout Ledger
             </h1>
 
             <?php settings_errors( 'hs_ppc_messages' ); ?>
@@ -238,24 +321,13 @@ final class PostPayCounterAdmin {
                     </div>
 
                     <div style="background: #0b1120; border: 1px solid #1e293b; border-radius: 12px; padding: 22px;">
-                        <h2 style="color: #a78bfa; font-size: 17px; margin-top: 0; border-bottom: 1px solid #1e293b; padding-bottom: 10px;">⚡ Adjust Scholar XP</h2>
-                        <form method="POST" action="">
-                            <?php wp_nonce_field( 'hs_ppc_admin_action', 'hs_ppc_action_nonce' ); ?>
-                            <input type="hidden" name="hs_action_type" value="adjust_xp" />
-                            <p>
-                                <label style="display:block; font-weight:600; margin-bottom:4px;">Target User ID:</label>
-                                <input type="number" name="target_user_id" min="1" required style="width:100%; padding:8px; background:#020617; color:#f8fafc; border:1px solid #334155; border-radius:6px;" />
-                            </p>
-                            <p>
-                                <label style="display:block; font-weight:600; margin-bottom:4px;">XP Delta (+/-):</label>
-                                <input type="number" name="xp_delta" required placeholder="e.g. 100 or -50" style="width:100%; padding:8px; background:#020617; color:#f8fafc; border:1px solid #334155; border-radius:6px;" />
-                            </p>
-                            <p>
-                                <label style="display:block; font-weight:600; margin-bottom:4px;">Ledger Note:</label>
-                                <input type="text" name="xp_note" value="Admin Scholar XP Adjustment" style="width:100%; padding:8px; background:#020617; color:#f8fafc; border:1px solid #334155; border-radius:6px;" />
-                            </p>
-                            <button type="submit" class="button" style="background:#8b7cff; color:#fff; border:none; padding:8px 16px; border-radius:6px; font-weight:700; cursor:pointer;">Apply XP Adjustment</button>
-                        </form>
+                        <h2 style="color: #a78bfa; font-size: 17px; margin-top: 0; border-bottom: 1px solid #1e293b; padding-bottom: 10px;">🏆 Scholar XP &amp; User Levels</h2>
+                        <p style="color:#94a3b8;font-size:13px;line-height:1.5;margin:0 0 14px;">
+                            Community XP points, Lv.1–Lv.5 user ranks, and manual XP adjustments now live in their own dedicated console.
+                        </p>
+                        <a href="<?php echo esc_url( admin_url( 'admin.php?page=hs-points-rewards' ) ); ?>" class="button" style="background:#8b7cff;color:#fff;border:none;padding:8px 16px;border-radius:6px;font-weight:700;text-decoration:none;display:inline-block;">
+                            Open Points &amp; Levels →
+                        </a>
                     </div>
                 </div>
 

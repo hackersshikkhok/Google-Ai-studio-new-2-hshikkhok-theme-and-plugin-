@@ -91,21 +91,23 @@
       });
     }
 
-    // Section Up / Down Reorder
-    if (sectionList) {
-      sectionList.addEventListener('click', function (e) {
+    // Section & Sidebar Up / Down Reorder
+    var sidebarList = document.getElementById('hs-ds-sidebar-order-list');
+    [sectionList, sidebarList].forEach(function (listEl) {
+      if (!listEl) return;
+      listEl.addEventListener('click', function (e) {
         var upBtn = e.target.closest('[data-move="up"]');
         var dnBtn = e.target.closest('[data-move="down"]');
         if (!upBtn && !dnBtn) return;
         var row = (upBtn || dnBtn).closest('.hs-ds-section-row');
         if (!row) return;
         if (upBtn && row.previousElementSibling) {
-          sectionList.insertBefore(row, row.previousElementSibling);
+          listEl.insertBefore(row, row.previousElementSibling);
         } else if (dnBtn && row.nextElementSibling) {
-          sectionList.insertBefore(row.nextElementSibling, row);
+          listEl.insertBefore(row.nextElementSibling, row);
         }
       });
-    }
+    });
 
     // Live Preview Viewport Switcher (Desktop 1280px | Tablet 768px | Mobile 390px)
     document.querySelectorAll('[data-viewport-w]').forEach(function (btn) {
@@ -143,6 +145,18 @@
         });
       }
 
+      var sbOrder = [];
+      var sbVisibility = {};
+      if (sidebarList) {
+        sidebarList.querySelectorAll('.hs-ds-section-row').forEach(function (row) {
+          var wk = row.getAttribute('data-sidebar-key');
+          if (!wk) return;
+          sbOrder.push(wk);
+          var wCb = row.querySelector('[data-sb-vis]');
+          sbVisibility[wk] = wCb && wCb.checked ? 1 : 0;
+        });
+      }
+
       return {
         tokens: {
           preset: val('ds_preset'),
@@ -167,6 +181,18 @@
           show_metrics: checked('ds_hero_show_metrics')
         },
         cards: {
+          desktop_layout: val('ds_card_desktop_layout') || 'vertical_top',
+          mobile_layout: val('ds_card_mobile_layout') || 'horizontal_left',
+          popular_desktop_layout: val('ds_card_popular_desktop') || 'inherit',
+          popular_mobile_layout: val('ds_card_popular_mobile') || 'spotlight_left',
+          latest_desktop_layout: val('ds_card_latest_desktop') || 'inherit',
+          latest_mobile_layout: val('ds_card_latest_mobile') || 'spotlight_left',
+          featured_desktop_layout: val('ds_card_featured_desktop') || 'inherit',
+          featured_mobile_layout: val('ds_card_featured_mobile') || 'inherit',
+          tutorials_desktop_layout: val('ds_card_tutorials_desktop') || 'inherit',
+          tutorials_mobile_layout: val('ds_card_tutorials_mobile') || 'inherit',
+          pulse_desktop_layout: val('ds_card_pulse_desktop') || 'inherit',
+          pulse_mobile_layout: val('ds_card_pulse_mobile') || 'inherit',
           featured_spotlight_variant: val('ds_v_spotlight'),
           latest_feed_variant: val('ds_v_latest'),
           tools_variant: val('ds_v_tools'),
@@ -190,10 +216,14 @@
             academy_showcase: parseInt(val('ds_cnt_academy') || '4', 10),
             tech_hardware_pulse: parseInt(val('ds_cnt_pulse') || '4', 10),
             tutorials_grid: parseInt(val('ds_cnt_tutorials') || '4', 10),
-            popular_sidebar: parseInt(val('ds_cnt_popular') || '5', 10),
+            popular_sidebar: parseInt(val('ds_cnt_popular') || '4', 10),
             qa_sidebar: parseInt(val('ds_cnt_qa') || '3', 10),
-            contributors: parseInt(val('ds_cnt_contrib') || '3', 10)
+            contributors: parseInt(val('ds_cnt_contrib') || '5', 10)
           }
+        },
+        sidebar: {
+          order: sbOrder,
+          visibility: sbVisibility
         },
         responsive: {
           desktop_grid_cols: parseInt(val('ds_resp_desktop') || '2', 10),

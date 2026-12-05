@@ -1,11 +1,11 @@
-=== Hackers শিক্ষক Core Engine (v4.0 Complete Ecosystem) ===
+=== Hackers শিক্ষক Core Engine (v6.3.0) ===
 Contributors: hackersshikkhok
 Donate link: https://hackersshikkhok.com
 Tags: cybersecurity, coding, developer-tools, creator-studio, ai-autopilot, bangla
 Requires at least: 6.4
 Tested up to: 6.7
 Requires PHP: 8.2
-Stable tag: 4.0.0
+Stable tag: 6.3.0
 License: GPLv2 or later
 License URI: https://hackersshikkhok.com
 

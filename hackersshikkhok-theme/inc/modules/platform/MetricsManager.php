@@ -208,6 +208,16 @@ class MetricsManager {
         ) );
         update_option( '_hs_reported_content_queue', array_slice( $queue, 0, 200 ) );
 
+        if ( class_exists( '\HackersShikkhok\Theme\Modules\Community\NotificationEngine' ) ) {
+            \HackersShikkhok\Theme\Modules\Community\NotificationEngine::notify_admins( array(
+                'type'    => 'moderation',
+                'icon'    => '🚩',
+                'title'   => 'Content Reported for Review',
+                'message' => ( get_the_title( $post_id ) ?: 'Content #' . $post_id ) . ' (' . $reason . ')',
+                'url'     => admin_url( 'admin.php?page=hs-moderation' ),
+            ) );
+        }
+
         wp_send_json_success( array(
             'success' => true,
             'message' => 'Report submitted successfully. Our security and moderation team will inspect this content.',

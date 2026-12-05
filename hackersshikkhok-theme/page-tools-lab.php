@@ -37,7 +37,7 @@ if ( '' !== $requested_slug ) {
 get_header();
 ?>
 
-<main id="primary" class="site-main hs-tools-super-platform" style="background:#080D17; min-height:100vh;">
+<main id="primary" class="site-main hs-tools-super-platform" style="background:var(--hs-bg); min-height:100vh;">
     <?php
     if ( $active_tool ) {
         get_template_part( 'template-parts/tool-single-workspace', null, array(

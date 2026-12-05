@@ -32,18 +32,6 @@ final class BookmarksAndNotifications {
             'permission_callback' => static fn() => is_user_logged_in(),
             'callback'            => array( self::class, 'toggle_bookmark' ),
         ) );
-
-        register_rest_route( 'hackersshikkhok/v1', '/notifications', array(
-            'methods'             => 'GET',
-            'permission_callback' => static fn() => is_user_logged_in(),
-            'callback'            => array( self::class, 'get_notifications' ),
-        ) );
-
-        register_rest_route( 'hackersshikkhok/v1', '/notifications/mark-read', array(
-            'methods'             => 'POST',
-            'permission_callback' => static fn() => is_user_logged_in(),
-            'callback'            => array( self::class, 'mark_notifications_read' ),
-        ) );
     }
 
     public static function get_bookmarks( WP_REST_Request $request ): WP_REST_Response {
@@ -92,43 +80,5 @@ final class BookmarksAndNotifications {
             'is_bookmarked' => 'added' === $action,
             'total_saved'   => count( $bookmarks ),
         ), 200 );
-    }
-
-    public static function get_notifications( WP_REST_Request $request ): WP_REST_Response {
-        $user_id = get_current_user_id();
-        $notifications = (array) get_user_meta( $user_id, '_hs_user_notifications', true );
-
-        if ( empty( $notifications ) ) {
-            $notifications = array(
-                array(
-                    'id'        => 'notif_welcome',
-                    'title'     => 'Welcome to HackersShikkhok Super Platform!',
-                    'body'      => 'Explore our Cyber Academy, Hardware Lab, Engineering Calculators, and Creator Studio.',
-                    'type'      => 'system',
-                    'read'      => false,
-                    'timestamp' => gmdate( 'c' ),
-                ),
-            );
-        }
-
-        $unread_count = count( array_filter( $notifications, fn( $n ) => empty( $n['read'] ) ) );
-
-        return new WP_REST_Response( array(
-            'unread_count'  => $unread_count,
-            'notifications' => array_values( $notifications ),
-        ), 200 );
-    }
-
-    public static function mark_notifications_read( WP_REST_Request $request ): WP_REST_Response {
-        $user_id = get_current_user_id();
-        $notifications = (array) get_user_meta( $user_id, '_hs_user_notifications', true );
-
-        foreach ( $notifications as &$n ) {
-            $n['read'] = true;
-        }
-
-        update_user_meta( $user_id, '_hs_user_notifications', $notifications );
-
-        return new WP_REST_Response( array( 'success' => true, 'unread_count' => 0 ), 200 );
     }
 }

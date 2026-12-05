@@ -262,9 +262,14 @@ final class UserEcosystem {
             return new \WP_REST_Response( array( 'success' => false, 'message' => 'File exceeds 5MB limit.' ), 400 );
         }
 
-        $allowed = array( 'image/jpeg', 'image/png', 'image/webp', 'image/gif' );
-        $finfo   = function_exists( 'mime_content_type' ) ? (string) mime_content_type( $file['tmp_name'] ) : (string) ( $file['type'] ?? '' );
-        if ( ! in_array( $finfo, $allowed, true ) ) {
+        $allowed      = array( 'image/jpeg', 'image/png', 'image/webp', 'image/gif' );
+        $allowed_exts = array( 'jpg', 'jpeg', 'png', 'webp', 'gif' );
+        $finfo        = function_exists( 'mime_content_type' ) ? (string) @mime_content_type( $file['tmp_name'] ) : '';
+        $img_info     = function_exists( 'getimagesize' ) ? @getimagesize( $file['tmp_name'] ) : false;
+        $ext_check    = wp_check_filetype( (string) ( $file['name'] ?? '' ) );
+        $ext          = strtolower( (string) ( $ext_check['ext'] ?? '' ) );
+        $detected     = is_array( $img_info ) && ! empty( $img_info['mime'] ) ? (string) $img_info['mime'] : ( '' !== $finfo ? $finfo : (string) ( $file['type'] ?? '' ) );
+        if ( ! in_array( $detected, $allowed, true ) && ! in_array( $ext, $allowed_exts, true ) ) {
             return new \WP_REST_Response( array( 'success' => false, 'message' => 'Only JPG, PNG, WebP, or GIF images are allowed.' ), 400 );
         }
 
@@ -308,11 +313,12 @@ final class UserEcosystem {
             return new \WP_REST_Response( array( 'success' => false, 'message' => 'Permission denied to trash post.' ), 403 );
         }
 
-        if ( empty( $title ) || empty( wp_strip_all_tags( $content ) ) ) {
+        $has_body_content = '' !== trim( wp_strip_all_tags( $content ) ) || false !== stripos( $content, '<img' );
+        if ( empty( $title ) || ! $has_body_content ) {
             return new \WP_REST_Response( array( 'success' => false, 'message' => 'Title and article body cannot be empty.' ), 400 );
         }
 
-        $valid_types = array( 'tutorials', 'code', 'tools', 'device_review', 'device_price', 'tech_news', 'post' );
+        $valid_types = array( 'post', 'tutorials', 'code', 'tools', 'cyber', 'troubleshooting', 'projects', 'device_review', 'device_price', 'tech_news', 'hs_question' );
         if ( ! in_array( $type, $valid_types, true ) ) {
             $type = 'tutorials';
         }
@@ -757,7 +763,7 @@ final class UserEcosystem {
     public static function get_user_articles( int $user_id ): array {
         $posts_query = new \WP_Query( array(
             'author'         => $user_id,
-            'post_type'      => array( 'post', 'tutorials', 'code', 'tools', 'device_review', 'device_price', 'tech_news' ),
+            'post_type'      => array( 'post', 'tutorials', 'code', 'tools', 'cyber', 'troubleshooting', 'projects', 'device_review', 'device_price', 'tech_news', 'hs_question' ),
             'post_status'    => array( 'publish', 'draft', 'pending' ),
             'posts_per_page' => 50,
             'orderby'        => 'date',

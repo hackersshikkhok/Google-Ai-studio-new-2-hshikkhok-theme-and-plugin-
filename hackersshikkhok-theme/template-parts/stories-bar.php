@@ -44,7 +44,14 @@ $self_has_stories  = isset( $user_stories[ $current_user_id ] );
 $self_stories_json = $self_has_stories ? wp_json_encode( $user_stories[ $current_user_id ] ) : '[]';
 ?>
 
+<section class="hs-hub-section hs-sec-stories_bar" aria-label="Member Stories">
 <div class="hs-messenger-stories-wrap" id="hs-stories-section">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding:0 2px;">
+        <span style="font-size:12px;font-weight:800;color:var(--hs-text-main);display:inline-flex;align-items:center;gap:6px;">
+            <span aria-hidden="true">⭕</span> Member Stories
+        </span>
+        <span style="font-size:11px;color:var(--hs-text-muted);font-family:var(--font-mono);">24h Live</span>
+    </div>
     <div class="hs-stories-scroll-box" id="hs-stories-scroll-box">
         <!-- 1. Self Story Node -->
         <div class="hs-story-circle-item self-node <?php echo $self_has_stories ? 'has-unviewed' : ''; ?>" id="hs-self-story-node" onclick="handleHsSelfStoryClick(event)" title="My Story / Add Story" aria-label="My Story">
@@ -77,6 +84,7 @@ $self_stories_json = $self_has_stories ? wp_json_encode( $user_stories[ $current
         <?php endforeach; ?>
     </div>
 </div>
+</section>
 
 <!-- Immersive Story Viewer Modal -->
 <div id="hs-story-viewer-modal" class="hs-story-viewer-modal" style="display: none;">

@@ -35,32 +35,53 @@ function hs_get_default_settings(): array {
         'home_hero_title'           => 'Cybersecurity, Dev Tools & Tech Guides',
         'home_hero_subtitle'        => 'Practical articles, free interactive courses, and 100% private in-browser tools.',
         'enable_ai_voice_reader'    => 1,
-        'enable_stories_bar'        => 1,
+        'enable_stories_bar'        => 0,
         'enable_notifications_bell' => 1,
         'header_search_position'    => 'below_header',
-        'featured_category'         => 'notice',
-        'featured_notices_count'    => 2,
+        'featured_category'         => '',
+        'featured_notices_count'    => 3,
+        'featured_posts_count'      => 3,
         'popular_weight_likes'      => 1.0,
         'popular_weight_comments'   => 1.5,
         'popular_weight_views'      => 0.5,
-        'popular_posts_count'          => 5,
+        'popular_posts_count'          => 4,
         'latest_posts_count'           => 6,
+        'latest_show_filter_bar'       => 0,
         'trending_posts_count'         => 6,
         'trending_slider_source'       => 'score',
         'trending_slider_category'     => '',
         'trending_slider_post_ids'     => '',
         'trending_slider_autoplay_sec' => 5,
         'trending_slider_post_types'   => 'all_editorial',
+        'categories_count'             => 8,
+        'categories_selected_slugs'    => '',
         'featured_tools_count'         => 4,
+        'tools_show_filter_tabs'       => 0,
+        'tools_center_banner_title'    => 'Tools Center',
+        'tools_center_banner_desc'     => 'Explore 100% browser-private security, crypto, DNS, JSON & coding utilities.',
         'qa_showcase_count'            => 3,
         'academy_courses_count'        => 4,
+        'courses_show_filter_tabs'     => 0,
         'tutorials_count'              => 4,
         'top_contributors_count'       => 3,
 
-        // Homepage Section Toggles & Ordering (Content-First for Readers & AdSense)
-        'home_show_hero_shortcuts'         => 1,
+        // Homepage Section Toggles, Card Layouts & Ordering
+        'card_layout_desktop'              => 'vertical_top',
+        'card_layout_mobile'               => 'horizontal_left',
+        'card_layout_popular_desktop'      => 'inherit',
+        'card_layout_popular_mobile'       => 'spotlight_left',
+        'card_layout_latest_desktop'       => 'inherit',
+        'card_layout_latest_mobile'        => 'spotlight_left',
+        'card_layout_featured_desktop'     => 'inherit',
+        'card_layout_featured_mobile'      => 'inherit',
+        'card_layout_tutorials_desktop'    => 'inherit',
+        'card_layout_tutorials_mobile'     => 'inherit',
+        'card_layout_pulse_desktop'        => 'inherit',
+        'card_layout_pulse_mobile'         => 'inherit',
+        'home_show_hero_shortcuts'         => 0,
         'home_show_ecosystem_bar'          => 0,
-        'home_show_trending_slider'        => 1,
+        'home_show_search_bar'             => 0,
+        'home_show_trending_slider'        => 0,
         'home_show_featured_notices'       => 1,
         'home_show_categories'             => 1,
         'home_show_latest_feed'            => 1,
@@ -69,17 +90,27 @@ function hs_get_default_settings(): array {
         'home_show_featured_tools'         => 1,
         'home_show_tools_gateway'          => 0,
         'home_show_academy_courses'        => 1,
-        'home_show_tutorials'              => 1,
-        'home_show_video_hub'              => 1,
-        'home_show_community_leaderboard'  => 1,
-        'home_show_author_cta'             => 1,
+        'home_show_tutorials'              => 0,
+        'home_show_video_hub'              => 0,
+        'home_show_community_leaderboard'  => 0,
+        'home_show_leaderboard_section'  => 1,
+        'home_show_author_cta'             => 0,
         'home_curated_post_ids'            => '',
         'home_section_order'               => array(
-            'content_community_split',
-            'featured_tools',
-            'academy_courses',
-            'categories',
-            'tutorials',
+            'featured_spotlight',
+            'popular_posts',
+            'latest_split_hub',
+            'pillars_directory',
+            'community_forum',
+            'tools_showcase',
+            'academy_showcase',
+            'community_leaderboard',
+            'stories_bar',
+            'hero_trending',
+            'search_bar',
+            'notice_bar',
+            'tech_hardware_pulse',
+            'tutorials_grid',
             'video_hub',
             'author_cta',
         ),
@@ -114,10 +145,10 @@ function hs_get_default_settings(): array {
 
         // Tab 3: AI & API Keys
         'emergency_kill_switch'     => 0,
-        'enable_ai_autopilot'       => 0,
+        'enable_ai_autopilot'       => 1,
         'enable_ai_tutor'           => 1,
-        'autopilot_publishing_mode' => 'draft_first',
-        'autopilot_min_quality'     => 85,
+        'autopilot_publishing_mode' => 'auto_publish',
+        'autopilot_min_quality'     => 82,
         'autopilot_max_retries'     => 2,
         'gemini_api_key'            => '',
         'openai_api_key'            => '',
@@ -141,6 +172,14 @@ function hs_get_default_settings(): array {
         'enable_branded_email'      => 1,
         'enable_passkey_geo'        => 1,
         'rest_rate_limit_rpm'       => 120,
+        'smtp_enabled'              => 0,
+        'smtp_host'                 => '',
+        'smtp_port'                 => 587,
+        'smtp_encryption'           => 'tls',
+        'smtp_username'             => '',
+        'smtp_password'             => '',
+        'smtp_from_email'           => 'admin@hackersshikkhok.com',
+        'smtp_from_name'            => 'HackersShikkhok',
 
         // Tab 6: Performance & Cache
         'enable_transient_cache'    => 1,
@@ -214,10 +253,41 @@ function hs_sync_legacy_options( array $settings ): void {
 
     update_option( 'hs_enable_ai_autopilot', ! empty( $settings['enable_ai_autopilot'] ) );
     update_option( 'hs_autopilot_enabled', ! empty( $settings['enable_ai_autopilot'] ) );
-    update_option( 'hs_autopilot_publishing_mode', (string) ( $settings['autopilot_publishing_mode'] ?? 'draft_first' ) );
-    update_option( 'hs_autopilot_min_quality_score', (int) ( $settings['autopilot_min_quality'] ?? 85 ) );
+    update_option( 'hs_autopilot_publishing_mode', (string) ( $settings['autopilot_publishing_mode'] ?? 'auto_publish' ) );
+    update_option( 'hs_autopilot_min_quality_score', (int) ( $settings['autopilot_min_quality'] ?? 82 ) );
     update_option( 'hs_autopilot_max_retries', (int) ( $settings['autopilot_max_retries'] ?? 2 ) );
     update_option( 'hs_emergency_kill_switch', ! empty( $settings['emergency_kill_switch'] ) );
+    update_option( 'hs_global_emergency_stop_all_automation', ! empty( $settings['emergency_kill_switch'] ) );
+
+    $gemini_key = trim( (string) ( $settings['gemini_api_key'] ?? '' ) );
+    $openai_key = trim( (string) ( $settings['openai_api_key'] ?? '' ) );
+    $claude_key = trim( (string) ( $settings['claude_api_key'] ?? '' ) );
+
+    if ( '' !== $gemini_key ) {
+        update_option( 'hs_gemini_api_key', $gemini_key );
+    }
+    if ( '' !== $openai_key ) {
+        update_option( 'hs_openai_api_key', $openai_key );
+    }
+    if ( '' !== $claude_key ) {
+        update_option( 'hs_anthropic_api_key', $claude_key );
+    }
+
+    if ( class_exists( '\\HackersShikkhok\\Theme\\Modules\\AI\\ApiRotationManager' ) ) {
+        if ( '' !== $gemini_key ) {
+            \HackersShikkhok\Theme\Modules\AI\ApiRotationManager::upsert_key_into_pool( 'gemini', $gemini_key, 'Settings Panel Gemini Key' );
+        }
+        if ( '' !== $openai_key ) {
+            \HackersShikkhok\Theme\Modules\AI\ApiRotationManager::upsert_key_into_pool( 'openai', $openai_key, 'Settings Panel OpenAI Key' );
+        }
+        if ( '' !== $claude_key ) {
+            \HackersShikkhok\Theme\Modules\AI\ApiRotationManager::upsert_key_into_pool( 'claude', $claude_key, 'Settings Panel Claude Key' );
+        }
+    }
+
+    if ( class_exists( '\\HackersShikkhok\\Theme\\Modules\\AI\\AutopilotScheduler' ) ) {
+        \HackersShikkhok\Theme\Modules\AI\AutopilotScheduler::sync_cron_schedule( ! empty( $settings['enable_ai_autopilot'] ) && empty( $settings['emergency_kill_switch'] ) );
+    }
 
     update_option( 'hs_core_master_switches', array(
         'emergency_kill_switch' => ! empty( $settings['emergency_kill_switch'] ),

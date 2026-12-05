@@ -52,11 +52,13 @@ function hs_sanitize_master_settings( mixed $input ): array {
         'general'        => array(
             'top_notice_enabled',
             'enable_ai_voice_reader', 'enable_stories_bar', 'enable_notifications_bell',
-            'home_show_hero_shortcuts', 'home_show_ecosystem_bar', 'home_show_trending_slider', 'home_show_featured_notices',
+            'home_show_hero_shortcuts', 'home_show_ecosystem_bar', 'home_show_search_bar',
+            'home_show_trending_slider', 'home_show_featured_notices',
             'home_show_categories', 'home_show_latest_feed', 'home_show_popular_posts',
             'home_show_qa_showcase', 'home_show_featured_tools', 'home_show_tools_gateway',
             'home_show_academy_courses', 'home_show_tutorials', 'home_show_video_hub',
-            'home_show_community_leaderboard', 'home_show_author_cta',
+            'home_show_community_leaderboard', 'home_show_leaderboard_section', 'home_show_author_cta',
+            'latest_show_filter_bar', 'tools_show_filter_tabs', 'courses_show_filter_tabs',
         ),
         'content_single' => array(
             'enable_toc', 'enable_sticky_action_bar', 'enable_author_box',
@@ -71,7 +73,7 @@ function hs_sanitize_master_settings( mixed $input ): array {
         ),
         'ai'             => array( 'emergency_kill_switch', 'enable_ai_autopilot', 'enable_ai_tutor' ),
         'seo'            => array( 'enable_schema_jsonld', 'enable_og_meta', 'enable_xml_sitemap', 'enable_auto_linking', 'enable_auto_ads_txt' ),
-        'security'       => array( 'enable_content_lock', 'enable_video_shield', 'enable_branded_auth', 'enable_branded_email', 'enable_passkey_geo' ),
+        'security'       => array( 'enable_content_lock', 'enable_video_shield', 'enable_branded_auth', 'enable_branded_email', 'enable_passkey_geo', 'smtp_enabled' ),
         'performance'    => array( 'enable_transient_cache', 'conditional_assets_only', 'defer_non_critical_js', 'disable_wp_emojis' ),
     );
 
@@ -85,16 +87,31 @@ function hs_sanitize_master_settings( mixed $input ): array {
     // Text, Select, Color & Numeric fields
     $text_fields = array(
         'brand_name', 'brand_tagline', 'color_preset', 'default_color_mode', 'header_search_position',
+        'card_layout_desktop', 'card_layout_mobile',
+        'card_layout_popular_desktop', 'card_layout_popular_mobile',
+        'card_layout_latest_desktop', 'card_layout_latest_mobile',
+        'card_layout_featured_desktop', 'card_layout_featured_mobile',
+        'card_layout_tutorials_desktop', 'card_layout_tutorials_mobile',
+        'card_layout_pulse_desktop', 'card_layout_pulse_mobile',
         'top_notice_badge', 'top_notice_text', 'top_notice_cta', 'top_notice_url',
         'home_hero_kicker', 'home_hero_title', 'home_hero_subtitle',
-        'featured_category', 'home_curated_post_ids',
+        'featured_category', 'home_curated_post_ids', 'categories_selected_slugs',
+        'tools_center_banner_title', 'tools_center_banner_desc',
         'trending_slider_source', 'trending_slider_category', 'trending_slider_post_ids', 'trending_slider_post_types',
         'autopilot_publishing_mode', 'gsc_verification_token', 'indexnow_api_key',
         'adsense_publisher_id', 'gemini_api_key', 'openai_api_key', 'claude_api_key',
+        'smtp_host', 'smtp_encryption', 'smtp_username', 'smtp_from_email', 'smtp_from_name',
     );
     foreach ( $text_fields as $key ) {
         if ( array_key_exists( $key, $raw ) ) {
             $updated[ $key ] = sanitize_text_field( wp_unslash( (string) $raw[ $key ] ) );
+        }
+    }
+    if ( 'security' === $tab ) {
+        if ( ! empty( $raw['smtp_clear_password'] ) ) {
+            $updated['smtp_password'] = '';
+        } elseif ( isset( $raw['smtp_password'] ) && '' !== trim( (string) $raw['smtp_password'] ) ) {
+            $updated['smtp_password'] = (string) wp_unslash( (string) $raw['smtp_password'] );
         }
     }
 
@@ -132,12 +149,14 @@ function hs_sanitize_master_settings( mixed $input ): array {
     }
 
     $int_bounds = array(
-        'featured_notices_count' => array( 1, 8 ),
+        'featured_notices_count' => array( 1, 12 ),
+        'featured_posts_count'   => array( 1, 12 ),
         'popular_posts_count'          => array( 1, 24 ),
         'latest_posts_count'           => array( 1, 30 ),
+        'categories_count'             => array( 2, 24 ),
         'trending_posts_count'         => array( 1, 12 ),
         'trending_slider_autoplay_sec' => array( 2, 20 ),
-        'featured_tools_count'         => array( 4, 24 ),
+        'featured_tools_count'         => array( 2, 24 ),
         'qa_showcase_count'      => array( 1, 12 ),
         'academy_courses_count'  => array( 1, 12 ),
         'tutorials_count'        => array( 1, 12 ),
@@ -147,11 +166,100 @@ function hs_sanitize_master_settings( mixed $input ): array {
         'autopilot_max_retries'  => array( 0, 5 ),
         'ai_daily_request_limit' => array( 10, 10000 ),
         'rest_rate_limit_rpm'    => array( 10, 5000 ),
+        'smtp_port'              => array( 1, 65535 ),
         'cache_ttl_seconds'      => array( 60, 86400 ),
     );
     foreach ( $int_bounds as $int_key => list( $min, $max ) ) {
         if ( array_key_exists( $int_key, $raw ) ) {
             $updated[ $int_key ] = max( $min, min( $max, (int) $raw[ $int_key ] ) );
+        }
+    }
+
+    if ( 'general' === $tab && class_exists( '\HackersShikkhok\Theme\Core\DesignSystemManager' ) ) {
+        $ds_vis_map = array(
+            'enable_stories_bar'            => 'stories_bar',
+            'home_show_trending_slider'     => 'hero_trending',
+            'home_show_search_bar'          => 'search_bar',
+            'home_show_featured_notices'    => 'featured_spotlight',
+            'home_show_popular_posts'       => 'popular_posts',
+            'home_show_latest_feed'         => 'latest_split_hub',
+            'home_show_featured_tools'      => 'tools_showcase',
+            'home_show_academy_courses'     => 'academy_showcase',
+            'home_show_leaderboard_section' => 'community_leaderboard',
+            'home_show_qa_showcase'         => 'community_forum',
+            'home_show_categories'          => 'pillars_directory',
+            'home_show_tutorials'           => 'tutorials_grid',
+            'home_show_video_hub'           => 'video_hub',
+            'home_show_author_cta'          => 'author_cta',
+        );
+        $sync_ds = static function ( array $cfg ) use ( $updated, $raw, $ds_vis_map ): array {
+            if ( ! isset( $cfg['tokens'] ) || ! is_array( $cfg['tokens'] ) ) {
+                $cfg['tokens'] = array();
+            }
+            $cfg['tokens']['color_mode'] = (string) ( $updated['default_color_mode'] ?? 'system' );
+            $cfg['tokens']['primary']    = (string) ( $updated['primary_color'] ?? '#2563EB' );
+            $cfg['tokens']['secondary']  = (string) ( $updated['secondary_color'] ?? '#4F46E5' );
+
+            if ( ! isset( $cfg['cards'] ) || ! is_array( $cfg['cards'] ) ) {
+                $cfg['cards'] = array();
+            }
+            $cfg['cards']['desktop_layout'] = (string) ( $updated['card_layout_desktop'] ?? 'vertical_top' );
+            $cfg['cards']['mobile_layout']  = (string) ( $updated['card_layout_mobile'] ?? 'horizontal_left' );
+            foreach ( array( 'popular', 'latest', 'featured', 'tutorials', 'pulse' ) as $sec_k ) {
+                if ( isset( $updated[ 'card_layout_' . $sec_k . '_desktop' ] ) ) {
+                    $cfg['cards'][ $sec_k . '_desktop_layout' ] = (string) $updated[ 'card_layout_' . $sec_k . '_desktop' ];
+                }
+                if ( isset( $updated[ 'card_layout_' . $sec_k . '_mobile' ] ) ) {
+                    $cfg['cards'][ $sec_k . '_mobile_layout' ] = (string) $updated[ 'card_layout_' . $sec_k . '_mobile' ];
+                }
+            }
+
+            if ( ! isset( $cfg['hero'] ) || ! is_array( $cfg['hero'] ) ) {
+                $cfg['hero'] = array();
+            }
+            $cfg['hero']['count']         = (int) ( $updated['trending_posts_count'] ?? 6 );
+            $cfg['hero']['autoplay_sec']  = (int) ( $updated['trending_slider_autoplay_sec'] ?? 5 );
+            $cfg['hero']['curated_ids']   = (string) ( $updated['trending_slider_post_ids'] ?? '' );
+            $cfg['hero']['category_slug'] = (string) ( $updated['trending_slider_category'] ?? '' );
+
+            if ( ! isset( $cfg['sections'] ) || ! is_array( $cfg['sections'] ) ) {
+                $cfg['sections'] = array();
+            }
+            if ( ! isset( $cfg['sections']['counts'] ) || ! is_array( $cfg['sections']['counts'] ) ) {
+                $cfg['sections']['counts'] = array();
+            }
+            $cfg['sections']['counts']['featured_spotlight'] = (int) ( $updated['featured_posts_count'] ?? 3 );
+            $cfg['sections']['counts']['latest_feed']        = (int) ( $updated['latest_posts_count'] ?? 6 );
+            $cfg['sections']['counts']['categories_grid']    = (int) ( $updated['categories_count'] ?? 8 );
+            $cfg['sections']['counts']['tools_showcase']     = (int) ( $updated['featured_tools_count'] ?? 4 );
+            $cfg['sections']['counts']['academy_showcase']   = (int) ( $updated['academy_courses_count'] ?? 4 );
+            $cfg['sections']['counts']['tutorials_grid']     = (int) ( $updated['tutorials_count'] ?? 4 );
+            $cfg['sections']['counts']['popular_sidebar']    = (int) ( $updated['popular_posts_count'] ?? 4 );
+            $cfg['sections']['counts']['qa_sidebar']         = (int) ( $updated['qa_showcase_count'] ?? 3 );
+            $cfg['sections']['counts']['contributors']       = (int) ( $updated['top_contributors_count'] ?? 5 );
+            $cfg['sections']['spotlight_ids']                = (string) ( $updated['home_curated_post_ids'] ?? '' );
+            $cfg['sections']['featured_category']            = (string) ( $updated['featured_category'] ?? '' );
+            $cfg['sections']['categories_slugs']             = (string) ( $updated['categories_selected_slugs'] ?? '' );
+
+            if ( ! isset( $cfg['sections']['visibility'] ) || ! is_array( $cfg['sections']['visibility'] ) ) {
+                $cfg['sections']['visibility'] = array();
+            }
+            foreach ( $ds_vis_map as $m_key => $ds_sec ) {
+                $cfg['sections']['visibility'][ $ds_sec ] = ! empty( $updated[ $m_key ] ) ? 1 : 0;
+            }
+            if ( array_key_exists( 'home_section_order', $raw ) && is_array( $updated['home_section_order'] ?? null ) ) {
+                $cfg['sections']['order'] = $updated['home_section_order'];
+            }
+            return $cfg;
+        };
+
+        $live_ds = \HackersShikkhok\Theme\Core\DesignSystemManager::get_live();
+        update_option( \HackersShikkhok\Theme\Core\DesignSystemManager::OPT_LIVE, $sync_ds( $live_ds ), true );
+
+        $draft_raw = get_option( \HackersShikkhok\Theme\Core\DesignSystemManager::OPT_DRAFT, array() );
+        if ( is_array( $draft_raw ) && ! empty( $draft_raw ) ) {
+            $draft_ds = \HackersShikkhok\Theme\Core\DesignSystemManager::get_draft();
+            update_option( \HackersShikkhok\Theme\Core\DesignSystemManager::OPT_DRAFT, $sync_ds( $draft_ds ), false );
         }
     }
 
@@ -170,6 +278,7 @@ add_action( 'admin_post_hs_maintenance_action', static function (): void {
 
     $action_type = isset( $_POST['hs_action'] ) ? sanitize_key( wp_unslash( (string) $_POST['hs_action'] ) ) : '';
     $notice      = 'done';
+    $redirect_tab = 'performance';
 
     if ( 'purge_cache' === $action_type ) {
         hs_purge_all_caches();
@@ -177,13 +286,26 @@ add_action( 'admin_post_hs_maintenance_action', static function (): void {
     } elseif ( 'sync_pages' === $action_type ) {
         hs_run_one_time_theme_provisioning( true );
         $notice = 'pages_synced';
+    } elseif ( 'test_smtp' === $action_type ) {
+        $redirect_tab = 'security';
+        $to           = sanitize_email( (string) ( $_POST['hs_test_email_to'] ?? get_option( 'admin_email' ) ) );
+        if ( ! is_email( $to ) ) {
+            $notice = 'smtp_invalid_to';
+        } else {
+            $sent = wp_mail(
+                $to,
+                'HackersShikkhok SMTP & Email Transport Verification',
+                '<p>Hello,</p><p>Your WordPress email delivery and SMTP transport test from <strong>HackersShikkhok</strong> succeeded cleanly without PHPMailer errors.</p>'
+            );
+            $notice = $sent ? 'smtp_test_ok' : 'smtp_test_fail';
+        }
     }
 
     wp_safe_redirect(
         add_query_arg(
             array(
                 'page'      => 'hs-theme-settings',
-                'tab'       => 'performance',
+                'tab'       => $redirect_tab,
                 'hs_notice' => $notice,
             ),
             admin_url( 'admin.php' )
@@ -225,7 +347,7 @@ function hs_render_unified_settings_page(): void {
             <div>
                 <h1>🛡️ HackersShikkhok Ecosystem Control Center</h1>
                 <p>Progressive-disclosure Design Studio (Draft/Live Preview &amp; Snapshots), Decoupled Platform Notices, AI Governance, SEO/AdSense automation, security policies, and performance controls.</p>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+                <div class="hs-admin-hero-actions" style="margin-top:8px;">
                     <a class="button button-secondary" href="<?php echo esc_url( admin_url( 'admin.php?page=hs-control-center' ) ); ?>">🛡️ Control Overview</a>
                     <a class="button button-secondary" href="<?php echo esc_url( admin_url( 'admin.php?page=hs-autopilot-bots' ) ); ?>">🤖 Autopilots &amp; Bots</a>
                     <a class="button button-secondary" href="<?php echo esc_url( admin_url( 'admin.php?page=hs-api-rotator' ) ); ?>">🔑 API Rotation</a>
@@ -239,6 +361,12 @@ function hs_render_unified_settings_page(): void {
             <div class="notice notice-success is-dismissible"><p>✅ All theme transients and object caches have been purged.</p></div>
         <?php elseif ( 'pages_synced' === $notice ) : ?>
             <div class="notice notice-success is-dismissible"><p>✅ Permanent platform pages, legal pages, and rewrite rules synchronized.</p></div>
+        <?php elseif ( 'smtp_test_ok' === $notice ) : ?>
+            <div class="notice notice-success is-dismissible"><p>✅ Test email dispatched cleanly!</p></div>
+        <?php elseif ( 'smtp_test_fail' === $notice ) : ?>
+            <div class="notice notice-error is-dismissible"><p>⚠️ Email transport did not send. If PHP <code>mail()</code> is disabled on your host, enable SMTP below and enter valid SMTP credentials.</p></div>
+        <?php elseif ( 'smtp_invalid_to' === $notice ) : ?>
+            <div class="notice notice-warning is-dismissible"><p>Please enter a valid recipient email address for the test email.</p></div>
         <?php endif; ?>
 
         <?php settings_errors(); ?>
@@ -285,10 +413,10 @@ function hs_render_unified_settings_page(): void {
                 </div>
 
                 <div class="hs-ds-mode-bar" id="hs-ds-mode-switcher" role="tablist">
-                    <button type="button" class="hs-ds-mode-btn is-active" data-ds-pane="basic">1. Basic (Quick Setup)</button>
-                    <button type="button" class="hs-ds-mode-btn" data-ds-pane="advanced">2. Advanced (Sections, Variants &amp; Sorting)</button>
-                    <button type="button" class="hs-ds-mode-btn" data-ds-pane="responsive">3. Responsive Grid &amp; Mobile Rules</button>
-                    <button type="button" class="hs-ds-mode-btn" data-ds-pane="snapshots">4. Snapshots &amp; JSON Export</button>
+                    <button type="button" class="hs-ds-mode-btn is-active" role="tab" aria-selected="true" data-ds-pane="basic">1. Basic (Quick Setup)</button>
+                    <button type="button" class="hs-ds-mode-btn" role="tab" aria-selected="false" data-ds-pane="advanced">2. Advanced (Sections, Variants &amp; Sorting)</button>
+                    <button type="button" class="hs-ds-mode-btn" role="tab" aria-selected="false" data-ds-pane="responsive">3. Responsive Grid &amp; Mobile Rules</button>
+                    <button type="button" class="hs-ds-mode-btn" role="tab" aria-selected="false" data-ds-pane="snapshots">4. Snapshots &amp; JSON Export</button>
                 </div>
 
                 <div class="hs-ds-studio-grid">
@@ -382,7 +510,89 @@ function hs_render_unified_settings_page(): void {
                                 <?php endforeach; ?>
                             </div>
 
-                            <h2 style="margin-top:22px;">Card Design Variants (7 Variants per Section)</h2>
+                            <?php
+                            $ds_sb_reg   = \HackersShikkhok\Theme\Core\DesignSystemManager::get_sidebar_registry();
+                            $ds_sb_cfg   = is_array( $ds_draft['sidebar'] ?? null ) ? $ds_draft['sidebar'] : array();
+                            $ds_sb_order = is_array( $ds_sb_cfg['order'] ?? null ) ? $ds_sb_cfg['order'] : array_keys( $ds_sb_reg );
+                            $ds_sb_vis   = is_array( $ds_sb_cfg['visibility'] ?? null ) ? $ds_sb_cfg['visibility'] : array();
+                            ?>
+                            <h2 style="margin-top:22px;">Sidebar Cards Order &amp; Visibility (Categories &amp; Leaderboard)</h2>
+                            <div id="hs-ds-sidebar-order-list">
+                                <?php foreach ( $ds_sb_order as $sb_key ) :
+                                    if ( ! isset( $ds_sb_reg[ $sb_key ] ) ) { continue; }
+                                    $is_sb_vis = ! empty( $ds_sb_vis[ $sb_key ] );
+                                ?>
+                                    <div class="hs-ds-section-row" data-sidebar-key="<?php echo esc_attr( $sb_key ); ?>">
+                                        <div style="min-width:0;">
+                                            <strong style="font-size:13px;color:#0f172a;"><?php echo esc_html( $ds_sb_reg[ $sb_key ] ); ?></strong><br>
+                                            <label style="font-size:11.5px;"><input type="checkbox" data-sb-vis="1" <?php checked( $is_sb_vis ); ?> /> Visible in Sidebar</label>
+                                        </div>
+                                        <div style="display:flex;gap:4px;flex-shrink:0;">
+                                            <button type="button" class="button button-small" data-move="up" title="Move Up">▲</button>
+                                            <button type="button" class="button button-small" data-move="down" title="Move Down">▼</button>
+                                        </div>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+
+                            <h2 style="margin-top:22px;">Dual Responsive Card Layouts (Desktop vs Mobile)</h2>
+                            <?php
+                            $ds_layout_opts     = \HackersShikkhok\Theme\Core\DesignSystemManager::get_card_layout_options();
+                            $ds_sec_layout_opts = \HackersShikkhok\Theme\Core\DesignSystemManager::get_section_card_layout_options();
+                            ?>
+                            <div class="hs-field-grid" style="margin-bottom:14px;">
+                                <div class="hs-field-box">
+                                    <label for="ds_card_desktop_layout">Global Desktop Card Design</label>
+                                    <select id="ds_card_desktop_layout">
+                                        <?php foreach ( $ds_layout_opts as $lk => $llbl ) : ?>
+                                            <option value="<?php echo esc_attr( $lk ); ?>" <?php selected( (string) ( $c['desktop_layout'] ?? 'vertical_top' ), $lk ); ?>><?php echo esc_html( $llbl ); ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div class="hs-field-box">
+                                    <label for="ds_card_mobile_layout">Global Mobile Card Design</label>
+                                    <select id="ds_card_mobile_layout">
+                                        <?php foreach ( $ds_layout_opts as $lk => $llbl ) : ?>
+                                            <option value="<?php echo esc_attr( $lk ); ?>" <?php selected( (string) ( $c['mobile_layout'] ?? 'horizontal_left' ), $lk ); ?>><?php echo esc_html( $llbl ); ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <h2 style="margin-top:18px;">Per-Section Card Design Overrides (Desktop &amp; Mobile)</h2>
+                            <div class="hs-field-grid" style="margin-bottom:14px;">
+                                <?php
+                                $ds_sec_card_fields = array(
+                                    'popular'   => array( 'Popular Posts', 'inherit', 'spotlight_left' ),
+                                    'latest'    => array( 'Latest Posts Feed', 'inherit', 'spotlight_left' ),
+                                    'featured'  => array( 'Featured Posts', 'inherit', 'inherit' ),
+                                    'tutorials' => array( 'Tutorials Grid', 'inherit', 'inherit' ),
+                                    'pulse'     => array( 'Tech & Hardware Pulse', 'inherit', 'inherit' ),
+                                );
+                                foreach ( $ds_sec_card_fields as $sk => list( $slbl, $def_d, $def_m ) ) :
+                                    $cur_d = (string) ( $c[ $sk . '_desktop_layout' ] ?? $def_d );
+                                    $cur_m = (string) ( $c[ $sk . '_mobile_layout' ] ?? $def_m );
+                                ?>
+                                    <div class="hs-field-box">
+                                        <label for="ds_card_<?php echo esc_attr( $sk ); ?>_desktop"><?php echo esc_html( $slbl ); ?> — Desktop</label>
+                                        <select id="ds_card_<?php echo esc_attr( $sk ); ?>_desktop">
+                                            <?php foreach ( $ds_sec_layout_opts as $lk => $llbl ) : ?>
+                                                <option value="<?php echo esc_attr( $lk ); ?>" <?php selected( $cur_d, $lk ); ?>><?php echo esc_html( $llbl ); ?></option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
+                                    <div class="hs-field-box">
+                                        <label for="ds_card_<?php echo esc_attr( $sk ); ?>_mobile"><?php echo esc_html( $slbl ); ?> — Mobile</label>
+                                        <select id="ds_card_<?php echo esc_attr( $sk ); ?>_mobile">
+                                            <?php foreach ( $ds_sec_layout_opts as $lk => $llbl ) : ?>
+                                                <option value="<?php echo esc_attr( $lk ); ?>" <?php selected( $cur_m, $lk ); ?>><?php echo esc_html( $llbl ); ?></option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+
+                            <h2 style="margin-top:22px;">Section Card Variants</h2>
                             <div class="hs-field-grid">
                                 <?php
                                 $variant_fields = array(
@@ -639,6 +849,55 @@ function hs_render_unified_settings_page(): void {
                             </select>
                             <small>In Auto mode, phones on normal/light mode get clean white UI; phones in dark mode get dark UI.</small>
                         </div>
+                        <?php
+                        $layout_choices     = class_exists( '\HackersShikkhok\Theme\Core\DesignSystemManager' ) ? \HackersShikkhok\Theme\Core\DesignSystemManager::get_card_layout_options() : array( 'vertical_top' => 'Vertical Card', 'horizontal_left' => 'Horizontal Card' );
+                        $sec_layout_choices = class_exists( '\HackersShikkhok\Theme\Core\DesignSystemManager' ) ? \HackersShikkhok\Theme\Core\DesignSystemManager::get_section_card_layout_options() : array( 'inherit' => 'Use Global Default Layout' ) + $layout_choices;
+                        ?>
+                        <div class="hs-field-box">
+                            <label for="hs_card_layout_desktop">Global Desktop Post Card Design</label>
+                            <select id="hs_card_layout_desktop" name="<?php echo esc_attr( HS_MASTER_SETTINGS_OPTION ); ?>[card_layout_desktop]">
+                                <?php foreach ( $layout_choices as $lk => $llbl ) : ?>
+                                    <option value="<?php echo esc_attr( $lk ); ?>" <?php selected( $s['card_layout_desktop'] ?? 'vertical_top', $lk ); ?>><?php echo esc_html( $llbl ); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="hs-field-box">
+                            <label for="hs_card_layout_mobile">Global Mobile Post Card Design</label>
+                            <select id="hs_card_layout_mobile" name="<?php echo esc_attr( HS_MASTER_SETTINGS_OPTION ); ?>[card_layout_mobile]">
+                                <?php foreach ( $layout_choices as $lk => $llbl ) : ?>
+                                    <option value="<?php echo esc_attr( $lk ); ?>" <?php selected( $s['card_layout_mobile'] ?? 'horizontal_left', $lk ); ?>><?php echo esc_html( $llbl ); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <?php
+                        $gen_sec_cards = array(
+                            'popular'   => array( 'Popular Posts', 'inherit', 'spotlight_left' ),
+                            'latest'    => array( 'Latest Posts', 'inherit', 'spotlight_left' ),
+                            'featured'  => array( 'Featured Posts', 'inherit', 'inherit' ),
+                            'tutorials' => array( 'Tutorials Grid', 'inherit', 'inherit' ),
+                            'pulse'     => array( 'Tech & Hardware Pulse', 'inherit', 'inherit' ),
+                        );
+                        foreach ( $gen_sec_cards as $sk => list( $slbl, $def_d, $def_m ) ) :
+                            $d_name = 'card_layout_' . $sk . '_desktop';
+                            $m_name = 'card_layout_' . $sk . '_mobile';
+                        ?>
+                            <div class="hs-field-box">
+                                <label for="hs_<?php echo esc_attr( $d_name ); ?>"><?php echo esc_html( $slbl ); ?> — Desktop Card</label>
+                                <select id="hs_<?php echo esc_attr( $d_name ); ?>" name="<?php echo esc_attr( HS_MASTER_SETTINGS_OPTION ); ?>[<?php echo esc_attr( $d_name ); ?>]">
+                                    <?php foreach ( $sec_layout_choices as $lk => $llbl ) : ?>
+                                        <option value="<?php echo esc_attr( $lk ); ?>" <?php selected( (string) ( $s[ $d_name ] ?? $def_d ), $lk ); ?>><?php echo esc_html( $llbl ); ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div class="hs-field-box">
+                                <label for="hs_<?php echo esc_attr( $m_name ); ?>"><?php echo esc_html( $slbl ); ?> — Mobile Card</label>
+                                <select id="hs_<?php echo esc_attr( $m_name ); ?>" name="<?php echo esc_attr( HS_MASTER_SETTINGS_OPTION ); ?>[<?php echo esc_attr( $m_name ); ?>]">
+                                    <?php foreach ( $sec_layout_choices as $lk => $llbl ) : ?>
+                                        <option value="<?php echo esc_attr( $lk ); ?>" <?php selected( (string) ( $s[ $m_name ] ?? $def_m ), $lk ); ?>><?php echo esc_html( $llbl ); ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                        <?php endforeach; ?>
                         <div class="hs-field-box">
                             <label for="hs_featured_category">Featured Notice Category Slug</label>
                             <input type="text" id="hs_featured_category" name="<?php echo esc_attr( HS_MASTER_SETTINGS_OPTION ); ?>[featured_category]" value="<?php echo esc_attr( (string) $s['featured_category'] ); ?>" />
@@ -694,7 +953,7 @@ function hs_render_unified_settings_page(): void {
                         </div>
                     </div>
 
-                    <h3 style="margin-top:24px; color:#00f5d4; font-size:16px;">🔥 Trending Hero Slider Management</h3>
+                    <h3 class="hs-admin-subhead">🔥 Trending Hero Slider Management</h3>
                     <div class="hs-field-grid">
                         <div class="hs-field-box">
                             <label for="hs_trending_slider_source">Slide Content Source</label>
@@ -742,7 +1001,7 @@ function hs_render_unified_settings_page(): void {
                         </div>
                     </div>
 
-                    <h3 style="margin-top:24px; color:#00f5d4; font-size:16px;">Top Urgent Notice Bar &amp; Homepage Hero Copy</h3>
+                    <h3 class="hs-admin-subhead">Top Urgent Notice Bar &amp; Homepage Hero Copy</h3>
                     <div class="hs-field-grid">
                         <div class="hs-field-box">
                             <label for="hs_top_notice_badge">Top Notice Badge</label>
@@ -774,10 +1033,11 @@ function hs_render_unified_settings_page(): void {
                         </div>
                     </div>
 
-                    <h3 style="margin-top:24px; color:#00f5d4; font-size:16px;">Homepage Section Switches (4 Pillars Architecture)</h3>
+                    <h3 class="hs-admin-subhead">Homepage Section Switches (4 Pillars Architecture)</h3>
                     <div class="hs-toggle-grid">
                         <?php
                         hs_render_toggle_card( 'top_notice_enabled', 'Top Urgent Notice Bar', 'Displays the dismissible announcement bar above the header with pulsing live dot.', $s );
+                        hs_render_toggle_card( 'home_show_search_bar', 'Homepage Search Box Card', 'Displays the sleek elevated voice & instant Search Card on homepage above Featured/Latest Posts.', $s );
                         hs_render_toggle_card( 'home_show_hero_shortcuts', 'Hero Quick Navigation & Action Grid', 'Shows the Hero CTAs, Scoped Search Bar, Featured Pinned Notices & Trending Carousel.', $s );
                         hs_render_toggle_card( 'home_show_ecosystem_bar', '4-Card Ecosystem Stat Strip', 'Shows the 4 interactive pillar cards (Courses, Tools, Articles, Q&A) below the Hero.', $s );
                         hs_render_toggle_card( 'home_show_trending_slider', 'Hero Trending Posts Slider', 'Displays high-velocity trending posts carousel with pause-on-hover inside Hero.', $s );
@@ -869,9 +1129,10 @@ function hs_render_unified_settings_page(): void {
                     </div>
                     <div class="hs-field-grid">
                         <div class="hs-field-box">
-                            <label for="hs_gemini_key">Gemini API Key</label>
+                            <label for="hs_gemini_key">Gemini API Key (Supports AQ. &amp; AIzaSy)</label>
                             <input type="password" id="hs_gemini_key" name="<?php echo esc_attr( HS_MASTER_SETTINGS_OPTION ); ?>[gemini_api_key]" value="<?php echo esc_attr( (string) $s['gemini_api_key'] ); ?>" autocomplete="off" />
-                            <small>Stored securely in wp_options; never exposed in frontend HTML.</small>
+                            <?php $pool_cnt = class_exists( '\\HackersShikkhok\\Theme\\Modules\\AI\\ApiRotationManager' ) ? \HackersShikkhok\Theme\Modules\AI\ApiRotationManager::count_total_active_keys() : 0; ?>
+                            <small>Stored securely &amp; auto-synced into 2D Rotation Pool (<?php echo (int) $pool_cnt; ?> active key(s) loaded). <a href="<?php echo esc_url( admin_url( 'admin.php?page=hs-api-rotator' ) ); ?>">Manage 10+ Rotation Keys →</a></small>
                         </div>
                         <div class="hs-field-box">
                             <label for="hs_openai_key">OpenAI API Key (Fallback)</label>
@@ -938,12 +1199,50 @@ function hs_render_unified_settings_page(): void {
                         hs_render_toggle_card( 'enable_branded_auth', 'Native Branded Auth Pages', 'Customizes WordPress login & registration UI.', $s );
                         hs_render_toggle_card( 'enable_branded_email', 'Native Branded HTML Emails', 'Wraps transactional WordPress emails in HackersShikkhok template.', $s );
                         hs_render_toggle_card( 'enable_passkey_geo', 'Passkey & Geo Security', 'Enables WebAuthn passkeys & Bangladesh 64-district geo profile mapping.', $s );
+                        hs_render_toggle_card( 'smtp_enabled', 'Use Authenticated SMTP Transport', 'Recommended on hosts where PHP mail() is disabled. Routes wp_mail() cleanly through SMTP without fatals.', $s );
                         ?>
                     </div>
                     <div class="hs-field-grid">
                         <div class="hs-field-box">
                             <label for="hs_rate_limit">REST API Rate Limit (Requests / Minute)</label>
                             <input type="number" min="10" max="5000" id="hs_rate_limit" name="<?php echo esc_attr( HS_MASTER_SETTINGS_OPTION ); ?>[rest_rate_limit_rpm]" value="<?php echo esc_attr( (string) $s['rest_rate_limit_rpm'] ); ?>" />
+                        </div>
+                        <div class="hs-field-box">
+                            <label for="hs_smtp_host">SMTP Host</label>
+                            <input type="text" id="hs_smtp_host" name="<?php echo esc_attr( HS_MASTER_SETTINGS_OPTION ); ?>[smtp_host]" value="<?php echo esc_attr( (string) ( $s['smtp_host'] ?? '' ) ); ?>" placeholder="smtp.gmail.com or mail.yourdomain.com" />
+                        </div>
+                        <div class="hs-field-box">
+                            <label for="hs_smtp_port">SMTP Port</label>
+                            <input type="number" min="1" max="65535" id="hs_smtp_port" name="<?php echo esc_attr( HS_MASTER_SETTINGS_OPTION ); ?>[smtp_port]" value="<?php echo esc_attr( (string) ( $s['smtp_port'] ?? 587 ) ); ?>" />
+                        </div>
+                        <div class="hs-field-box">
+                            <label for="hs_smtp_enc">Encryption</label>
+                            <select id="hs_smtp_enc" name="<?php echo esc_attr( HS_MASTER_SETTINGS_OPTION ); ?>[smtp_encryption]">
+                                <option value="tls" <?php selected( (string) ( $s['smtp_encryption'] ?? 'tls' ), 'tls' ); ?>>STARTTLS (Port 587)</option>
+                                <option value="ssl" <?php selected( (string) ( $s['smtp_encryption'] ?? 'tls' ), 'ssl' ); ?>>SSL/TLS (Port 465)</option>
+                                <option value="none" <?php selected( (string) ( $s['smtp_encryption'] ?? 'tls' ), 'none' ); ?>>None</option>
+                            </select>
+                        </div>
+                        <div class="hs-field-box">
+                            <label for="hs_smtp_user">SMTP Username</label>
+                            <input type="text" id="hs_smtp_user" name="<?php echo esc_attr( HS_MASTER_SETTINGS_OPTION ); ?>[smtp_username]" value="<?php echo esc_attr( (string) ( $s['smtp_username'] ?? '' ) ); ?>" autocomplete="off" />
+                        </div>
+                        <div class="hs-field-box">
+                            <label for="hs_smtp_pass">SMTP Password / App Password</label>
+                            <input type="password" id="hs_smtp_pass" name="<?php echo esc_attr( HS_MASTER_SETTINGS_OPTION ); ?>[smtp_password]" value="" placeholder="<?php echo ! empty( $s['smtp_password'] ) ? '•••••••• (Saved — leave blank to keep)' : 'Enter SMTP password'; ?>" autocomplete="new-password" />
+                            <?php if ( ! empty( $s['smtp_password'] ) ) : ?>
+                                <label style="display:inline-flex;align-items:center;gap:5px;margin-top:5px;font-size:11.5px;color:#b45309;">
+                                    <input type="checkbox" name="<?php echo esc_attr( HS_MASTER_SETTINGS_OPTION ); ?>[smtp_clear_password]" value="1" /> Clear saved SMTP password
+                                </label>
+                            <?php endif; ?>
+                        </div>
+                        <div class="hs-field-box">
+                            <label for="hs_smtp_from_email">From Email</label>
+                            <input type="email" id="hs_smtp_from_email" name="<?php echo esc_attr( HS_MASTER_SETTINGS_OPTION ); ?>[smtp_from_email]" value="<?php echo esc_attr( (string) ( $s['smtp_from_email'] ?? 'admin@hackersshikkhok.com' ) ); ?>" />
+                        </div>
+                        <div class="hs-field-box">
+                            <label for="hs_smtp_from_name">From Name</label>
+                            <input type="text" id="hs_smtp_from_name" name="<?php echo esc_attr( HS_MASTER_SETTINGS_OPTION ); ?>[smtp_from_name]" value="<?php echo esc_attr( (string) ( $s['smtp_from_name'] ?? 'HackersShikkhok' ) ); ?>" />
                         </div>
                     </div>
                 </div>
@@ -971,6 +1270,20 @@ function hs_render_unified_settings_page(): void {
 
             <?php submit_button( '💾 Save Settings' ); ?>
         </form>
+        <?php endif; ?>
+
+        <?php if ( 'security' === $active_tab ) : ?>
+            <div class="hs-admin-card">
+                <h2>✉️ Test Email &amp; SMTP Delivery</h2>
+                <p style="font-size:13px;color:#64748b;margin-top:0;">Verify email delivery cleanly without triggering server <code>mail()</code> errors.</p>
+                <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                    <input type="hidden" name="action" value="hs_maintenance_action" />
+                    <input type="hidden" name="hs_action" value="test_smtp" />
+                    <?php wp_nonce_field( 'hs_maintenance_nonce_action', 'hs_maintenance_nonce' ); ?>
+                    <input type="email" name="hs_test_email_to" value="<?php echo esc_attr( (string) get_option( 'admin_email' ) ); ?>" class="regular-text" required />
+                    <button type="submit" class="button button-primary">✉️ Send Test Email</button>
+                </form>
+            </div>
         <?php endif; ?>
 
         <?php if ( 'performance' === $active_tab ) : ?>

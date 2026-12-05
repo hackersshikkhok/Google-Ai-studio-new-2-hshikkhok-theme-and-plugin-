@@ -1,50 +1,63 @@
 <?php
 /**
- * Featured Post Card - Cyan Cyberpunk Theme
+ * Modular Featured Posts Spotlight Section & Card Delegate
+ * Supports curated category + pinned post selection from Homepage Builder.
+ *
+ * @var array<string,mixed> $args
  */
+
 declare(strict_types=1);
 
-$post_id     = (int) get_the_ID();
-$author_id   = (int) get_the_author_meta( 'ID' );
-$author_name = get_the_author();
-$likes       = (int) get_post_meta( $post_id, 'hs_likes_count', true );
-$views       = (int) get_post_meta( $post_id, 'hs_views_count', true );
-$com_count   = (int) get_comments_number( $post_id );
-$cats        = get_the_category( $post_id );
-$cat_name    = ! empty( $cats ) ? $cats[0]->name : 'Notice';
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
+$mode = (string) ( $args['mode'] ?? '' );
+if ( 'section' !== $mode && empty( $args['posts'] ) ) {
+    $pid  = get_the_ID();
+    $opts = is_array( $args['opts'] ?? null ) ? $args['opts'] : array();
+    if ( $pid && function_exists( 'hs_render_card' ) ) {
+        hs_render_card( $pid, 'featured', $opts );
+    }
+    return;
+}
+
+$posts     = is_array( $args['posts'] ?? null ) ? $args['posts'] : array();
+$variant   = (string) ( $args['variant'] ?? 'featured' );
+$card_opts = is_array( $args['card_opts'] ?? null ) ? $args['card_opts'] : array();
+$more_url  = (string) ( $args['more_url'] ?? home_url( '/categories/' ) );
+if ( empty( $posts ) ) {
+    return;
+}
+
+$layouts = function_exists( 'hs_get_section_card_layout_settings' )
+    ? hs_get_section_card_layout_settings( 'featured' )
+    : array( 'desktop' => 'vertical_top', 'mobile' => 'horizontal_left' );
+
+$card_opts['section_key']    = 'featured';
+$card_opts['desktop_layout'] = $layouts['desktop'];
+$card_opts['mobile_layout']  = $layouts['mobile'];
+
+$grid_cls = in_array( $layouts['desktop'], array( 'spotlight_left', 'spotlight_right', 'horizontal_left' ), true )
+    ? 'hs-ds-grid hs-featured-grid hs-featured-grid--wide'
+    : 'hs-ds-grid--3 hs-featured-grid';
 ?>
-<article id="post-<?php echo $post_id; ?>" class="hs-feed-card hs-feed-card--featured">
-    <div class="hs-feed-thumb">
-        <a href="<?php the_permalink(); ?>" class="hs-feed-thumb-link">
-            <?php if ( has_post_thumbnail() ) : ?>
-                <?php the_post_thumbnail( 'medium_large', array( 'class' => 'hs-feed-img', 'loading' => 'lazy' ) ); ?>
-            <?php else : ?>
-                <div class="hs-feed-placeholder hs-feed-placeholder--cyan" aria-hidden="true">
-                    <span>🛡️</span>
-                </div>
-            <?php endif; ?>
-        </a>
-        <span class="hs-feed-badge hs-feed-badge--cyan"><?php echo esc_html( $cat_name ); ?></span>
-    </div>
-
-    <div class="hs-feed-body">
-        <h3 class="hs-feed-title">
-            <a href="<?php the_permalink(); ?>"><?php the_title(); ?></a>
-        </h3>
-        <p class="hs-feed-excerpt"><?php echo esc_html( wp_trim_words( get_the_excerpt(), 18, '...' ) ); ?></p>
-
-        <div class="hs-feed-footer">
-            <div class="hs-feed-author">
-                <img src="<?php echo esc_url( get_avatar_url( $author_id, array( 'size' => 32 ) ) ); ?>" alt="<?php echo esc_attr( $author_name ); ?>" loading="lazy" />
-                <span><?php echo esc_html( $author_name ); ?></span>
-            </div>
-            <div class="hs-feed-metrics">
-                <button type="button" class="hs-like-btn" data-post-id="<?php echo $post_id; ?>" aria-label="Like post">
-                    ❤️ <span class="hs-likes-count"><?php echo esc_html( (string) $likes ); ?></span>
-                </button>
-                <a href="<?php the_permalink(); ?>#comments" aria-label="Comments">💬 <?php echo esc_html( (string) $com_count ); ?></a>
-                <span>👁️ <?php echo esc_html( (string) $views ); ?></span>
-            </div>
+<section id="hs-featured-posts-sec" class="hs-hub-section hs-sec-featured_spotlight" aria-label="Featured Posts">
+    <div class="hs-sec-shell hs-sec-shell--editorial">
+        <?php
+        if ( function_exists( 'hs_render_section_header' ) ) {
+            hs_render_section_header( 'Featured Posts', '', '', '', 'editorial', '⭐' );
+        }
+        ?>
+        <div class="<?php echo esc_attr( $grid_cls ); ?>">
+            <?php foreach ( $posts as $idx => $sp ) :
+                $opts                 = $card_opts;
+                $opts['priority_img'] = ( 0 === $idx );
+                $opts['class']        = trim( (string) ( $opts['class'] ?? '' ) . ' hs-featured-card-item' . ( 0 === $idx ? ' is-lead-featured' : '' ) );
+                if ( function_exists( 'hs_render_card' ) ) {
+                    hs_render_card( $sp, $variant, $opts );
+                }
+            endforeach; ?>
         </div>
     </div>
-</article>
+</section>

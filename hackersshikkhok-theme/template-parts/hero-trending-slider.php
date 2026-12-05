@@ -194,7 +194,9 @@ foreach ( $slider_posts as $sp ) {
     $sp_cat     = ! empty( $sp_cats ) ? $sp_cats[0]->name : 'Featured';
     $cat_link   = ( ! empty( $sp_cats ) && ! is_wp_error( $sp_cats[0] ) ) ? get_category_link( (int) $sp_cats[0]->term_id ) : '';
     $cat_url    = is_string( $cat_link ) && '' !== $cat_link ? $cat_link : (string) get_permalink( $sp_id );
-    $sp_thumb   = (string) ( get_the_post_thumbnail_url( $sp_id, 'large' ) ?: '' );
+    $thumb_id   = (int) get_post_thumbnail_id( $sp_id );
+    $sp_thumb   = (string) ( get_the_post_thumbnail_url( $sp_id, 'medium_large' ) ?: '' );
+    $mini_thumb = (string) ( get_the_post_thumbnail_url( $sp_id, 'thumbnail' ) ?: $sp_thumb );
     $author_id  = (int) $sp->post_author;
     $author_obj = get_userdata( $author_id );
     $author_nm  = $author_obj ? ( $author_obj->display_name ?: $author_obj->user_login ) : 'HackersShikkhok';
@@ -213,7 +215,9 @@ foreach ( $slider_posts as $sp ) {
         'cat'        => $sp_cat,
         'cat_url'    => $cat_url,
         'icon'       => '🛡️',
+        'thumb_id'   => $thumb_id,
         'thumb'      => $sp_thumb,
+        'mini_thumb' => $mini_thumb,
         'author'     => $author_nm,
         'author_url' => $author_url,
         'avatar'     => $avatar_url,
@@ -239,7 +243,9 @@ if ( empty( $slides ) ) {
             'cat'        => 'CYBER ACADEMY',
             'cat_url'    => home_url( '/courses/faculty/cyber-defense/' ),
             'icon'       => '🛡️',
+            'thumb_id'   => 0,
             'thumb'      => '',
+            'mini_thumb' => '',
             'author'     => 'HackersShikkhok Team',
             'author_url' => home_url( '/courses/' ),
             'avatar'     => '',
@@ -257,7 +263,9 @@ if ( empty( $slides ) ) {
             'cat'        => 'BROWSER TOOLS',
             'cat_url'    => home_url( '/tools/' ),
             'icon'       => '⚡',
+            'thumb_id'   => 0,
             'thumb'      => '',
+            'mini_thumb' => '',
             'author'     => 'Engineering Lab',
             'author_url' => home_url( '/tools/' ),
             'avatar'     => '',
@@ -310,34 +318,34 @@ $total_slides = count( $slides );
                     <div class="hs-slide-meta-bar">
                         <a href="<?php echo esc_url( (string) ( $sl['author_url'] ?? $p_url ) ); ?>" class="hs-slide-author-chip">
                             <?php if ( '' !== $sl['avatar'] ) : ?>
-                                <img src="<?php echo esc_url( $sl['avatar'] ); ?>" alt="<?php echo esc_attr( $sl['author'] ); ?>" class="hs-slide-author-avatar" loading="lazy" decoding="async" />
+                                <img src="<?php echo esc_url( $sl['avatar'] ); ?>" alt="<?php echo esc_attr( $sl['author'] ); ?>" class="hs-slide-author-avatar" width="21" height="21" loading="lazy" decoding="async" />
                             <?php else : ?>
                                 <span class="hs-slide-author-avatar hs-avatar-fallback" aria-hidden="true">🛡️</span>
                             <?php endif; ?>
                             <span class="hs-slide-author-name"><?php echo esc_html( $sl['author'] ); ?></span>
                         </a>
 
-                        <a href="<?php echo esc_url( $p_url ); ?>" class="hs-slide-stat-chip hs-stat-date" title="Published Date">
+                        <span class="hs-slide-stat-chip hs-stat-date" title="Published Date">
                             <span aria-hidden="true">📅</span>
                             <span><?php echo esc_html( $sl['date'] ); ?></span>
-                        </a>
+                        </span>
 
-                        <a href="<?php echo esc_url( $p_url ); ?>" class="hs-slide-stat-chip hs-stat-views" title="Views">
+                        <span class="hs-slide-stat-chip hs-stat-views" title="Views">
                             <span aria-hidden="true">👁️</span>
                             <span><?php echo esc_html( number_format( (int) $sl['views'] ) ); ?></span>
-                        </a>
+                        </span>
 
-                        <a href="<?php echo esc_url( $p_url ); ?>" class="hs-slide-stat-chip hs-stat-time" title="Time Published">
+                        <span class="hs-slide-stat-chip hs-stat-time" title="Time Published">
                             <span aria-hidden="true">🕒</span>
                             <span><?php echo esc_html( $sl['time_ago'] ); ?></span>
-                        </a>
+                        </span>
 
-                        <a href="<?php echo esc_url( $p_url ); ?>" class="hs-slide-stat-chip hs-stat-likes" title="Likes">
+                        <span class="hs-slide-stat-chip hs-stat-likes" title="Likes">
                             <span aria-hidden="true">❤️</span>
                             <span><?php echo esc_html( number_format( (int) $sl['likes'] ) ); ?></span>
-                        </a>
+                        </span>
 
-                        <a href="<?php echo esc_url( $p_url . ( str_contains( $p_url, '?' ) ? '&comments=1#comments' : '#comments' ) ); ?>" class="hs-slide-stat-chip hs-stat-comments" title="Comments">
+                        <a href="<?php echo esc_url( $p_url . ( str_contains( $p_url, '?' ) ? '&comments=1#comments' : '#comments' ) ); ?>" class="hs-slide-stat-chip hs-stat-comments" title="Comments" aria-label="Comments (<?php echo (int) $sl['comments']; ?>) on <?php echo esc_attr( $sl['title'] ); ?>">
                             <span aria-hidden="true">💬</span>
                             <span><?php echo esc_html( number_format( (int) $sl['comments'] ) ); ?></span>
                         </a>
@@ -345,19 +353,41 @@ $total_slides = count( $slides );
                     <?php endif; ?>
 
                     <!-- Desktop CTA Pill Button -->
-                    <a href="<?php echo esc_url( $p_url ); ?>" class="hs-slide-read-btn">
+                    <a href="<?php echo esc_url( $p_url ); ?>" class="hs-slide-read-btn" aria-label="Read full article: <?php echo esc_attr( $sl['title'] ); ?>">
                         <span>আরও পড়ুন</span>
                         <span aria-hidden="true">&rsaquo;</span>
                     </a>
 
                     <!-- Clickable Thumbnail -->
                     <a href="<?php echo esc_url( $p_url ); ?>" class="hs-slide-media-col" aria-label="<?php echo esc_attr( $sl['title'] ); ?>">
-                        <?php if ( '' !== $sl['thumb'] ) : ?>
+                        <?php if ( ! empty( $sl['thumb_id'] ) ) : ?>
+                            <?php
+                            if ( 0 === $idx ) {
+                                $GLOBALS['hs_lcp_card_marked'] = true;
+                            }
+                            echo wp_get_attachment_image(
+                                (int) $sl['thumb_id'],
+                                'medium',
+                                false,
+                                array(
+                                    'class'         => 'hs-slide-media-img',
+                                    'alt'           => (string) $sl['title'],
+                                    'sizes'         => '(max-width: 767px) 120px, 460px',
+                                    'loading'       => 0 === $idx ? 'eager' : 'lazy',
+                                    'decoding'      => 0 === $idx ? 'sync' : 'async',
+                                    'fetchpriority' => 0 === $idx ? 'high' : 'auto',
+                                )
+                            );
+                            ?>
+                        <?php elseif ( '' !== $sl['thumb'] ) : ?>
+                            <?php if ( 0 === $idx ) { $GLOBALS['hs_lcp_card_marked'] = true; } ?>
                             <img src="<?php echo esc_url( $sl['thumb'] ); ?>"
                                  alt="<?php echo esc_attr( $sl['title'] ); ?>"
                                  class="hs-slide-media-img"
+                                 width="460"
+                                 height="280"
                                  loading="<?php echo 0 === $idx ? 'eager' : 'lazy'; ?>"
-                                 decoding="async"
+                                 decoding="<?php echo 0 === $idx ? 'sync' : 'async'; ?>"
                                  <?php echo 0 === $idx ? 'fetchpriority="high"' : ''; ?> />
                         <?php else : ?>
                             <div class="hs-slide-media-fallback">
@@ -377,6 +407,8 @@ $total_slides = count( $slides );
                     <?php for ( $d = 0; $d < $total_slides; $d++ ) : ?>
                         <button type="button"
                                 class="hs-dot-btn <?php echo 0 === $d ? 'is-active' : ''; ?>"
+                                role="tab"
+                                aria-selected="<?php echo 0 === $d ? 'true' : 'false'; ?>"
                                 data-dot-index="<?php echo (int) $d; ?>"
                                 onclick="goToHsSpotlight(<?php echo (int) $d; ?>)"
                                 aria-label="Go to slide <?php echo (int) ( $d + 1 ); ?>"></button>
@@ -402,10 +434,28 @@ $total_slides = count( $slides );
             <?php foreach ( $slides as $m_idx => $sl ) : ?>
             <button type="button"
                     class="hs-mini-slide-card <?php echo 0 === $m_idx ? 'is-active' : ''; ?>"
+                    role="tab"
+                    aria-selected="<?php echo 0 === $m_idx ? 'true' : 'false'; ?>"
                     data-mini-index="<?php echo (int) $m_idx; ?>"
                     onclick="goToHsSpotlight(<?php echo (int) $m_idx; ?>)">
-                <?php if ( '' !== $sl['thumb'] ) : ?>
-                    <img src="<?php echo esc_url( $sl['thumb'] ); ?>" alt="" class="hs-mini-thumb" loading="lazy" decoding="async" />
+                <?php if ( ! empty( $sl['thumb_id'] ) ) : ?>
+                    <?php
+                    echo wp_get_attachment_image(
+                        (int) $sl['thumb_id'],
+                        'thumbnail',
+                        false,
+                        array(
+                            'class'    => 'hs-mini-thumb',
+                            'alt'      => '',
+                            'width'    => 46,
+                            'height'   => 34,
+                            'loading'  => 'lazy',
+                            'decoding' => 'async',
+                        )
+                    );
+                    ?>
+                <?php elseif ( '' !== ( $sl['mini_thumb'] ?? $sl['thumb'] ) ) : ?>
+                    <img src="<?php echo esc_url( (string) ( $sl['mini_thumb'] ?? $sl['thumb'] ) ); ?>" alt="" class="hs-mini-thumb" width="46" height="34" loading="lazy" decoding="async" />
                 <?php else : ?>
                     <span class="hs-mini-thumb" aria-hidden="true"><?php echo esc_html( $sl['icon'] ); ?></span>
                 <?php endif; ?>
@@ -462,8 +512,16 @@ $total_slides = count( $slides );
     function renderSlide(nextIdx) {
         idx = (nextIdx + slides.length) % slides.length;
         slides.forEach(function(s, i) { s.classList.toggle('is-active', i === idx); });
-        dots.forEach(function(d, i) { d.classList.toggle('is-active', i === idx); });
-        miniCards.forEach(function(c, i) { c.classList.toggle('is-active', i === idx); });
+        dots.forEach(function(d, i) {
+            var act = (i === idx);
+            d.classList.toggle('is-active', act);
+            d.setAttribute('aria-selected', act ? 'true' : 'false');
+        });
+        miniCards.forEach(function(c, i) {
+            var act = (i === idx);
+            c.classList.toggle('is-active', act);
+            c.setAttribute('aria-selected', act ? 'true' : 'false');
+        });
         fills.forEach(function(f) { f.style.transform = 'scaleX(0)'; });
         if (counter) counter.textContent = (idx + 1) + ' / ' + slides.length;
         elapsed = 0;

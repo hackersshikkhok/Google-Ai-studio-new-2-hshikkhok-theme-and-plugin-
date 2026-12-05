@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class CategoryArchitecture {
 
     public const SEED_VERSION_OPTION = 'hs_category_architecture_seed_ver';
-    public const SEED_VERSION        = '2.0.0';
+    public const SEED_VERSION        = '2.1.0';
 
     public static function register(): void {
         add_action( 'init', array( self::class, 'ensure_default_taxonomy_terms' ), 25 );
@@ -68,6 +68,12 @@ final class CategoryArchitecture {
                 'icon'     => '📘',
                 'desc'     => 'Step-by-step hands-on walkthroughs, checklists, and beginner-to-pro implementation guides.',
                 'keywords' => array( 'tutorial', 'guide', 'how to', 'step-by-step', 'walkthrough', 'checklist' ),
+            ),
+            'software-apps' => array(
+                'name'     => 'Software & Apps',
+                'icon'     => '🧩',
+                'desc'     => 'Official open-source software guides, developer utilities, browser privacy tools, and productivity workflows.',
+                'keywords' => array( 'software', 'app', 'desktop', 'android', 'windows', 'open source', 'browser', 'extension', 'utility', 'vscode', 'productivity' ),
             ),
             'tech-career' => array(
                 'name'     => 'Career & Freelancing',

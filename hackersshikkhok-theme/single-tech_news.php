@@ -20,7 +20,9 @@ while ( have_posts() ) :
 
     $categories = get_the_terms( $post_id, 'news_category' );
     $cat_name   = ( ! empty( $categories ) && ! is_wp_error( $categories ) ) ? $categories[0]->name : 'Tech Intelligence';
-    $read_min   = max( 1, (int) round( str_word_count( wp_strip_all_tags( get_the_content() ) ) / 200 ) );
+    $read_min   = function_exists( 'hs_calculate_reading_minutes' )
+        ? hs_calculate_reading_minutes( get_the_content(), 200 )
+        : max( 1, (int) round( str_word_count( wp_strip_all_tags( get_the_content() ) ) / 200 ) );
     $has_ad_eng = class_exists( '\HackersShikkhok\Theme\Modules\Monetization\AdSenseAutomationEngine' );
 ?>
 
@@ -129,8 +131,38 @@ while ( have_posts() ) :
                     </div>
                 </section>
 
+                <?php
+                $related_news = new \WP_Query( array(
+                    'post_type'           => 'tech_news',
+                    'post__not_in'        => array( $post_id ),
+                    'posts_per_page'      => 3,
+                    'post_status'         => 'publish',
+                    'ignore_sticky_posts' => true,
+                    'no_found_rows'       => true,
+                ) );
+                if ( $related_news->have_posts() ) :
+                ?>
+                <section class="hs-surface-card" style="margin-bottom:24px;">
+                    <h3 style="font-size:1.15rem; font-weight:800; color:var(--hs-text-main); margin:0 0 14px;">📰 More Tech Intelligence Briefs</h3>
+                    <div class="hs-ds-grid hs-ds-grid--3">
+                        <?php while ( $related_news->have_posts() ) : $related_news->the_post(); ?>
+                            <a href="<?php the_permalink(); ?>" class="hs-surface-sub" style="text-decoration:none; display:block;">
+                                <div style="color:var(--hs-text-main); font-weight:800; font-size:13.5px; margin-bottom:6px;"><?php the_title(); ?></div>
+                                <div style="color:var(--hs-text-muted); font-size:11.5px; font-family:var(--font-mono);"><?php echo esc_html( get_the_date( 'd M Y' ) ); ?></div>
+                            </a>
+                        <?php endwhile; wp_reset_postdata(); ?>
+                    </div>
+                </section>
+                <?php endif; ?>
+
                 <?php if ( $has_ad_eng ) : ?>
                     <?php \HackersShikkhok\Theme\Modules\Monetization\AdSenseAutomationEngine::render_ad_slot_guarded( 'news_single_bottom' ); ?>
+                <?php endif; ?>
+
+                <?php if ( comments_open() || get_comments_number() ) : ?>
+                    <section class="hs-surface-card hs-comments-shell" style="margin-top:24px;">
+                        <?php comments_template(); ?>
+                    </section>
                 <?php endif; ?>
             </div>
 

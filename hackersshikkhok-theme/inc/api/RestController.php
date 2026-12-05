@@ -416,30 +416,44 @@ final class RestController {
         $cards = array();
 
         foreach ( $q->posts as $p ) {
-            $pid     = (int) $p->ID;
-            $cats    = get_the_category( $pid );
-            $cat_nm  = ! empty( $cats ) ? $cats[0]->name : 'Cyber Security';
-            $cat_sl  = ! empty( $cats ) ? $cats[0]->slug : 'cybersecurity';
-            $thumb   = get_the_post_thumbnail_url( $pid, 'medium_large' ) ?: '';
-            $author  = get_userdata( (int) $p->post_author );
-            $words   = str_word_count( wp_strip_all_tags( (string) $p->post_content ) );
-            $cards[] = array(
+            $pid      = (int) $p->ID;
+            $cats     = get_the_category( $pid );
+            $cat_nm   = ! empty( $cats ) ? $cats[0]->name : 'Cyber Security';
+            $cat_sl   = ! empty( $cats ) ? $cats[0]->slug : 'cybersecurity';
+            $cat_url  = ! empty( $cats ) ? (string) get_category_link( $cats[0]->term_id ) : (string) home_url( '/categories/' );
+            $visual   = function_exists( 'hs_get_category_visual' ) ? hs_get_category_visual( $cat_sl ) : array( 'icon' => '📂', 'color' => '#2563EB' );
+            $thumb    = get_the_post_thumbnail_url( $pid, 'medium_large' ) ?: '';
+            $author   = get_userdata( (int) $p->post_author );
+            $read_min = function_exists( 'hs_calculate_reading_minutes' )
+                ? hs_calculate_reading_minutes( (string) $p->post_content )
+                : max( 1, (int) ceil( str_word_count( wp_strip_all_tags( (string) $p->post_content ) ) / 200 ) );
+            $post_ts  = (int) get_post_time( 'U', false, $pid );
+            $time_ago = function_exists( 'hs_format_compact_time_ago' )
+                ? hs_format_compact_time_ago( $post_ts, (int) current_time( 'timestamp' ), $pid )
+                : ( $post_ts > 0 ? human_time_diff( $post_ts, (int) current_time( 'timestamp' ) ) . ' ago' : get_the_date( 'M j', $pid ) );
+            $is_liked = function_exists( 'hs_is_post_liked_by_visitor' ) ? hs_is_post_liked_by_visitor( $pid ) : false;
+            $cards[]  = array(
                 'id'         => $pid,
                 'post_type'  => $p->post_type,
                 'title'      => get_the_title( $pid ),
                 'url'        => (string) get_permalink( $pid ),
-                'excerpt'    => wp_trim_words( wp_strip_all_tags( $p->post_excerpt ?: $p->post_content ), 18, '...' ),
+                'excerpt'    => wp_trim_words( wp_strip_all_tags( $p->post_excerpt ?: $p->post_content ), 16, '...' ),
                 'category'   => $cat_nm,
                 'cat_slug'   => $cat_sl,
+                'cat_url'    => $cat_url,
+                'cat_icon'   => $visual['icon'],
+                'cat_color'  => $visual['color'],
                 'thumb'      => $thumb,
                 'author'     => $author ? $author->display_name : 'Contributor',
                 'author_url' => (string) get_author_posts_url( (int) $p->post_author ),
-                'avatar'     => (string) get_avatar_url( (int) $p->post_author, array( 'size' => 32 ) ),
-                'read_min'   => max( 1, (int) ceil( $words / 200 ) ),
+                'avatar'     => (string) get_avatar_url( (int) $p->post_author, array( 'size' => 36 ) ),
+                'read_min'   => $read_min,
                 'likes'      => (int) get_post_meta( $pid, 'hs_likes_count', true ),
+                'is_liked'   => $is_liked,
                 'views'      => (int) get_post_meta( $pid, 'hs_views_count', true ),
                 'comments'   => (int) get_comments_number( $pid ),
                 'date_human' => get_the_date( 'M j, Y', $pid ),
+                'time_ago'   => $time_ago,
             );
         }
 

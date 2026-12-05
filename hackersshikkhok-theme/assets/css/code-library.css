@@ -1,13 +1,15 @@
 .hs-code-card {
-  background: #0b1120;
-  border: 1px solid rgba(0, 245, 212, 0.22);
+  background: var(--hs-card-bg, #FFFFFF);
+  border: 1px solid var(--hs-border-line, #D4DCE8);
+  box-shadow: var(--hs-shadow-card);
   border-radius: 12px;
   padding: 1.25rem;
-  color: #e2e8f0;
+  color: var(--hs-text-main, #0F172A);
 }
 .hs-code-pre {
-  font-family: 'JetBrains Mono', monospace;
-  background: #050811;
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  background: var(--hs-surface-code, #0F172A);
+  color: var(--hs-code-ink, #E2E8F0);
   padding: 1rem;
   border-radius: 8px;
   overflow-x: auto;

@@ -33,7 +33,9 @@ while ( have_posts() ) :
 
     $brands     = get_the_terms( $post_id, 'device_brand' );
     $brand_name = ( ! empty( $brands ) && ! is_wp_error( $brands ) ) ? $brands[0]->name : 'Device';
-    $read_min   = max( 1, (int) round( str_word_count( wp_strip_all_tags( get_the_content() ) ) / 200 ) );
+    $read_min   = function_exists( 'hs_calculate_reading_minutes' )
+        ? hs_calculate_reading_minutes( get_the_content(), 200 )
+        : max( 1, (int) round( str_word_count( wp_strip_all_tags( get_the_content() ) ) / 200 ) );
     $has_ad_eng = class_exists( '\HackersShikkhok\Theme\Modules\Monetization\AdSenseAutomationEngine' );
 ?>
 
@@ -64,7 +66,7 @@ while ( have_posts() ) :
                     <h1 class="hs-portal-title"><?php the_title(); ?></h1>
 
                     <div style="display:flex; align-items:center; gap:12px; color:var(--hs-text-muted); font-size:12.5px; font-family:var(--font-mono); margin-bottom:14px; flex-wrap:wrap;">
-                        <span>👤 Reviewer: <strong style="color:var(--hs-platform-editorial);"><?php echo esc_html( get_the_author() ); ?></strong></span>
+                        <span>👤 Reviewer: <a href="<?php echo esc_url( get_author_posts_url( (int) get_the_author_meta( 'ID' ) ) ); ?>" style="color:var(--hs-platform-editorial); font-weight:700; text-decoration:none;"><?php echo esc_html( get_the_author() ); ?></a></span>
                         <span>•</span>
                         <span>⏱ <?php echo esc_html( (string) $read_min ); ?> min read</span>
                     </div>
@@ -174,8 +176,21 @@ while ( have_posts() ) :
                     </section>
                 <?php endif; ?>
 
+                <aside class="hs-surface-sub" style="margin-bottom:24px; border-left:4px solid var(--hs-platform-editorial); font-size:13px; line-height:1.65;">
+                    <strong style="color:var(--hs-platform-editorial);">🔬 Editorial Review Methodology &amp; Independence:</strong>
+                    <p style="margin:6px 0 0; color:var(--hs-text-muted);">
+                        HackersShikkhok hardware scores combine sustained thermal benchmarks, display/optics analysis, battery endurance logs, and official Bangladesh retail reliability checks. No brand sponsorship influences our numerical ratings.
+                    </p>
+                </aside>
+
                 <?php if ( $has_ad_eng ) : ?>
                     <?php \HackersShikkhok\Theme\Modules\Monetization\AdSenseAutomationEngine::render_ad_slot_guarded( 'review_single_bottom' ); ?>
+                <?php endif; ?>
+
+                <?php if ( comments_open() || get_comments_number() ) : ?>
+                    <section class="hs-surface-card hs-comments-shell" style="margin-top:24px;">
+                        <?php comments_template(); ?>
+                    </section>
                 <?php endif; ?>
             </div>
 

@@ -19,10 +19,11 @@ $title         = get_the_title( $course_id ) ?: 'Advanced Cybersecurity & Defens
 $category      = sanitize_key( (string) ( get_post_meta( $course_id, '_hs_category_id', true ) ?: 'cyber-defense' ) );
 $level         = (int) get_post_meta( $course_id, '_hs_level', true ) ?: 1;
 $duration      = (int) get_post_meta( $course_id, '_hs_duration_weeks', true ) ?: 6;
-$lessons_count = (int) get_post_meta( $course_id, '_hs_curriculum_total_lessons', true ) ?: 12;
-$labs_count    = (int) get_post_meta( $course_id, '_hs_curriculum_total_labs', true ) ?: 3;
-$price_bdt     = (float) get_post_meta( $course_id, '_hs_price_bdt', true );
-$author_id     = (int) get_post_field( 'post_author', $course_id );
+$lessons_count    = (int) get_post_meta( $course_id, '_hs_curriculum_total_lessons', true ) ?: 6;
+$labs_count       = (int) get_post_meta( $course_id, '_hs_curriculum_total_labs', true ) ?: 2;
+$price_bdt        = (float) get_post_meta( $course_id, '_hs_price_bdt', true );
+$course_video_url = trim( (string) get_post_meta( $course_id, '_hs_course_video_url', true ) );
+$author_id        = (int) get_post_field( 'post_author', $course_id );
 $author_name   = get_the_author_meta( 'display_name', $author_id ) ?: 'HackersShikkhok Faculty';
 $author_bio    = get_the_author_meta( 'description', $author_id ) ?: 'Cybersecurity Architect & Defensive Engineering Instructor';
 $author_url    = get_author_posts_url( $author_id );
@@ -192,9 +193,9 @@ if ( $is_logged_in ) {
 
         <!-- Mobile-First Stage Switcher Tabs (Visible on <1024px) -->
         <div class="hs-lms-mobile-tabs" role="tablist" aria-label="Course Workspace Views">
-            <button type="button" class="hs-lms-tab-btn is-active" data-course-pane="syllabus">📚 Curriculum &amp; Progress</button>
-            <button type="button" class="hs-lms-tab-btn" data-course-pane="lab">💻 Lab Terminal &amp; CTF</button>
-            <button type="button" class="hs-lms-tab-btn" data-course-pane="arch">🛡️ Architecture &amp; Assignment</button>
+            <button type="button" class="hs-lms-tab-btn is-active" role="tab" aria-selected="true" data-course-pane="syllabus">📚 Curriculum &amp; Progress</button>
+            <button type="button" class="hs-lms-tab-btn" role="tab" aria-selected="false" data-course-pane="lab">💻 Lab Terminal &amp; CTF</button>
+            <button type="button" class="hs-lms-tab-btn" role="tab" aria-selected="false" data-course-pane="arch">🛡️ Architecture &amp; Assignment</button>
         </div>
 
         <!-- Architecture Diagram Pane -->
@@ -224,6 +225,15 @@ if ( $is_logged_in ) {
                         </span>
                     </div>
 
+                    <?php
+                    $course_vid_html = ( '' !== $course_video_url && class_exists( '\HackersShikkhok\Theme\Modules\LMS\VerifiedCoursesSeed' ) )
+                        ? \HackersShikkhok\Theme\Modules\LMS\VerifiedCoursesSeed::resolve_video_embed_html( $course_video_url, $title )
+                        : '';
+                    if ( '' !== $course_vid_html ) :
+                        echo $course_vid_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                    endif;
+                    ?>
+
                     <?php foreach ( $modules as $m_idx => $mod ) :
                         $m_title     = (string) ( $mod['moduleTitleEn'] ?? ( $mod['moduleTitleBn'] ?? ( 'Module ' . ( $m_idx + 1 ) ) ) );
                         $mod_lessons = (array) ( $mod['lessons'] ?? array() );
@@ -233,27 +243,51 @@ if ( $is_logged_in ) {
                                 <strong style="color:var(--hs-text-main);font-size:14px;"><?php echo esc_html( $m_title ); ?></strong>
                                 <span style="font-size:12px;color:var(--hs-platform-academy);font-family:var(--font-mono);font-weight:700;"><?php echo count( $mod_lessons ); ?> Lessons</span>
                             </div>
-                            <div style="padding:12px 16px;background:var(--hs-card-bg);display:flex;flex-direction:column;gap:10px;">
+                            <div style="padding:12px 14px;background:var(--hs-card-bg);display:flex;flex-direction:column;gap:10px;">
                                 <?php foreach ( $mod_lessons as $l_idx => $les ) :
-                                    $lid     = (string) ( $les['id'] ?? ( 'm' . ( $m_idx + 1 ) . '_l' . ( $l_idx + 1 ) ) );
-                                    $ltitle  = (string) ( $les['titleEn'] ?? ( $les['titleBn'] ?? 'Lesson' ) );
-                                    $ldur    = (string) ( $les['duration'] ?? '15m' );
-                                    $is_done = in_array( $lid, $completed_lessons, true );
+                                    $lid       = (string) ( $les['id'] ?? ( 'm' . ( $m_idx + 1 ) . '_l' . ( $l_idx + 1 ) ) );
+                                    $ltitle    = (string) ( $les['titleEn'] ?? ( $les['titleBn'] ?? 'Lesson' ) );
+                                    $ltype     = (string) ( $les['type'] ?? 'Reading' );
+                                    $ldur      = (string) ( $les['duration'] ?? '15m' );
+                                    $lmd_raw   = (string) ( $les['contentMarkdownEn'] ?? ( $les['contentMarkdownBn'] ?? '' ) );
+                                    $lvid_url  = trim( (string) ( $les['videoUrl'] ?? '' ) );
+                                    $is_done   = in_array( $lid, $completed_lessons, true );
+                                    $is_first  = ( 0 === $m_idx && 0 === $l_idx );
+                                    $lbody_html = ( '' !== $lmd_raw && class_exists( '\HackersShikkhok\Theme\Modules\LMS\VerifiedCoursesSeed' ) )
+                                        ? \HackersShikkhok\Theme\Modules\LMS\VerifiedCoursesSeed::render_markdown_safe( $lmd_raw )
+                                        : '<p style="margin:0;color:var(--hs-text-muted);">Open the full 3-column LMS player to run this chapter lab.</p>';
+                                    $lvid_html = ( '' !== $lvid_url && class_exists( '\HackersShikkhok\Theme\Modules\LMS\VerifiedCoursesSeed' ) )
+                                        ? \HackersShikkhok\Theme\Modules\LMS\VerifiedCoursesSeed::resolve_video_embed_html( $lvid_url, $ltitle )
+                                        : '';
                                 ?>
-                                    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;border-bottom:1px solid var(--hs-border-line);padding-bottom:8px;">
-                                        <div>
-                                            <span style="color:var(--hs-text-main);font-weight:600;"><?php echo esc_html( $ltitle ); ?></span>
-                                            <span style="color:var(--hs-text-muted);font-size:11px;margin-left:8px;"><?php echo esc_html( $ldur ); ?></span>
+                                    <details class="hs-inline-lesson-item" <?php echo $is_first ? 'open' : ''; ?>>
+                                        <summary class="hs-inline-lesson-summary">
+                                            <div style="min-width:0;">
+                                                <div style="color:var(--hs-text-main);font-weight:700;font-size:13.5px;line-height:1.4;"><?php echo esc_html( $ltitle ); ?></div>
+                                                <div style="color:var(--hs-text-muted);font-size:11.5px;font-family:var(--font-mono);margin-top:2px;">
+                                                    <?php echo esc_html( strtoupper( $ltype ) . ' · ' . $ldur ); ?>
+                                                </div>
+                                            </div>
+                                            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+                                                <?php if ( $is_logged_in ) : ?>
+                                                    <button type="button" class="hs-lesson-done-btn" data-lesson-id="<?php echo esc_attr( $lid ); ?>"
+                                                            style="padding:5px 11px;border-radius:7px;font-size:11px;font-weight:800;cursor:pointer;border:1px solid var(--hs-platform-academy);background:<?php echo $is_done ? '#10b981' : 'var(--hs-bg-elevated)'; ?>;color:<?php echo $is_done ? '#ffffff' : 'var(--hs-platform-academy)'; ?>;white-space:nowrap;">
+                                                        <?php echo $is_done ? '✓ Done' : 'Mark Complete'; ?>
+                                                    </button>
+                                                <?php else : ?>
+                                                    <span style="color:var(--hs-platform-academy);font-size:11.5px;font-weight:700;">Read ▾</span>
+                                                <?php endif; ?>
+                                            </div>
+                                        </summary>
+                                        <div class="hs-inline-lesson-body">
+                                            <?php
+                                            if ( '' !== $lvid_html ) {
+                                                echo $lvid_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                                            }
+                                            echo $lbody_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                                            ?>
                                         </div>
-                                        <?php if ( $is_logged_in ) : ?>
-                                            <button type="button" class="hs-lesson-done-btn" data-lesson-id="<?php echo esc_attr( $lid ); ?>"
-                                                    style="padding:5px 12px;border-radius:7px;font-size:11px;font-weight:800;cursor:pointer;border:1px solid var(--hs-platform-academy);background:<?php echo $is_done ? '#10b981' : 'var(--hs-bg-elevated)'; ?>;color:<?php echo $is_done ? '#ffffff' : 'var(--hs-platform-academy)'; ?>;white-space:nowrap;">
-                                                <?php echo $is_done ? '✓ Done' : 'Mark Complete'; ?>
-                                            </button>
-                                        <?php else : ?>
-                                            <span style="color:var(--hs-text-muted);font-size:11px;">Sign in</span>
-                                        <?php endif; ?>
-                                    </div>
+                                    </details>
                                 <?php endforeach; ?>
                             </div>
                         </div>
@@ -352,8 +386,12 @@ if ( $is_logged_in ) {
     document.querySelectorAll('.hs-lms-tab-btn[data-course-pane]').forEach(btn => {
         btn.addEventListener('click', function() {
             const pane = btn.getAttribute('data-course-pane');
-            document.querySelectorAll('.hs-lms-tab-btn[data-course-pane]').forEach(b => b.classList.remove('is-active'));
+            document.querySelectorAll('.hs-lms-tab-btn[data-course-pane]').forEach(b => {
+                b.classList.remove('is-active');
+                b.setAttribute('aria-selected', 'false');
+            });
             btn.classList.add('is-active');
+            btn.setAttribute('aria-selected', 'true');
             document.querySelectorAll('.hs-lms-pane[data-pane-group]').forEach(el => {
                 if (el.getAttribute('data-pane-group') === pane) {
                     el.classList.remove('is-mobile-hidden');
@@ -471,7 +509,9 @@ if ( $is_logged_in ) {
     }
 
     document.querySelectorAll('.hs-lesson-done-btn').forEach(btn => {
-        btn.addEventListener('click', function() {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
             const lid = btn.getAttribute('data-lesson-id');
             btn.disabled = true;
             fetch(restBase + '/academy/progress', {

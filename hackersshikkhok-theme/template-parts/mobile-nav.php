@@ -1,13 +1,13 @@
 <?php
 /**
- * HackersShikkhok - Mobile Bottom App Navigation Dock (PART 10 Specification)
+ * HackersShikkhok - Mobile Bottom App Navigation Dock (5-Tab Clean Architecture)
  * Brand: HackersShikkhok (https://hackersshikkhok.com)
  *
- * Slots:
+ * Exact 5 Slots:
  * 1. Home
- * 2. Explore
- * 3. Create (+ Action Bottom Sheet: Write a Post, Ask a Question, Start a Discussion, Submit a Tool)
- * 4. Community (Q&A & Discussions)
+ * 2. Tools
+ * 3. Courses
+ * 4. Q&A (Community Forum)
  * 5. Profile (Avatar / Login)
  */
 declare(strict_types=1);
@@ -24,41 +24,71 @@ $noti_count   = $is_logged_in && class_exists( '\HackersShikkhok\Theme\Modules\C
 
 $curr_uri   = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '/';
 $is_home    = is_front_page() || is_home();
-$is_dash    = str_contains( $curr_uri, '/dashboard' );
-$is_explore = str_contains( $curr_uri, '/explore' ) || str_contains( $curr_uri, '/platform-center' ) || str_contains( $curr_uri, '/center' ) || str_contains( $curr_uri, '/tools' ) || str_contains( $curr_uri, '/academy' );
-$is_comm    = str_contains( $curr_uri, '/forum' ) || str_contains( $curr_uri, '/community' ) || str_contains( $curr_uri, '/qa' ) || is_post_type_archive( 'hs_question' ) || is_singular( 'hs_question' );
-$is_profile = str_contains( $curr_uri, '/profile' ) || is_author() || $is_dash;
+$is_tools   = str_contains( $curr_uri, '/tools' );
+$is_courses = str_contains( $curr_uri, '/courses' ) || str_contains( $curr_uri, '/academy' );
+$is_qa      = str_contains( $curr_uri, '/forum' ) || str_contains( $curr_uri, '/community' ) || str_contains( $curr_uri, '/qa' ) || is_post_type_archive( 'hs_question' ) || is_singular( 'hs_question' );
+$is_profile = str_contains( $curr_uri, '/profile' ) || is_author() || str_contains( $curr_uri, '/dashboard' );
 ?>
-<!-- Mobile Bottom Navigation Dock (PART 10 Standard) -->
-<nav class="mobile-nav" aria-label="Mobile Navigation Bar">
+<nav class="mobile-nav hs-bottom-dock-5" aria-label="Primary Mobile Navigation">
     <!-- 1. Home -->
-    <a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="m-nav-item hs-tap-red <?php echo $is_home ? 'active' : ''; ?>">
-        <span class="m-nav-icon" aria-hidden="true">🏠</span>
+    <a href="<?php echo esc_url( home_url( '/' ) ); ?>"
+       class="m-nav-item hs-tap-red <?php echo $is_home ? 'active' : ''; ?>"
+       aria-current="<?php echo $is_home ? 'page' : 'false'; ?>">
+        <span class="m-nav-svg-wrap" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 10.5L12 3l9 7.5"/>
+                <path d="M5 9.8V20a1 1 0 0 0 1 1h4.5v-5.5h3V21H18a1 1 0 0 0 1-1V9.8"/>
+            </svg>
+        </span>
         <small>Home</small>
     </a>
 
-    <!-- 2. Explore -->
-    <a href="<?php echo esc_url( home_url( '/platform-center/' ) ); ?>" class="m-nav-item hs-tap-red <?php echo ( $is_explore && ! $is_home ) ? 'active' : ''; ?>">
-        <span class="m-nav-icon" aria-hidden="true">🧭</span>
-        <small>Explore</small>
+    <!-- 2. Tools -->
+    <a href="<?php echo esc_url( home_url( '/tools/' ) ); ?>"
+       class="m-nav-item hs-tap-red <?php echo ( $is_tools && ! $is_home ) ? 'active' : ''; ?>"
+       aria-current="<?php echo ( $is_tools && ! $is_home ) ? 'page' : 'false'; ?>">
+        <span class="m-nav-svg-wrap" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+            </svg>
+        </span>
+        <small>Tools</small>
     </a>
 
-    <!-- 3. Center Create Action Button -->
-    <button type="button" class="m-nav-center m-nav-center--btn hs-tap-red" onclick="openHsCreateSheet(event)" title="Create New Content" aria-label="Create New Content">
-        <span class="m-center-ai-icon" aria-hidden="true">➕</span>
-    </button>
+    <!-- 3. Courses -->
+    <a href="<?php echo esc_url( home_url( '/courses/' ) ); ?>"
+       class="m-nav-item hs-tap-red <?php echo $is_courses ? 'active' : ''; ?>"
+       aria-current="<?php echo $is_courses ? 'page' : 'false'; ?>">
+        <span class="m-nav-svg-wrap" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 10L12 5 2 10l10 5 10-5z"/>
+                <path d="M6 12.5v5.2c0 1.7 2.7 3.3 6 3.3s6-1.6 6-3.3v-5.2"/>
+                <path d="M22 10v6"/>
+            </svg>
+        </span>
+        <small>Courses</small>
+    </a>
 
-    <!-- 4. Community -->
-    <a href="<?php echo esc_url( home_url( '/forum/' ) ); ?>" class="m-nav-item hs-tap-red <?php echo $is_comm ? 'active' : ''; ?>">
-        <span class="m-nav-icon" aria-hidden="true">💬</span>
-        <small>Community</small>
+    <!-- 4. Q&A -->
+    <a href="<?php echo esc_url( home_url( '/forum/' ) ); ?>"
+       class="m-nav-item hs-tap-red <?php echo $is_qa ? 'active' : ''; ?>"
+       aria-current="<?php echo $is_qa ? 'page' : 'false'; ?>">
+        <span class="m-nav-svg-wrap" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+            </svg>
+        </span>
+        <small>Q&amp;A</small>
     </a>
 
     <!-- 5. Profile / Login -->
     <?php if ( $is_logged_in ) : ?>
-        <a href="<?php echo esc_url( home_url( '/profile/' ) ); ?>" class="m-nav-item m-nav-profile hs-tap-red <?php echo $is_profile ? 'active' : ''; ?>" title="My Profile">
-            <span class="m-nav-avatar-wrap">
-                <?php echo get_avatar( $current_uid, 24 ); ?>
+        <a href="<?php echo esc_url( home_url( '/profile/' ) ); ?>"
+           class="m-nav-item m-nav-profile hs-tap-red <?php echo $is_profile ? 'active' : ''; ?>"
+           title="My Profile"
+           aria-current="<?php echo $is_profile ? 'page' : 'false'; ?>">
+            <span class="m-nav-svg-wrap m-nav-avatar-wrap">
+                <?php echo get_avatar( $current_uid, 22 ); ?>
                 <?php if ( $noti_count > 0 ) : ?>
                     <span class="m-noti-badge"><?php echo (int) $noti_count; ?></span>
                 <?php endif; ?>
@@ -66,86 +96,17 @@ $is_profile = str_contains( $curr_uri, '/profile' ) || is_author() || $is_dash;
             <small>Profile</small>
         </a>
     <?php else : ?>
-        <button type="button" class="m-nav-item m-nav-item--btn hs-tap-red" onclick="openHsAuthModal('login')" title="Profile / Login">
-            <span class="m-nav-icon" aria-hidden="true">👤</span>
+        <button type="button"
+                class="m-nav-item m-nav-item--btn hs-tap-red"
+                onclick="openHsAuthModal('login')"
+                title="Profile / Login">
+            <span class="m-nav-svg-wrap" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                    <circle cx="12" cy="7" r="4"/>
+                </svg>
+            </span>
             <small>Profile</small>
         </button>
     <?php endif; ?>
 </nav>
-
-<!-- Mobile Create Action Sheet & Backdrop (PART 10 Specification) -->
-<div id="hs-create-sheet-backdrop" class="hs-create-sheet-backdrop" onclick="closeHsCreateSheet()"></div>
-
-<div id="hs-create-action-sheet" class="hs-create-action-sheet" role="dialog" aria-modal="true" aria-labelledby="hs-sheet-title">
-    <div class="hs-sheet-header">
-        <h3 class="hs-sheet-title" id="hs-sheet-title">
-            <span>➕</span> <span>Create Content &amp; Tools</span>
-        </h3>
-        <button type="button" class="hs-sheet-close-btn" onclick="closeHsCreateSheet()" aria-label="Close">✕</button>
-    </div>
-
-    <div class="hs-sheet-grid">
-        <!-- 1. Write a Post -->
-        <a href="<?php echo esc_url( home_url( '/new-post/' ) ); ?>" class="hs-sheet-item" onclick="closeHsCreateSheet()">
-            <span class="hs-sheet-icon">✍️</span>
-            <div class="hs-sheet-text">
-                <h4>Write a Post</h4>
-                <p>Publish an article, code guide, tutorial, or hardware review</p>
-            </div>
-        </a>
-
-        <!-- 2. Ask a Question -->
-        <a href="<?php echo esc_url( home_url( '/forum/?action=ask' ) ); ?>" class="hs-sheet-item" onclick="closeHsCreateSheet()">
-            <span class="hs-sheet-icon">❓</span>
-            <div class="hs-sheet-text">
-                <h4>Ask a Question</h4>
-                <p>Get verified solutions from cybersecurity &amp; coding mentors</p>
-            </div>
-        </a>
-
-        <!-- 3. Start a Discussion -->
-        <a href="<?php echo esc_url( home_url( '/forum/?action=new-topic' ) ); ?>" class="hs-sheet-item" onclick="closeHsCreateSheet()">
-            <span class="hs-sheet-icon">💬</span>
-            <div class="hs-sheet-text">
-                <h4>Start a Discussion</h4>
-                <p>Exchange ideas, discuss technology news, and connect</p>
-            </div>
-        </a>
-
-        <!-- 4. Submit a Tool -->
-        <a href="<?php echo esc_url( home_url( '/tools/?action=submit' ) ); ?>" class="hs-sheet-item" onclick="closeHsCreateSheet()">
-            <span class="hs-sheet-icon">⚡</span>
-            <div class="hs-sheet-text">
-                <h4>Submit a Tool</h4>
-                <p>Add a client-side security or developer utility to the Verified Tools Lab</p>
-            </div>
-        </a>
-    </div>
-</div>
-
-<script>
-function openHsCreateSheet(e) {
-    if (e) { e.preventDefault(); e.stopPropagation(); }
-    var sheet = document.getElementById('hs-create-action-sheet');
-    var backdrop = document.getElementById('hs-create-sheet-backdrop');
-    if (sheet && backdrop) {
-        backdrop.style.display = 'block';
-        sheet.style.display = 'block';
-        setTimeout(function() {
-            sheet.classList.add('is-open');
-        }, 10);
-    }
-}
-
-function closeHsCreateSheet() {
-    var sheet = document.getElementById('hs-create-action-sheet');
-    var backdrop = document.getElementById('hs-create-sheet-backdrop');
-    if (sheet && backdrop) {
-        sheet.classList.remove('is-open');
-        setTimeout(function() {
-            sheet.style.display = 'none';
-            backdrop.style.display = 'none';
-        }, 300);
-    }
-}
-</script>

@@ -48,7 +48,7 @@ if ( null === $matched_tool ) {
 }
 ?>
 
-<main id="primary" class="site-main hs-single-tool-page" style="background:#080D17; min-height:100vh;">
+<main id="primary" class="site-main hs-single-tool-page" style="background:var(--hs-bg); min-height:100vh;">
     <?php
     get_template_part( 'template-parts/tool-single-workspace', null, array(
         'tool'           => $matched_tool,

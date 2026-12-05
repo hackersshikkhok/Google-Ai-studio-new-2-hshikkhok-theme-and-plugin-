@@ -25,7 +25,7 @@ final class NativeClassicEditorEngine {
     }
 
     public static function register_native_seo_and_schema_metabox(): void {
-        $post_types = array( 'post', 'page', 'tutorials', 'code', 'tools', 'projects', 'cyber', 'troubleshooting', 'hs_course', 'hs_question' );
+        $post_types = array( 'post', 'page', 'tutorials', 'code', 'tools', 'projects', 'cyber', 'troubleshooting', 'device_review', 'device_price', 'tech_news', 'hs_course', 'hs_question' );
         foreach ( $post_types as $pt ) {
             add_meta_box(
                 'hs_native_seo_schema_box',
@@ -48,12 +48,12 @@ final class NativeClassicEditorEngine {
         $schema    = (string) get_post_meta( $post->ID, '_hs_schema_type', true ) ?: 'TechArticle';
         ?>
         <div style="background:#0b1120;color:#e2e8f0;padding:16px;border-radius:10px;border:1px solid #00f5d4;">
-            <p><label><strong>SEO Title:</strong></label><br/>
-            <input type="text" name="hs_seo_title" value="<?php echo esc_attr( $seo_title ); ?>" style="width:100%;" /></p>
-            <p><label><strong>Meta Description:</strong></label><br/>
-            <textarea name="hs_seo_desc" rows="2" style="width:100%;"><?php echo esc_textarea( $seo_desc ); ?></textarea></p>
-            <p><label><strong>Schema.org Type:</strong></label><br/>
-            <select name="hs_schema_type">
+            <p><label style="color:#e2e8f0;"><strong>SEO Title:</strong></label><br/>
+            <input type="text" name="hs_seo_title" value="<?php echo esc_attr( $seo_title ); ?>" style="width:100%;background:#020617;color:#f8fafc;border:1px solid #334155;border-radius:6px;padding:6px 10px;" /></p>
+            <p><label style="color:#e2e8f0;"><strong>Meta Description:</strong></label><br/>
+            <textarea name="hs_seo_desc" rows="2" style="width:100%;background:#020617;color:#f8fafc;border:1px solid #334155;border-radius:6px;padding:6px 10px;"><?php echo esc_textarea( $seo_desc ); ?></textarea></p>
+            <p><label style="color:#e2e8f0;"><strong>Schema.org Type:</strong></label><br/>
+            <select name="hs_schema_type" style="background:#020617;color:#f8fafc;border:1px solid #334155;border-radius:6px;padding:6px 10px;">
                 <option value="TechArticle" <?php selected( $schema, 'TechArticle' ); ?>>TechArticle</option>
                 <option value="SoftwareApplication" <?php selected( $schema, 'SoftwareApplication' ); ?>>SoftwareApplication (Tool)</option>
                 <option value="Course" <?php selected( $schema, 'Course' ); ?>>Course (LMS)</option>

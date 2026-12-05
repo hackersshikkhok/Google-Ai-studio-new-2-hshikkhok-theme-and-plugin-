@@ -64,22 +64,22 @@ if ( '' !== $cert_hash ) {
 $is_revoked = is_array( $cert ) && 'revoked' === strtolower( (string) ( $cert['status'] ?? 'valid' ) );
 ?>
 
-<div class="cyber-verify-wrapper" style="min-height:85vh; background:#070b14; color:#f8fafc; padding:40px 16px; font-family:var(--font-mono, monospace);">
+<div class="cyber-verify-wrapper" style="min-height:85vh; background:var(--hs-bg); color:var(--hs-text-main); padding:40px 16px; font-family:var(--font-mono, monospace);">
     <div style="max-width:850px; margin:0 auto;">
 
         <div style="text-align:center; margin-bottom:32px;">
-            <div style="font-size:12px; color:#20DCC5; letter-spacing:1px; font-weight:700; margin-bottom:8px;">
+            <div style="font-size:12px; color:var(--hs-platform-tools, #0D9488); letter-spacing:1px; font-weight:700; margin-bottom:8px;">
                 HACKERSSHIKKHOK CYBER DEFENSE ACADEMY
             </div>
-            <h1 style="font-size:clamp(1.4rem, 3.5vw, 1.9rem); font-weight:800; color:#f8fafc; margin:0 0 8px 0;">
+            <h1 style="font-size:clamp(1.4rem, 3.5vw, 1.9rem); font-weight:800; color:var(--hs-text-main); margin:0 0 8px 0;">
                 Cryptographic Certificate Verifier
             </h1>
-            <p style="color:#94a3b8; font-size:14px; margin:0;">
+            <p style="color:var(--hs-text-muted); font-size:14px; margin:0;">
                 HMAC-SHA256 Credential Ledger &amp; Official Academic Record Verification
             </p>
         </div>
 
-        <div style="background:#0f172a; border:1px solid #1e293b; border-radius:12px; padding:20px; margin-bottom:28px;">
+        <div style="background:var(--hs-card-bg); border:1px solid var(--hs-border-line); border-radius:12px; padding:20px; margin-bottom:28px; box-shadow:var(--hs-shadow-card);">
             <form method="get" action="<?php echo esc_url( home_url( '/verify-certificate/' ) ); ?>" style="display:flex; gap:10px; flex-wrap:wrap;">
                 <input
                     type="text"
@@ -87,9 +87,9 @@ $is_revoked = is_array( $cert ) && 'revoked' === strtolower( (string) ( $cert['s
                     placeholder="Enter Certificate Code or SHA-256 Hash..."
                     value="<?php echo esc_attr( $cert_hash ); ?>"
                     required
-                    style="flex:1; min-width:240px; background:#050811; border:1px solid #334155; color:#20DCC5; padding:12px 16px; border-radius:8px; font-family:monospace; font-size:13px; outline:none;"
+                    style="flex:1; min-width:240px; background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); color:var(--hs-text-main); padding:12px 16px; border-radius:8px; font-family:monospace; font-size:13px; outline:none;"
                 />
-                <button type="submit" style="background:#20DCC5; color:#050811; font-weight:800; border:none; padding:12px 24px; border-radius:8px; cursor:pointer; font-size:14px; white-space:nowrap;">
+                <button type="submit" style="background:var(--hs-accent-primary); color:#FFFFFF; font-weight:800; border:none; padding:12px 24px; border-radius:8px; cursor:pointer; font-size:14px; white-space:nowrap;">
                     Verify Certificate
                 </button>
             </form>
@@ -97,69 +97,69 @@ $is_revoked = is_array( $cert ) && 'revoked' === strtolower( (string) ( $cert['s
 
         <?php if ( '' !== $cert_hash ) : ?>
             <?php if ( $cert && ! $is_revoked ) : ?>
-                <div style="background:#0b1120; border:1px solid #10b981; border-radius:16px; padding:28px; position:relative;">
-                    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:20px; border-bottom:1px solid #1e293b; padding-bottom:20px; margin-bottom:20px;">
+                <div style="background:var(--hs-card-bg); border:1px solid var(--hs-accent-emerald, #059669); border-radius:16px; padding:28px; position:relative; box-shadow:var(--hs-shadow-card);">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:20px; border-bottom:1px solid var(--hs-border-line); padding-bottom:20px; margin-bottom:20px;">
                         <div>
-                            <span style="color:#10b981; font-size:12px; font-weight:800; letter-spacing:1px;">AUTHENTIC ACADEMIC RECORD · VERIFIED</span>
-                            <h2 style="color:#f8fafc; font-size:24px; font-weight:800; margin:6px 0 0 0;">
+                            <span style="color:var(--hs-accent-emerald, #059669); font-size:12px; font-weight:800; letter-spacing:1px;">AUTHENTIC ACADEMIC RECORD · VERIFIED</span>
+                            <h2 style="color:var(--hs-text-main); font-size:24px; font-weight:800; margin:6px 0 0 0;">
                                 <?php echo esc_html( $cert['student_name'] ?: 'Candidate' ); ?>
                             </h2>
-                            <p style="color:#94a3b8; font-size:14px; margin:6px 0 0 0;">
-                                Course: <strong style="color:#38bdf8;"><?php echo esc_html( $cert['course_title'] ?: 'Cybersecurity Track' ); ?></strong>
+                            <p style="color:var(--hs-text-muted); font-size:14px; margin:6px 0 0 0;">
+                                Course: <strong style="color:var(--hs-accent-primary);"><?php echo esc_html( $cert['course_title'] ?: 'Cybersecurity Track' ); ?></strong>
                             </p>
                         </div>
 
                         <?php if ( ! empty( $cert['qr_code_url'] ) ) : ?>
                             <div style="text-align:center;">
-                                <img src="<?php echo esc_url( $cert['qr_code_url'] ); ?>" alt="Certificate Verification QR" style="width:96px; height:96px; border-radius:8px; border:1px solid #1e293b; background:#fff; padding:4px;" />
-                                <span style="display:block; font-size:10px; color:#94a3b8; margin-top:4px;">SCAN TO VERIFY</span>
+                                <img src="<?php echo esc_url( $cert['qr_code_url'] ); ?>" alt="Certificate Verification QR" style="width:96px; height:96px; border-radius:8px; border:1px solid var(--hs-border-line); background:#fff; padding:4px;" />
+                                <span style="display:block; font-size:10px; color:var(--hs-text-muted); margin-top:4px;">SCAN TO VERIFY</span>
                             </div>
                         <?php endif; ?>
                     </div>
 
                     <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:14px; margin-bottom:22px; font-variant-numeric:tabular-nums;">
-                        <div style="background:#070b14; padding:12px 16px; border-radius:8px; border:1px solid #1e293b;">
-                            <span style="font-size:11px; color:#94a3b8; display:block;">Issued Date</span>
-                            <strong style="color:#f8fafc; font-size:13px;"><?php echo esc_html( $cert['issued_at'] ); ?></strong>
+                        <div style="background:var(--hs-bg-elevated); padding:12px 16px; border-radius:8px; border:1px solid var(--hs-border-line);">
+                            <span style="font-size:11px; color:var(--hs-text-muted); display:block;">Issued Date</span>
+                            <strong style="color:var(--hs-text-main); font-size:13px;"><?php echo esc_html( $cert['issued_at'] ); ?></strong>
                         </div>
-                        <div style="background:#070b14; padding:12px 16px; border-radius:8px; border:1px solid #1e293b;">
-                            <span style="font-size:11px; color:#94a3b8; display:block;">Scholar XP Award</span>
-                            <strong style="color:#a78bfa; font-size:13px;"><?php echo esc_html( number_format( (int) $cert['xp_earned'] ) ); ?> XP</strong>
+                        <div style="background:var(--hs-bg-elevated); padding:12px 16px; border-radius:8px; border:1px solid var(--hs-border-line);">
+                            <span style="font-size:11px; color:var(--hs-text-muted); display:block;">Scholar XP Award</span>
+                            <strong style="color:var(--hs-platform-academy, #4F46E5); font-size:13px;"><?php echo esc_html( number_format( (int) $cert['xp_earned'] ) ); ?> XP</strong>
                         </div>
-                        <div style="background:#070b14; padding:12px 16px; border-radius:8px; border:1px solid #1e293b;">
-                            <span style="font-size:11px; color:#94a3b8; display:block;">Credential ID</span>
-                            <strong style="color:#20DCC5; font-size:13px;"><?php echo esc_html( $cert['cert_code'] ); ?></strong>
+                        <div style="background:var(--hs-bg-elevated); padding:12px 16px; border-radius:8px; border:1px solid var(--hs-border-line);">
+                            <span style="font-size:11px; color:var(--hs-text-muted); display:block;">Credential ID</span>
+                            <strong style="color:var(--hs-platform-tools, #0D9488); font-size:13px;"><?php echo esc_html( $cert['cert_code'] ); ?></strong>
                         </div>
-                        <div style="background:#070b14; padding:12px 16px; border-radius:8px; border:1px solid #1e293b;">
-                            <span style="font-size:11px; color:#94a3b8; display:block;">Cryptographic Status</span>
-                            <strong style="color:#10b981; font-size:13px;">VALID &amp; SIGNED</strong>
+                        <div style="background:var(--hs-bg-elevated); padding:12px 16px; border-radius:8px; border:1px solid var(--hs-border-line);">
+                            <span style="font-size:11px; color:var(--hs-text-muted); display:block;">Cryptographic Status</span>
+                            <strong style="color:var(--hs-accent-emerald, #059669); font-size:13px;">VALID &amp; SIGNED</strong>
                         </div>
                     </div>
 
-                    <div style="background:#050811; border:1px solid #1e293b; padding:12px 16px; border-radius:8px; margin-bottom:22px;">
-                        <span style="font-size:11px; color:#94a3b8; display:block; margin-bottom:4px;">SHA-256 CRYPTOGRAPHIC SIGNATURE:</span>
-                        <code style="color:#20DCC5; font-size:12px; word-break:break-all; display:block;">
+                    <div style="background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); padding:12px 16px; border-radius:8px; margin-bottom:22px;">
+                        <span style="font-size:11px; color:var(--hs-text-muted); display:block; margin-bottom:4px;">SHA-256 CRYPTOGRAPHIC SIGNATURE:</span>
+                        <code style="color:var(--hs-platform-tools, #0D9488); font-size:12px; word-break:break-all; display:block;">
                             <?php echo esc_html( $cert['verification_hash'] ); ?>
                         </code>
                     </div>
 
                     <div style="text-align:right;">
-                        <a href="<?php echo esc_url( rest_url( 'lms/v1/certificate/download/' . rawurlencode( $cert['verification_hash'] ) ) ); ?>" style="display:inline-flex; align-items:center; gap:8px; background:#10b981; color:#050811; font-weight:800; padding:12px 24px; border-radius:8px; text-decoration:none; font-size:14px;">
+                        <a href="<?php echo esc_url( rest_url( 'lms/v1/certificate/download/' . rawurlencode( $cert['verification_hash'] ) ) ); ?>" style="display:inline-flex; align-items:center; gap:8px; background:var(--hs-accent-emerald, #059669); color:#FFFFFF; font-weight:800; padding:12px 24px; border-radius:8px; text-decoration:none; font-size:14px;">
                             Download Printable Certificate
                         </a>
                     </div>
                 </div>
             <?php elseif ( $is_revoked ) : ?>
-                <div style="background:rgba(245,158,11,0.1); border:1px solid #f59e0b; border-radius:12px; padding:24px; text-align:center;">
-                    <h3 style="color:#fbbf24; margin:0 0 6px 0;">Certificate Revoked</h3>
-                    <p style="color:#cbd5e1; font-size:13px; margin:0;">
+                <div style="background:var(--hs-platform-community-soft, rgba(217,119,6,0.1)); border:1px solid var(--hs-accent-amber, #D97706); border-radius:12px; padding:24px; text-align:center;">
+                    <h3 style="color:var(--hs-accent-amber, #D97706); margin:0 0 6px 0;">Certificate Revoked</h3>
+                    <p style="color:var(--hs-text-main); font-size:13px; margin:0;">
                         This credential (<?php echo esc_html( $cert['cert_code'] ); ?>) has been revoked by administration.
                     </p>
                 </div>
             <?php else : ?>
-                <div style="background:rgba(239,68,68,0.1); border:1px solid #ef4444; border-radius:12px; padding:24px; text-align:center;">
-                    <h3 style="color:#f87171; margin:0 0 6px 0;">Certificate Record Not Found</h3>
-                    <p style="color:#cbd5e1; font-size:13px; margin:0;">
+                <div style="background:rgba(220,38,38,0.08); border:1px solid var(--hs-accent-red, #DC2626); border-radius:12px; padding:24px; text-align:center;">
+                    <h3 style="color:var(--hs-accent-red, #DC2626); margin:0 0 6px 0;">Certificate Record Not Found</h3>
+                    <p style="color:var(--hs-text-main); font-size:13px; margin:0;">
                         The provided credential code or SHA-256 hash could not be matched in the HackersShikkhok ledger.
                     </p>
                 </div>

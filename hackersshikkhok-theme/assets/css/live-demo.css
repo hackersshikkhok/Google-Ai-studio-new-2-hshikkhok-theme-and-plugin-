@@ -1,8 +1,9 @@
 .hs-sandbox-wrapper {
-  border: 1px solid rgba(0, 245, 212, 0.3);
+  border: 1px solid var(--hs-border-line, #D4DCE8);
   border-radius: 12px;
   overflow: hidden;
-  background: #050811;
+  background: var(--hs-card-bg, #FFFFFF);
+  box-shadow: var(--hs-shadow-card);
 }
 .hs-sandbox-iframe {
   width: 100%;

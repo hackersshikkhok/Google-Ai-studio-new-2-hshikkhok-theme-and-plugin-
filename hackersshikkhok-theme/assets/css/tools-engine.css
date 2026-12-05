@@ -1,6 +1,8 @@
 .hs-tools-center, .hs-rgb-lab-surface {
-  background: #0b1120;
-  border: 1px solid rgba(124, 58, 237, 0.28);
+  background: var(--hs-card-bg, #FFFFFF);
+  color: var(--hs-text-main, #0F172A);
+  border: 1px solid var(--hs-border-line, #D4DCE8);
+  box-shadow: var(--hs-shadow-card);
   border-radius: 14px;
   padding: 1.5rem;
 }

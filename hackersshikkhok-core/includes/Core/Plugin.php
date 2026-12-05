@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace HackersShikkhok\Core\Core;
 
+use HackersShikkhok\Core\LiteSpeed\Manager as LiteSpeedManager;
 use HackersShikkhok\Core\PostTypes\PostTypeRegistrar;
 use HackersShikkhok\Core\Taxonomies\TaxonomyRegistrar;
 
@@ -31,5 +32,6 @@ final class Plugin {
         PostTypeRegistrar::register();
         TaxonomyRegistrar::register();
         CronManager::register();
+        LiteSpeedManager::register();
     }
 }

@@ -96,6 +96,15 @@ final class UniversalInteractionEngine {
                 'status'       => 'open',
             ) );
             update_option( '_hs_reported_content_queue', array_slice( $reports, 0, 200 ) );
+            if ( class_exists( NotificationEngine::class ) ) {
+                NotificationEngine::notify_admins( array(
+                    'type'    => 'moderation',
+                    'icon'    => '🚩',
+                    'title'   => 'Content Reported for Review',
+                    'message' => ( get_the_title( $object_id ) ?: 'Content #' . $object_id ) . ' (' . $reason . ')',
+                    'url'     => admin_url( 'admin.php?page=hs-moderation' ),
+                ) );
+            }
             $result_state = 'reported';
         }
 

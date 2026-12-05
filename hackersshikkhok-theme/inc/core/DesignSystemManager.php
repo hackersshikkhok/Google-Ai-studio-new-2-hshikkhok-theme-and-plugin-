@@ -39,39 +39,39 @@ final class DesignSystemManager {
         return array(
             'cyber_pro' => array(
                 'label'            => 'Cyber Pro (Default)',
-                'primary'          => '#2563EB',
-                'secondary'        => '#4F46E5',
-                'editorial_accent' => '#2563EB',
-                'tools_accent'     => '#0D9488',
-                'academy_accent'   => '#4F46E5',
-                'community_accent' => '#D97706',
+                'primary'          => '#1D4ED8',
+                'secondary'        => '#4338CA',
+                'editorial_accent' => '#1D4ED8',
+                'tools_accent'     => '#0F766E',
+                'academy_accent'   => '#4338CA',
+                'community_accent' => '#9A3412',
             ),
             'midnight_cyan' => array(
                 'label'            => 'Midnight Matrix Cyan',
-                'primary'          => '#0EA5E9',
-                'secondary'        => '#6366F1',
-                'editorial_accent' => '#0284C7',
-                'tools_accent'     => '#00F5D4',
-                'academy_accent'   => '#818CF8',
-                'community_accent' => '#F59E0B',
+                'primary'          => '#0369A1',
+                'secondary'        => '#4338CA',
+                'editorial_accent' => '#0369A1',
+                'tools_accent'     => '#0F766E',
+                'academy_accent'   => '#4338CA',
+                'community_accent' => '#9A3412',
             ),
             'emerald_sec' => array(
                 'label'            => 'Emerald Defense Terminal',
-                'primary'          => '#059669',
-                'secondary'        => '#0D9488',
-                'editorial_accent' => '#059669',
-                'tools_accent'     => '#0284C7',
-                'academy_accent'   => '#7C3AED',
-                'community_accent' => '#EA580C',
+                'primary'          => '#047857',
+                'secondary'        => '#0F766E',
+                'editorial_accent' => '#047857',
+                'tools_accent'     => '#0369A1',
+                'academy_accent'   => '#6D28D9',
+                'community_accent' => '#9A3412',
             ),
             'crimson_redteam' => array(
                 'label'            => 'Crimson Red Team',
-                'primary'          => '#DC2626',
-                'secondary'        => '#9333EA',
-                'editorial_accent' => '#DC2626',
-                'tools_accent'     => '#0D9488',
-                'academy_accent'   => '#7C3AED',
-                'community_accent' => '#D97706',
+                'primary'          => '#B91C1C',
+                'secondary'        => '#7E22CE',
+                'editorial_accent' => '#B91C1C',
+                'tools_accent'     => '#0F766E',
+                'academy_accent'   => '#6D28D9',
+                'community_accent' => '#9A3412',
             ),
         );
     }
@@ -83,17 +83,65 @@ final class DesignSystemManager {
      */
     public static function get_section_registry(): array {
         return array(
-            'hero_trending'       => array( 'label' => 'Hero Trending Slider (Curated / Auto)', 'pillar' => 'editorial' ),
-            'notice_bar'          => array( 'label' => 'Platform Notice & Alert Strip', 'pillar' => 'editorial' ),
-            'featured_spotlight'  => array( 'label' => 'Featured Curated Spotlight Grid', 'pillar' => 'editorial' ),
-            'latest_split_hub'    => array( 'label' => 'Latest Articles + Sticky Sidebar (Popular, Q&A, Contributors)', 'pillar' => 'editorial' ),
-            'tools_showcase'      => array( 'label' => 'Verified Browser Tools Hub Showcase', 'pillar' => 'tools' ),
-            'academy_showcase'    => array( 'label' => 'Cyber Academy Free Courses Showcase', 'pillar' => 'academy' ),
-            'pillars_directory'   => array( 'label' => 'Knowledge Faculties & Topics Directory', 'pillar' => 'editorial' ),
-            'tech_hardware_pulse' => array( 'label' => 'Tech News, Device Reviews & BD Prices Pulse', 'pillar' => 'editorial' ),
-            'tutorials_grid'      => array( 'label' => 'Step-by-Step Engineering Tutorials', 'pillar' => 'editorial' ),
-            'video_hub'           => array( 'label' => 'Video Learning Center (@HackersShikkhok)', 'pillar' => 'academy' ),
-            'author_cta'          => array( 'label' => 'Community & Contributor CTA Banner', 'pillar' => 'community' ),
+            'featured_spotlight'  => array( 'label' => 'Featured Posts', 'pillar' => 'editorial' ),
+            'popular_posts'       => array( 'label' => 'Popular Posts', 'pillar' => 'editorial' ),
+            'latest_split_hub'    => array( 'label' => 'Latest Posts', 'pillar' => 'editorial' ),
+            'pillars_directory'   => array( 'label' => 'Categories Grid', 'pillar' => 'editorial' ),
+            'community_forum'     => array( 'label' => 'Community Q&A Forum', 'pillar' => 'community' ),
+            'tools_showcase'        => array( 'label' => 'Tools Center', 'pillar' => 'tools' ),
+            'academy_showcase'      => array( 'label' => 'Courses', 'pillar' => 'academy' ),
+            'community_leaderboard' => array( 'label' => 'Points & Level Leaderboard', 'pillar' => 'community' ),
+            'stories_bar'           => array( 'label' => 'Member Stories Strip (Optional)', 'pillar' => 'community' ),
+            'hero_trending'         => array( 'label' => 'Hero Trending Slider (Optional)', 'pillar' => 'editorial' ),
+            'search_bar'            => array( 'label' => 'Search Bar Card (Optional)', 'pillar' => 'editorial' ),
+            'notice_bar'            => array( 'label' => 'Platform Notice Strip (Optional)', 'pillar' => 'editorial' ),
+            'tech_hardware_pulse'   => array( 'label' => 'Tech & Hardware Pulse (Optional)', 'pillar' => 'editorial' ),
+            'tutorials_grid'        => array( 'label' => 'Step-by-Step Tutorials (Optional)', 'pillar' => 'editorial' ),
+            'video_hub'             => array( 'label' => 'Video Learning Center (Optional)', 'pillar' => 'academy' ),
+            'author_cta'            => array( 'label' => 'Contributor CTA Banner (Optional)', 'pillar' => 'community' ),
+        );
+    }
+
+    /**
+     * Sidebar widget registry with human labels.
+     *
+     * @return array<string,string>
+     */
+    public static function get_sidebar_registry(): array {
+        return array(
+            'sidebar_categories'  => 'Categories Card (Icons & Post Counts)',
+            'sidebar_leaderboard' => 'User Points Leaderboard (Ranked 1, 2, 3... by XP)',
+            'sidebar_popular'     => 'Sidebar Popular Articles Digest',
+            'sidebar_qa'          => 'Sidebar Community Q&A Highlight',
+        );
+    }
+
+    /**
+     * Allowed Desktop & Mobile post card layout options.
+     *
+     * @return array<string,string>
+     */
+    public static function get_card_layout_options(): array {
+        return array(
+            'vertical_top'    => 'Vertical Card (Top Thumbnail + Category Overlay)',
+            'horizontal_left' => 'Horizontal Compact (Left Thumbnail + Title & Bottom Meta)',
+            'spotlight_left'  => 'Hero Spotlight Card — Left Thumbnail (Spacious + Excerpt & Author Chip)',
+            'spotlight_right' => 'Hero Spotlight Card — Right Thumbnail (Hero Slider Proportions)',
+            'compact'         => 'Compact Text Card (No Thumbnail)',
+            'minimal'         => 'Minimal Editorial List Card',
+            'featured'        => 'Featured Accent Card',
+        );
+    }
+
+    /**
+     * Allowed section-level layout overrides (allows inheriting global default).
+     *
+     * @return array<string,string>
+     */
+    public static function get_section_card_layout_options(): array {
+        return array_merge(
+            array( 'inherit' => 'Use Global Default Layout' ),
+            self::get_card_layout_options()
         );
     }
 
@@ -104,16 +152,16 @@ final class DesignSystemManager {
      */
     public static function get_schema_defaults(): array {
         return array(
-            'version' => '2.0.0',
+            'version' => '3.0.0',
             'tokens'  => array(
                 'preset'           => 'cyber_pro',
                 'color_mode'       => (string) hs_get_setting( 'default_color_mode', 'system' ),
-                'primary'          => (string) hs_get_setting( 'primary_color', '#2563EB' ),
-                'secondary'        => (string) hs_get_setting( 'secondary_color', '#4F46E5' ),
-                'editorial_accent' => '#2563EB',
-                'tools_accent'     => '#0D9488',
-                'academy_accent'   => '#4F46E5',
-                'community_accent' => '#D97706',
+                'primary'          => (string) hs_get_setting( 'primary_color', '#1D4ED8' ),
+                'secondary'        => (string) hs_get_setting( 'secondary_color', '#4338CA' ),
+                'editorial_accent' => '#1D4ED8',
+                'tools_accent'     => '#0F766E',
+                'academy_accent'   => '#4338CA',
+                'community_accent' => '#9A3412',
                 'radius_card'      => 14,
                 'density'          => 'comfortable', // compact | comfortable | spacious
                 'font_scale'       => 100, // 90..115 (%)
@@ -128,8 +176,20 @@ final class DesignSystemManager {
                 'show_metrics'   => 1,
             ),
             'cards' => array(
+                'desktop_layout'             => (string) hs_get_setting( 'card_layout_desktop', 'vertical_top' ),
+                'mobile_layout'              => (string) hs_get_setting( 'card_layout_mobile', 'horizontal_left' ),
+                'popular_desktop_layout'     => (string) hs_get_setting( 'card_layout_popular_desktop', 'inherit' ),
+                'popular_mobile_layout'      => (string) hs_get_setting( 'card_layout_popular_mobile', 'spotlight_left' ),
+                'latest_desktop_layout'      => (string) hs_get_setting( 'card_layout_latest_desktop', 'inherit' ),
+                'latest_mobile_layout'       => (string) hs_get_setting( 'card_layout_latest_mobile', 'spotlight_left' ),
+                'featured_desktop_layout'    => (string) hs_get_setting( 'card_layout_featured_desktop', 'inherit' ),
+                'featured_mobile_layout'     => (string) hs_get_setting( 'card_layout_featured_mobile', 'inherit' ),
+                'tutorials_desktop_layout'   => (string) hs_get_setting( 'card_layout_tutorials_desktop', 'inherit' ),
+                'tutorials_mobile_layout'    => (string) hs_get_setting( 'card_layout_tutorials_mobile', 'inherit' ),
+                'pulse_desktop_layout'       => (string) hs_get_setting( 'card_layout_pulse_desktop', 'inherit' ),
+                'pulse_mobile_layout'        => (string) hs_get_setting( 'card_layout_pulse_mobile', 'inherit' ),
                 'featured_spotlight_variant' => 'featured',
-                'latest_feed_variant'        => 'horizontal',
+                'latest_feed_variant'        => 'standard',
                 'tools_variant'              => 'standard',
                 'academy_variant'            => 'standard',
                 'tutorials_variant'          => 'standard',
@@ -142,31 +202,48 @@ final class DesignSystemManager {
             'sections' => array(
                 'order' => array_keys( self::get_section_registry() ),
                 'visibility' => array(
-                    'hero_trending'       => 1,
-                    'notice_bar'          => 1,
                     'featured_spotlight'  => 1,
+                    'popular_posts'       => 1,
                     'latest_split_hub'    => 1,
-                    'tools_showcase'      => 1,
-                    'academy_showcase'    => 1,
                     'pillars_directory'   => 1,
-                    'tech_hardware_pulse' => 1,
-                    'tutorials_grid'      => 1,
-                    'video_hub'           => 1,
-                    'author_cta'          => 1,
+                    'community_forum'     => 1,
+                    'tools_showcase'        => 1,
+                    'academy_showcase'      => 1,
+                    'community_leaderboard' => 1,
+                    'stories_bar'           => 0,
+                    'hero_trending'         => 0,
+                    'search_bar'            => 0,
+                    'notice_bar'            => 0,
+                    'tech_hardware_pulse'   => 0,
+                    'tutorials_grid'        => 0,
+                    'video_hub'             => 0,
+                    'author_cta'            => 0,
                 ),
                 'counts' => array(
-                    'featured_spotlight' => 3,
+                    'featured_spotlight' => (int) hs_get_setting( 'featured_posts_count', 3 ),
+                    'popular_sidebar'    => (int) hs_get_setting( 'popular_posts_count', 4 ),
                     'latest_feed'        => (int) hs_get_setting( 'latest_posts_count', 6 ),
+                    'categories_grid'    => (int) hs_get_setting( 'categories_count', 8 ),
+                    'qa_sidebar'         => (int) hs_get_setting( 'qa_showcase_count', 3 ),
                     'tools_showcase'     => (int) hs_get_setting( 'featured_tools_count', 4 ),
                     'academy_showcase'   => (int) hs_get_setting( 'academy_courses_count', 4 ),
                     'tech_hardware_pulse'=> 4,
                     'tutorials_grid'     => (int) hs_get_setting( 'tutorials_count', 4 ),
-                    'popular_sidebar'    => (int) hs_get_setting( 'popular_posts_count', 5 ),
-                    'qa_sidebar'         => (int) hs_get_setting( 'qa_showcase_count', 3 ),
-                    'contributors'       => (int) hs_get_setting( 'top_contributors_count', 3 ),
+                    'contributors'       => (int) hs_get_setting( 'top_contributors_count', 5 ),
                 ),
-                'spotlight_ids' => (string) hs_get_setting( 'home_curated_post_ids', '' ),
-                'latest_sort'   => 'date', // date | views | likes | comments
+                'spotlight_ids'     => (string) hs_get_setting( 'home_curated_post_ids', '' ),
+                'featured_category' => (string) hs_get_setting( 'featured_category', '' ),
+                'categories_slugs'  => (string) hs_get_setting( 'categories_selected_slugs', '' ),
+                'latest_sort'       => 'date', // date | views | likes | comments
+            ),
+            'sidebar' => array(
+                'order'      => array_keys( self::get_sidebar_registry() ),
+                'visibility' => array(
+                    'sidebar_categories'  => 0,
+                    'sidebar_leaderboard' => 0,
+                    'sidebar_popular'     => 0,
+                    'sidebar_qa'          => 0,
+                ),
             ),
             'responsive' => array(
                 'desktop_grid_cols'   => 2,
@@ -194,12 +271,17 @@ final class DesignSystemManager {
      */
     private static function merge_with_defaults( array $saved ): array {
         $defaults = self::get_schema_defaults();
-        foreach ( array( 'tokens', 'hero', 'cards', 'sections', 'responsive', 'meta' ) as $group ) {
+        foreach ( array( 'tokens', 'hero', 'cards', 'sections', 'sidebar', 'responsive', 'meta' ) as $group ) {
             if ( isset( $saved[ $group ] ) && is_array( $saved[ $group ] ) ) {
                 if ( 'sections' === $group ) {
                     $defaults['sections']['order'] = ! empty( $saved['sections']['order'] ) && is_array( $saved['sections']['order'] )
                         ? $saved['sections']['order']
                         : $defaults['sections']['order'];
+                    foreach ( array_keys( self::get_section_registry() ) as $reg_key ) {
+                        if ( ! in_array( $reg_key, $defaults['sections']['order'], true ) ) {
+                            $defaults['sections']['order'][] = $reg_key;
+                        }
+                    }
                     if ( ! empty( $saved['sections']['visibility'] ) && is_array( $saved['sections']['visibility'] ) ) {
                         $defaults['sections']['visibility'] = array_merge( $defaults['sections']['visibility'], $saved['sections']['visibility'] );
                     }
@@ -209,8 +291,26 @@ final class DesignSystemManager {
                     if ( isset( $saved['sections']['spotlight_ids'] ) ) {
                         $defaults['sections']['spotlight_ids'] = (string) $saved['sections']['spotlight_ids'];
                     }
+                    if ( isset( $saved['sections']['featured_category'] ) ) {
+                        $defaults['sections']['featured_category'] = (string) $saved['sections']['featured_category'];
+                    }
+                    if ( isset( $saved['sections']['categories_slugs'] ) ) {
+                        $defaults['sections']['categories_slugs'] = (string) $saved['sections']['categories_slugs'];
+                    }
                     if ( isset( $saved['sections']['latest_sort'] ) ) {
                         $defaults['sections']['latest_sort'] = (string) $saved['sections']['latest_sort'];
+                    }
+                } elseif ( 'sidebar' === $group ) {
+                    $defaults['sidebar']['order'] = ! empty( $saved['sidebar']['order'] ) && is_array( $saved['sidebar']['order'] )
+                        ? $saved['sidebar']['order']
+                        : $defaults['sidebar']['order'];
+                    foreach ( array_keys( self::get_sidebar_registry() ) as $sb_key ) {
+                        if ( ! in_array( $sb_key, $defaults['sidebar']['order'], true ) ) {
+                            $defaults['sidebar']['order'][] = $sb_key;
+                        }
+                    }
+                    if ( ! empty( $saved['sidebar']['visibility'] ) && is_array( $saved['sidebar']['visibility'] ) ) {
+                        $defaults['sidebar']['visibility'] = array_merge( $defaults['sidebar']['visibility'], $saved['sidebar']['visibility'] );
                     }
                 } else {
                     $defaults[ $group ] = array_merge( $defaults[ $group ], $saved[ $group ] );
@@ -220,17 +320,80 @@ final class DesignSystemManager {
         return $defaults;
     }
 
+    /**
+     * Upgrade older saved DB schemas (< 3.0.0) cleanly to the streamlined 7-section homepage.
+     * Preserves curated spotlight IDs, selected categories, tokens, and counts.
+     *
+     * @param array<string,mixed> $saved
+     * @return array<string,mixed>
+     */
+    private static function migrate_schema_if_needed( array $saved, bool $is_draft = false ): array {
+        if ( empty( $saved ) ) {
+            return $saved;
+        }
+        $ver = (string) ( $saved['version'] ?? '' );
+        if ( '3.0.0' === $ver ) {
+            return $saved;
+        }
+
+        if ( $is_draft ) {
+            delete_option( self::OPT_DRAFT );
+            return array();
+        }
+
+        $defaults = self::get_schema_defaults();
+        $merged   = self::merge_with_defaults( $saved );
+        $merged['version']                        = '3.0.0';
+        $merged['sections']['order']              = $defaults['sections']['order'];
+        $merged['sections']['visibility']         = $defaults['sections']['visibility'];
+        $merged['sidebar']['visibility']          = $defaults['sidebar']['visibility'];
+        $merged['meta']['has_draft']              = false;
+
+        update_option( self::OPT_LIVE, $merged, true );
+        delete_option( self::OPT_DRAFT );
+
+        $master = function_exists( 'hs_get_all_settings' ) ? hs_get_all_settings( true ) : array();
+        if ( is_array( $master ) ) {
+            $master['home_section_order']              = $defaults['sections']['order'];
+            $master['home_show_community_leaderboard'] = 0;
+            $master['home_show_trending_slider']       = 0;
+            $master['home_show_search_bar']            = 0;
+            $master['enable_stories_bar']              = 0;
+            $master['top_notice_enabled']              = 0;
+            $master['home_show_tutorials']             = 0;
+            $master['home_show_video_hub']             = 0;
+            $master['home_show_author_cta']            = 0;
+            $master['home_show_featured_notices']      = 1;
+            $master['home_show_popular_posts']         = 1;
+            $master['home_show_latest_feed']           = 1;
+            $master['home_show_categories']            = 1;
+            $master['home_show_qa_showcase']           = 1;
+            $master['home_show_featured_tools']        = 1;
+            $master['home_show_academy_courses']       = 1;
+            if ( defined( 'HS_MASTER_SETTINGS_OPTION' ) ) {
+                update_option( HS_MASTER_SETTINGS_OPTION, $master );
+            }
+        }
+
+        return $merged;
+    }
+
     public static function get_live(): array {
         $saved = get_option( self::OPT_LIVE, array() );
         if ( ! is_array( $saved ) ) {
             $saved = array();
         }
+        $saved = self::migrate_schema_if_needed( $saved, false );
         return self::merge_with_defaults( $saved );
     }
 
     public static function get_draft(): array {
         $saved = get_option( self::OPT_DRAFT, array() );
         if ( ! is_array( $saved ) || empty( $saved ) ) {
+            return self::get_live();
+        }
+        $saved = self::migrate_schema_if_needed( $saved, true );
+        if ( empty( $saved ) ) {
             return self::get_live();
         }
         $merged = self::merge_with_defaults( $saved );
@@ -321,7 +484,31 @@ final class DesignSystemManager {
         }
 
         if ( isset( $raw['cards'] ) && is_array( $raw['cards'] ) ) {
-            $c = $raw['cards'];
+            $c               = $raw['cards'];
+            $allowed_layouts = array_keys( self::get_card_layout_options() );
+            foreach ( array( 'desktop_layout', 'mobile_layout' ) as $lk ) {
+                if ( isset( $c[ $lk ] ) ) {
+                    $lv = sanitize_key( (string) $c[ $lk ] );
+                    if ( in_array( $lv, $allowed_layouts, true ) ) {
+                        $base['cards'][ $lk ] = $lv;
+                    }
+                }
+            }
+            $allowed_sec_layouts = array_keys( self::get_section_card_layout_options() );
+            foreach ( array(
+                'popular_desktop_layout', 'popular_mobile_layout',
+                'latest_desktop_layout', 'latest_mobile_layout',
+                'featured_desktop_layout', 'featured_mobile_layout',
+                'tutorials_desktop_layout', 'tutorials_mobile_layout',
+                'pulse_desktop_layout', 'pulse_mobile_layout',
+            ) as $slk ) {
+                if ( isset( $c[ $slk ] ) ) {
+                    $lv = sanitize_key( (string) $c[ $slk ] );
+                    if ( in_array( $lv, $allowed_sec_layouts, true ) ) {
+                        $base['cards'][ $slk ] = $lv;
+                    }
+                }
+            }
             foreach ( array( 'featured_spotlight_variant', 'latest_feed_variant', 'tools_variant', 'academy_variant', 'tutorials_variant', 'pulse_variant' ) as $vk ) {
                 if ( isset( $c[ $vk ] ) ) {
                     $v = sanitize_key( (string) $c[ $vk ] );
@@ -340,7 +527,7 @@ final class DesignSystemManager {
         if ( isset( $raw['sections'] ) && is_array( $raw['sections'] ) ) {
             $s = $raw['sections'];
             if ( isset( $s['order'] ) ) {
-                $order_raw = is_array( $s['order'] ) ? $s['order'] : explode( ',', (string) $s['order'] );
+                $order_raw   = is_array( $s['order'] ) ? $s['order'] : explode( ',', (string) $s['order'] );
                 $clean_order = array();
                 foreach ( $order_raw as $sec ) {
                     $sec = sanitize_key( (string) $sec );
@@ -370,9 +557,41 @@ final class DesignSystemManager {
             if ( isset( $s['spotlight_ids'] ) ) {
                 $base['sections']['spotlight_ids'] = trim( (string) preg_replace( '/[^0-9, ]/', '', (string) $s['spotlight_ids'] ) );
             }
+            if ( isset( $s['featured_category'] ) ) {
+                $base['sections']['featured_category'] = sanitize_text_field( (string) $s['featured_category'] );
+            }
+            if ( isset( $s['categories_slugs'] ) ) {
+                $base['sections']['categories_slugs'] = sanitize_text_field( (string) $s['categories_slugs'] );
+            }
             if ( isset( $s['latest_sort'] ) ) {
                 $ls = sanitize_key( (string) $s['latest_sort'] );
                 $base['sections']['latest_sort'] = in_array( $ls, array( 'date', 'views', 'likes', 'comments' ), true ) ? $ls : 'date';
+            }
+        }
+
+        if ( isset( $raw['sidebar'] ) && is_array( $raw['sidebar'] ) ) {
+            $sb             = $raw['sidebar'];
+            $allowed_sb     = array_keys( self::get_sidebar_registry() );
+            if ( isset( $sb['order'] ) ) {
+                $sb_order_raw   = is_array( $sb['order'] ) ? $sb['order'] : explode( ',', (string) $sb['order'] );
+                $sb_clean_order = array();
+                foreach ( $sb_order_raw as $w ) {
+                    $w = sanitize_key( (string) $w );
+                    if ( in_array( $w, $allowed_sb, true ) && ! in_array( $w, $sb_clean_order, true ) ) {
+                        $sb_clean_order[] = $w;
+                    }
+                }
+                foreach ( $allowed_sb as $w ) {
+                    if ( ! in_array( $w, $sb_clean_order, true ) ) {
+                        $sb_clean_order[] = $w;
+                    }
+                }
+                $base['sidebar']['order'] = $sb_clean_order;
+            }
+            if ( isset( $sb['visibility'] ) && is_array( $sb['visibility'] ) ) {
+                foreach ( $allowed_sb as $w ) {
+                    $base['sidebar']['visibility'][ $w ] = ! empty( $sb['visibility'][ $w ] ) ? 1 : 0;
+                }
             }
         }
 
@@ -396,7 +615,7 @@ final class DesignSystemManager {
             $base['responsive']['mobile_compact_hero'] = ! empty( $r['mobile_compact_hero'] ) ? 1 : 0;
             $base['responsive']['sticky_sidebar']      = ! empty( $r['sticky_sidebar'] ) ? 1 : 0;
 
-            $hidden_raw = isset( $r['hidden_on_mobile'] ) && is_array( $r['hidden_on_mobile'] ) ? $r['hidden_on_mobile'] : array();
+            $hidden_raw   = isset( $r['hidden_on_mobile'] ) && is_array( $r['hidden_on_mobile'] ) ? $r['hidden_on_mobile'] : array();
             $hidden_clean = array();
             foreach ( $hidden_raw as $hsec ) {
                 $hsec = sanitize_key( (string) $hsec );
@@ -407,7 +626,8 @@ final class DesignSystemManager {
             $base['responsive']['hidden_on_mobile'] = array_values( array_unique( $hidden_clean ) );
         }
 
-        $base['meta'] = array(
+        $base['version'] = '3.0.0';
+        $base['meta']    = array(
             'updated_at' => gmdate( 'c' ),
             'updated_by' => get_current_user_id(),
             'has_draft'  => true,
@@ -426,7 +646,6 @@ final class DesignSystemManager {
         $draft = self::get_draft();
         $live  = self::get_live();
 
-        // Snapshot previous live config before overwriting
         if ( ! empty( $live['meta']['updated_at'] ) ) {
             self::create_snapshot( 'Auto Backup Before Publish', $live );
         }
@@ -438,16 +657,29 @@ final class DesignSystemManager {
         update_option( self::OPT_LIVE, $draft, true );
         delete_option( self::OPT_DRAFT );
 
-        // Synchronize relevant theme master settings seamlessly
-        $master = hs_get_all_settings( true );
+        $master                                 = hs_get_all_settings( true );
         $master['default_color_mode']           = $draft['tokens']['color_mode'];
         $master['primary_color']                = $draft['tokens']['primary'];
         $master['secondary_color']              = $draft['tokens']['secondary'];
+        $master['card_layout_desktop']           = $draft['cards']['desktop_layout'] ?? 'vertical_top';
+        $master['card_layout_mobile']            = $draft['cards']['mobile_layout'] ?? 'horizontal_left';
+        $master['card_layout_popular_desktop']   = $draft['cards']['popular_desktop_layout'] ?? 'inherit';
+        $master['card_layout_popular_mobile']    = $draft['cards']['popular_mobile_layout'] ?? 'spotlight_left';
+        $master['card_layout_latest_desktop']    = $draft['cards']['latest_desktop_layout'] ?? 'inherit';
+        $master['card_layout_latest_mobile']     = $draft['cards']['latest_mobile_layout'] ?? 'spotlight_left';
+        $master['card_layout_featured_desktop']  = $draft['cards']['featured_desktop_layout'] ?? 'inherit';
+        $master['card_layout_featured_mobile']   = $draft['cards']['featured_mobile_layout'] ?? 'inherit';
+        $master['card_layout_tutorials_desktop'] = $draft['cards']['tutorials_desktop_layout'] ?? 'inherit';
+        $master['card_layout_tutorials_mobile']  = $draft['cards']['tutorials_mobile_layout'] ?? 'inherit';
+        $master['card_layout_pulse_desktop']     = $draft['cards']['pulse_desktop_layout'] ?? 'inherit';
+        $master['card_layout_pulse_mobile']      = $draft['cards']['pulse_mobile_layout'] ?? 'inherit';
         $master['trending_posts_count']         = $draft['hero']['count'];
         $master['trending_slider_autoplay_sec'] = $draft['hero']['autoplay_sec'];
         $master['trending_slider_post_ids']     = $draft['hero']['curated_ids'];
         $master['trending_slider_category']     = $draft['hero']['category_slug'];
+        $master['featured_posts_count']         = $draft['sections']['counts']['featured_spotlight'];
         $master['latest_posts_count']           = $draft['sections']['counts']['latest_feed'];
+        $master['categories_count']             = $draft['sections']['counts']['categories_grid'];
         $master['featured_tools_count']         = $draft['sections']['counts']['tools_showcase'];
         $master['academy_courses_count']        = $draft['sections']['counts']['academy_showcase'];
         $master['tutorials_count']              = $draft['sections']['counts']['tutorials_grid'];
@@ -455,7 +687,32 @@ final class DesignSystemManager {
         $master['qa_showcase_count']            = $draft['sections']['counts']['qa_sidebar'];
         $master['top_contributors_count']       = $draft['sections']['counts']['contributors'];
         $master['home_curated_post_ids']        = $draft['sections']['spotlight_ids'];
+        $master['featured_category']            = $draft['sections']['featured_category'];
+        $master['categories_selected_slugs']    = $draft['sections']['categories_slugs'];
         $master['home_section_order']           = $draft['sections']['order'];
+
+        $vis_map = array(
+            'stories_bar'        => 'enable_stories_bar',
+            'hero_trending'      => 'home_show_trending_slider',
+            'search_bar'         => 'home_show_search_bar',
+            'featured_spotlight' => 'home_show_featured_notices',
+            'popular_posts'      => 'home_show_popular_posts',
+            'latest_split_hub'   => 'home_show_latest_feed',
+            'tools_showcase'        => 'home_show_featured_tools',
+            'academy_showcase'      => 'home_show_academy_courses',
+            'community_leaderboard' => 'home_show_leaderboard_section',
+            'community_forum'       => 'home_show_qa_showcase',
+            'pillars_directory'     => 'home_show_categories',
+            'tutorials_grid'        => 'home_show_tutorials',
+            'video_hub'             => 'home_show_video_hub',
+            'author_cta'            => 'home_show_author_cta',
+        );
+        $draft_vis = is_array( $draft['sections']['visibility'] ?? null ) ? $draft['sections']['visibility'] : array();
+        foreach ( $vis_map as $sec_key => $master_key ) {
+            if ( array_key_exists( $sec_key, $draft_vis ) ) {
+                $master[ $master_key ] = ! empty( $draft_vis[ $sec_key ] ) ? 1 : 0;
+            }
+        }
 
         update_option( HS_MASTER_SETTINGS_OPTION, $master );
         if ( function_exists( 'hs_sync_legacy_options' ) ) {
@@ -534,18 +791,65 @@ final class DesignSystemManager {
     }
 
     /**
+     * Guarantee a hex color has >= $min_ratio WCAG 2.1 contrast against #FFFFFF
+     * (protects both white text on solid buttons and colored links on light cards).
+     */
+    private static function ensure_wcag_aa_on_white( string $hex, float $min_ratio = 4.75 ): string {
+        $clean = sanitize_hex_color( $hex );
+        if ( ! $clean || 7 !== strlen( $clean ) ) {
+            return '#1D4ED8';
+        }
+        $r = hexdec( substr( $clean, 1, 2 ) );
+        $g = hexdec( substr( $clean, 3, 2 ) );
+        $b = hexdec( substr( $clean, 5, 2 ) );
+
+        $calc_lum = static function ( int $c_r, int $c_g, int $c_b ): float {
+            $lin = static function ( int $ch ): float {
+                $s = $ch / 255.0;
+                return ( $s <= 0.03928 ) ? ( $s / 12.92 ) : pow( ( $s + 0.055 ) / 1.055, 2.4 );
+            };
+            return 0.2126 * $lin( $c_r ) + 0.7152 * $lin( $c_g ) + 0.0722 * $lin( $c_b );
+        };
+
+        $ratio = 1.05 / ( $calc_lum( $r, $g, $b ) + 0.05 );
+        if ( $ratio >= $min_ratio ) {
+            return strtoupper( $clean );
+        }
+
+        // Proportionally scale RGB down via binary search to preserve hue while hitting target ratio
+        $lo = 0.0;
+        $hi = 1.0;
+        for ( $i = 0; $i < 16; $i++ ) {
+            $mid = ( $lo + $hi ) * 0.5;
+            $tr  = (int) round( $r * $mid );
+            $tg  = (int) round( $g * $mid );
+            $tb  = (int) round( $b * $mid );
+            $mr  = 1.05 / ( $calc_lum( $tr, $tg, $tb ) + 0.05 );
+            if ( $mr >= $min_ratio ) {
+                $lo = $mid;
+            } else {
+                $hi = $mid;
+            }
+        }
+        $fr = max( 0, min( 255, (int) round( $r * $lo ) ) );
+        $fg = max( 0, min( 255, (int) round( $g * $lo ) ) );
+        $fb = max( 0, min( 255, (int) round( $b * $lo ) ) );
+        return sprintf( '#%02X%02X%02X', $fr, $fg, $fb );
+    }
+
+    /**
      * Build inline CSS variable string injected on :root / html[data-theme].
      */
     public static function get_inline_css_variables(): string {
         $cfg     = self::get_active();
         $tokens  = $cfg['tokens'];
         $resp    = $cfg['responsive'];
-        $primary = sanitize_hex_color( (string) $tokens['primary'] ) ?: '#2563EB';
-        $sec     = sanitize_hex_color( (string) $tokens['secondary'] ) ?: '#4F46E5';
-        $ed      = sanitize_hex_color( (string) $tokens['editorial_accent'] ) ?: '#2563EB';
-        $tl      = sanitize_hex_color( (string) $tokens['tools_accent'] ) ?: '#0D9488';
-        $ac      = sanitize_hex_color( (string) $tokens['academy_accent'] ) ?: '#4F46E5';
-        $cm      = sanitize_hex_color( (string) $tokens['community_accent'] ) ?: '#D97706';
+        $primary = self::ensure_wcag_aa_on_white( sanitize_hex_color( (string) $tokens['primary'] ) ?: '#1D4ED8', 4.8 );
+        $sec     = self::ensure_wcag_aa_on_white( sanitize_hex_color( (string) $tokens['secondary'] ) ?: '#4338CA', 4.8 );
+        $ed      = self::ensure_wcag_aa_on_white( sanitize_hex_color( (string) $tokens['editorial_accent'] ) ?: '#1D4ED8', 4.8 );
+        $tl      = self::ensure_wcag_aa_on_white( sanitize_hex_color( (string) $tokens['tools_accent'] ) ?: '#0F766E', 4.8 );
+        $ac      = self::ensure_wcag_aa_on_white( sanitize_hex_color( (string) $tokens['academy_accent'] ) ?: '#4338CA', 4.8 );
+        $cm      = self::ensure_wcag_aa_on_white( sanitize_hex_color( (string) $tokens['community_accent'] ) ?: '#9A3412', 4.8 );
         $radius  = (int) ( $tokens['radius_card'] ?? 14 );
         $scale   = (int) ( $tokens['font_scale'] ?? 100 );
 
@@ -563,10 +867,15 @@ final class DesignSystemManager {
         $ma_cols = (int) ( $resp['mobile_academy_cols'] ?? 2 );
 
         $css = sprintf(
-            ':root{--hs-neon:%s;--hs-secondary:%s;--hs-neon-blue:%s;--hs-accent-primary:%s;--hs-platform-editorial:%s;--hs-platform-tools:%s;--hs-platform-academy:%s;--hs-platform-community:%s;--hs-radius-card:%dpx;--hs-card-pad:%s;--hs-font-scale:%d%%;--hs-grid-desktop:%d;--hs-grid-tablet:%d;--hs-grid-mobile:%d;--hs-tools-mobile:%d;--hs-academy-mobile:%d;}',
+            ':root{--hs-neon:%s;--hs-secondary:%s;--hs-neon-blue:%s;--hs-accent-primary:%s;--hs-platform-editorial:%s;--hs-platform-tools:%s;--hs-platform-academy:%s;--hs-platform-community:%s;--hs-btn-primary-bg:%s;--hs-btn-editorial-bg:%s;--hs-btn-tools-bg:%s;--hs-btn-academy-bg:%s;--hs-btn-community-bg:%s;--hs-radius-card:%dpx;--hs-card-pad:%s;--hs-font-scale:%d%%;--hs-grid-desktop:%d;--hs-grid-tablet:%d;--hs-grid-mobile:%d;--hs-tools-mobile:%d;--hs-academy-mobile:%d;}',
             $primary,
             $sec,
             $tl,
+            $primary,
+            $ed,
+            $tl,
+            $ac,
+            $cm,
             $primary,
             $ed,
             $tl,
@@ -580,6 +889,16 @@ final class DesignSystemManager {
             $m_cols,
             $mt_cols,
             $ma_cols
+        );
+
+        // Preserve bright text accents on dark surfaces while keeping solid button fills high-contrast for #FFFFFF text
+        $css .= sprintf(
+            'html[data-theme="dark"]{--hs-accent-primary:#60A5FA;--hs-platform-editorial:#60A5FA;--hs-platform-tools:#2DD4BF;--hs-platform-academy:#A5B4FC;--hs-platform-community:#FBBF24;--hs-btn-primary-bg:%s;--hs-btn-editorial-bg:%s;--hs-btn-tools-bg:%s;--hs-btn-academy-bg:%s;--hs-btn-community-bg:%s;}',
+            $primary,
+            $ed,
+            $tl,
+            $ac,
+            $cm
         );
 
         if ( ! empty( $resp['hidden_on_mobile'] ) && is_array( $resp['hidden_on_mobile'] ) ) {

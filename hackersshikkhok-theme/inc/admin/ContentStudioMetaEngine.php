@@ -97,7 +97,17 @@ final class ContentStudioMetaEngine {
             'high'
         );
 
-        // 4. Custom SEO Snippet Override for all editorial post types
+        // 4. Academy Course Optional Video & Settings Meta Box
+        add_meta_box(
+            'hs_course_details_meta',
+            '🎓 Academy Course Settings & Optional Video URL (Leave video empty for pure text learning)',
+            array( self::class, 'render_course_details_metabox' ),
+            'hs_course',
+            'normal',
+            'high'
+        );
+
+        // 5. Custom SEO Snippet Override for all editorial post types
         $seo_supported = array( 'post', 'tutorials', 'device_review', 'device_price', 'tech_news', 'tools', 'hs_course' );
         foreach ( $seo_supported as $pt ) {
             add_meta_box(
@@ -333,6 +343,53 @@ final class ContentStudioMetaEngine {
     }
 
     /**
+     * Render Academy Course Details & Optional Video URL Meta Box
+     */
+    public static function render_course_details_metabox( \WP_Post $post ): void {
+        wp_nonce_field( 'hs_save_course_meta', 'hs_course_meta_nonce' );
+
+        $title_bn  = (string) get_post_meta( $post->ID, '_hs_title_bn', true );
+        $cat_id    = (string) ( get_post_meta( $post->ID, '_hs_category_id', true ) ?: 'cyber-defense' );
+        $level     = (int) ( get_post_meta( $post->ID, '_hs_level', true ) ?: 1 );
+        $weeks     = (int) ( get_post_meta( $post->ID, '_hs_duration_weeks', true ) ?: 4 );
+        $video_url = (string) get_post_meta( $post->ID, '_hs_course_video_url', true );
+        ?>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+            <div>
+                <label for="hs_course_title_bn"><strong>Bengali Course Subtitle:</strong></label>
+                <input type="text" id="hs_course_title_bn" name="_hs_title_bn" value="<?php echo esc_attr( $title_bn ); ?>" placeholder="e.g. ডিফেন্সিভ সাইবার সিকিউরিটি বুটক্যাম্প" style="width:100%; margin-top:4px;" />
+            </div>
+            <div>
+                <label for="hs_course_category_id"><strong>Academy Faculty:</strong></label>
+                <select id="hs_course_category_id" name="_hs_category_id" style="width:100%; margin-top:4px;">
+                    <option value="cyber-defense" <?php selected( $cat_id, 'cyber-defense' ); ?>>Cyber Defense &amp; Security</option>
+                    <option value="fullstack-wordpress" <?php selected( $cat_id, 'fullstack-wordpress' ); ?>>WordPress &amp; Full-Stack</option>
+                    <option value="python-automation" <?php selected( $cat_id, 'python-automation' ); ?>>Python, Linux &amp; DevSecOps</option>
+                    <option value="ai-systems" <?php selected( $cat_id, 'ai-systems' ); ?>>Applied AI &amp; Prompt Safety</option>
+                </select>
+            </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr 2fr; gap:14px; margin-top:12px;">
+            <div>
+                <label for="hs_course_level"><strong>Difficulty Level (1-3):</strong></label>
+                <input type="number" min="1" max="3" id="hs_course_level" name="_hs_level" value="<?php echo (int) $level; ?>" style="width:100%; margin-top:4px;" />
+            </div>
+            <div>
+                <label for="hs_course_weeks"><strong>Estimated Weeks:</strong></label>
+                <input type="number" min="1" max="52" id="hs_course_weeks" name="_hs_duration_weeks" value="<?php echo (int) $weeks; ?>" style="width:100%; margin-top:4px;" />
+            </div>
+            <div>
+                <label for="hs_course_video_url"><strong>Optional Video URL (YouTube / Vimeo / MP4):</strong></label>
+                <input type="url" id="hs_course_video_url" name="_hs_course_video_url" value="<?php echo esc_attr( $video_url ); ?>" placeholder="Leave empty for interactive written reading mode (no video)" style="width:100%; margin-top:4px;" />
+            </div>
+        </div>
+        <p style="font-size:12px; color:#64748b; margin:10px 0 0;">
+            All courses render full written lessons, code blocks, SVG diagrams, and quizzes without video. Adding a URL above displays an optional video player only for this course.
+        </p>
+        <?php
+    }
+
+    /**
      * Render Custom SEO Override Meta Box
      */
     public static function render_seo_override_metabox( \WP_Post $post ): void {
@@ -424,7 +481,17 @@ final class ContentStudioMetaEngine {
             }
         }
 
-        // 4. SEO Overrides
+        // 4. Academy Course Optional Video & Details
+        if ( isset( $_POST['hs_course_meta_nonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['hs_course_meta_nonce'] ) ), 'hs_save_course_meta' ) ) {
+            update_post_meta( $post_id, '_hs_title_bn', sanitize_text_field( wp_unslash( $_POST['_hs_title_bn'] ?? '' ) ) );
+            update_post_meta( $post_id, '_hs_category_id', sanitize_key( wp_unslash( $_POST['_hs_category_id'] ?? 'cyber-defense' ) ) );
+            update_post_meta( $post_id, '_hs_level', max( 1, min( 3, (int) ( $_POST['_hs_level'] ?? 1 ) ) ) );
+            update_post_meta( $post_id, '_hs_duration_weeks', max( 1, min( 52, (int) ( $_POST['_hs_duration_weeks'] ?? 4 ) ) ) );
+            update_post_meta( $post_id, '_hs_course_video_url', esc_url_raw( wp_unslash( $_POST['_hs_course_video_url'] ?? '' ) ) );
+            update_post_meta( $post_id, '_hs_admin_custom_edited', '1' );
+        }
+
+        // 5. SEO Overrides
         if ( isset( $_POST['hs_seo_override_nonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['hs_seo_override_nonce'] ) ), 'hs_save_seo_override' ) ) {
             update_post_meta( $post_id, '_hs_seo_custom_title', sanitize_text_field( wp_unslash( $_POST['_hs_seo_custom_title'] ?? '' ) ) );
             update_post_meta( $post_id, '_hs_seo_custom_desc', sanitize_textarea_field( wp_unslash( $_POST['_hs_seo_custom_desc'] ?? '' ) ) );

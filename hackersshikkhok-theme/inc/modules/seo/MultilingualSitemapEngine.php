@@ -101,6 +101,10 @@ final class MultilingualSitemapEngine {
             self::render_cpt_sitemap( 'hs_notice', 0.70 );
         } elseif ( 'code' === $type ) {
             self::render_cpt_sitemap( 'code', 0.80 );
+        } elseif ( 'videos' === $type ) {
+            self::render_cpt_sitemap( 'hs_video', 0.80 );
+        } elseif ( 'resources' === $type ) {
+            self::render_cpt_sitemap( 'hs_resource', 0.80 );
         } elseif ( 'cve' === $type ) {
             self::render_cve_sitemap();
         } else {
@@ -124,6 +128,8 @@ final class MultilingualSitemapEngine {
             'Community Forum Q&A' => home_url( '/sitemap-forum.xml' ),
             'Tutorials'           => home_url( '/sitemap-tutorials.xml' ),
             'Code Library'        => home_url( '/sitemap-code.xml' ),
+            'Video Briefings'     => home_url( '/sitemap-videos.xml' ),
+            'Resources'           => home_url( '/sitemap-resources.xml' ),
             'Bengali Articles'    => home_url( '/sitemap-bn.xml' ),
             'English Articles'    => home_url( '/sitemap-en.xml' ),
         );
@@ -144,6 +150,9 @@ final class MultilingualSitemapEngine {
             'courses'    => current_time( 'c' ),
             'forum'      => current_time( 'c' ),
             'tutorials'  => current_time( 'c' ),
+            'code'       => current_time( 'c' ),
+            'videos'     => current_time( 'c' ),
+            'resources'  => current_time( 'c' ),
             'notices'    => current_time( 'c' ),
             'bn'         => current_time( 'c' ),
             'en'         => current_time( 'c' ),

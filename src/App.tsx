@@ -178,10 +178,11 @@ export default function App() {
     if (pkg === 'theme' || pkg === 'core') {
       const fileName = pkg === 'core' ? 'hackersshikkhok-core.zip' : 'hackersshikkhok-theme.zip';
       try {
-        let resp = await fetch(`/${fileName}`);
+        const cacheBust = `v=${Date.now()}`;
+        let resp = await fetch(`/${fileName}?${cacheBust}`, { cache: 'no-store' });
         let contentType = resp.headers.get('content-type') || '';
         if (!resp.ok || !contentType.includes('zip')) {
-          resp = await fetch(`/downloads/${fileName}`);
+          resp = await fetch(`/downloads/${fileName}?${cacheBust}`, { cache: 'no-store' });
           contentType = resp.headers.get('content-type') || '';
         }
 

@@ -191,10 +191,10 @@ $ppc_settings = class_exists( '\HackersShikkhok\Theme\Modules\Monetization\PostP
                         <p>See exact BDT &amp; XP earned per article, Q&amp;A solution, tool usage, or course — tap any item to visit directly.</p>
                     </div>
                     <div class="hs-bal-filter-bar" role="tablist" aria-label="Filter transactions">
-                        <button type="button" class="hs-bal-filter-btn is-active hs-tap-red" data-bal-filter="all">All</button>
-                        <button type="button" class="hs-bal-filter-btn hs-tap-red" data-bal-filter="bdt">BDT (৳)</button>
-                        <button type="button" class="hs-bal-filter-btn hs-tap-red" data-bal-filter="xp">Points (XP)</button>
-                        <button type="button" class="hs-bal-filter-btn hs-tap-red" data-bal-filter="debit">Withdrawals</button>
+                        <button type="button" class="hs-bal-filter-btn is-active hs-tap-red" role="tab" aria-selected="true" data-bal-filter="all">All</button>
+                        <button type="button" class="hs-bal-filter-btn hs-tap-red" role="tab" aria-selected="false" data-bal-filter="bdt">BDT (৳)</button>
+                        <button type="button" class="hs-bal-filter-btn hs-tap-red" role="tab" aria-selected="false" data-bal-filter="xp">Points (XP)</button>
+                        <button type="button" class="hs-bal-filter-btn hs-tap-red" role="tab" aria-selected="false" data-bal-filter="debit">Withdrawals</button>
                     </div>
                 </div>
 
@@ -616,7 +616,11 @@ $ppc_settings = class_exists( '\HackersShikkhok\Theme\Modules\Monetization\PostP
     btns.forEach(function(btn) {
         btn.addEventListener('click', function() {
             var filter = btn.getAttribute('data-bal-filter') || 'all';
-            btns.forEach(function(b) { b.classList.toggle('is-active', b === btn); });
+            btns.forEach(function(b) {
+                var isAct = (b === btn);
+                b.classList.toggle('is-active', isAct);
+                b.setAttribute('aria-selected', isAct ? 'true' : 'false');
+            });
             var shown = 0;
             items.forEach(function(item) {
                 var tags = (item.getAttribute('data-bal-tags') || '').split(/\s+/);

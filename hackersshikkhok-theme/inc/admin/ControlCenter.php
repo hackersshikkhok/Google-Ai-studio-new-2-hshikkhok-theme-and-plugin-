@@ -8,6 +8,11 @@ use HackersShikkhok\Theme\Core\SystemHealth;
 use HackersShikkhok\Theme\Modules\AI\BotEcosystem;
 use HackersShikkhok\Theme\Modules\AI\ApiRotationManager;
 use HackersShikkhok\Theme\Modules\AI\AutopilotRegistry;
+use HackersShikkhok\Theme\Modules\AI\AutopilotScheduler;
+use HackersShikkhok\Theme\Modules\AI\CloudflareThumbnailEngine;
+use HackersShikkhok\Theme\Modules\AI\UniversalAutopilotEngine;
+use HackersShikkhok\Theme\Modules\AI\UniversalFactoryAndEmergencyManager;
+use HackersShikkhok\Theme\Modules\AI\VisualAssetFactory;
 use HackersShikkhok\Theme\Modules\LMS\VerifiedCoursesSeed;
 use HackersShikkhok\Theme\Modules\Platform\CategoryArchitecture;
 use HackersShikkhok\Theme\Modules\Tools\UniversalToolRegistry;
@@ -102,8 +107,8 @@ final class ControlCenter {
                 <a href="<?php echo esc_url( admin_url( 'admin.php?page=hs-autopilot-bots' ) ); ?>" style="text-decoration:none;">
                     <div style="background:#0b1120;border:1px solid #00f5d4;border-radius:12px;padding:18px;color:#fff;transition:0.2s;">
                         <span style="font-size:24px;">🤖</span>
-                        <h3 style="color:#00f5d4;margin:6px 0;">24 Autopilots &amp; 8 Daemons</h3>
-                        <p style="font-size:12px;color:#94a3b8;margin:0;">Manage cyber defense sentinels, automated curriculum generators, and quality gates.</p>
+                        <h3 style="color:#00f5d4;margin:6px 0;">16 Autopilots &amp; 5 Daemons</h3>
+                        <p style="font-size:12px;color:#94a3b8;margin:0;">Unified command hub with per-bot dedicated API keys, schedules, and quality gates.</p>
                     </div>
                 </a>
 
@@ -111,7 +116,7 @@ final class ControlCenter {
                     <div style="background:#0b1120;border:1px solid #10b981;border-radius:12px;padding:18px;color:#fff;transition:0.2s;">
                         <span style="font-size:24px;">🔑</span>
                         <h3 style="color:#10b981;margin:6px 0;">API Rotation &amp; Quota Guard</h3>
-                        <p style="font-size:12px;color:#94a3b8;margin:0;">Gemini 2.5, Claude, GPT-4o multi-key rotation, 429 auto-cooldown, and cascading failover.</p>
+                        <p style="font-size:12px;color:#94a3b8;margin:0;">Gemini 3.5 / 4, Gemma 4, Groq, Claude &amp; GPT-4o multi-key rotation &amp; live model discovery.</p>
                     </div>
                 </a>
             </div>
@@ -130,27 +135,57 @@ final class ControlCenter {
     }
 
     /**
-     * Render Autopilot and Autonomous Bots Management Screen
+     * Render Autopilot & Unified Command Center (defaults to Bots tab)
      */
     public static function render_autopilot_bots_screen(): void {
         if ( ! current_user_can( 'manage_options' ) ) {
-            wp_die( esc_html__( 'Unauthorized access.', 'hackersshikkhok-core' ) );
+            wp_die( esc_html__( 'Unauthorized access.', 'hackersshikkhok-theme' ) );
         }
+        $req_tab = isset( $_GET['tab'] ) ? sanitize_key( (string) wp_unslash( $_GET['tab'] ) ) : 'bots';
+        if ( ! in_array( $req_tab, array( 'bots', 'keys', 'hygiene' ), true ) ) {
+            $req_tab = 'bots';
+        }
+        self::render_unified_automation_hub( $req_tab, 'hs-autopilot-bots' );
+    }
 
+    /**
+     * Render API Rotation & Live Models Screen (opens Unified Hub on Keys tab)
+     */
+    public static function render_api_rotator_screen(): void {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( esc_html__( 'Unauthorized access.', 'hackersshikkhok-theme' ) );
+        }
+        $req_tab = isset( $_GET['tab'] ) ? sanitize_key( (string) wp_unslash( $_GET['tab'] ) ) : 'keys';
+        if ( ! in_array( $req_tab, array( 'bots', 'keys', 'hygiene' ), true ) ) {
+            $req_tab = 'keys';
+        }
+        self::render_unified_automation_hub( $req_tab, 'hs-api-rotator' );
+    }
+
+    /**
+     * Unified 3-Tab Modular AI Autopilot + API Rotation Command Center (v7.6.0)
+     */
+    private static function render_unified_automation_hub( string $active_tab = 'bots', string $current_page = 'hs-autopilot-bots' ): void {
         global $wpdb;
         $cleanup_msg = '';
+        $page_url    = admin_url( 'admin.php?page=' . $current_page );
+
+        if ( isset( $_POST['hs_form_toggle_kill'] ) && check_admin_referer( 'hs_cleanup_autopilot_nonce' ) ) {
+            $next_stop = ( '1' === (string) $_POST['hs_form_toggle_kill'] );
+            UniversalAutopilotEngine::apply_master_automation_state( ! $next_stop, get_current_user_id() );
+            $cleanup_msg = $next_stop
+                ? '<div class="notice notice-warning is-dismissible"><p><strong>🔴 MASTER AUTOMATION TURNED OFF — All crons &amp; bots paused cleanly.</strong></p></div>'
+                : '<div class="notice notice-success is-dismissible"><p><strong>🟢 MASTER AUTOMATION TURNED ON — WP Cron &amp; all enabled bots are ACTIVE!</strong></p></div>';
+        }
+
+        if ( isset( $_POST['hs_form_clear_cooldowns'] ) && check_admin_referer( 'hs_cleanup_autopilot_nonce' ) ) {
+            ApiRotationManager::clear_all_cooldowns();
+            $cleanup_msg = '<div class="notice notice-success is-dismissible"><p><strong>✓ All 2D AI Key × Model cooldowns cleared! Ready for live generation.</strong></p></div>';
+        }
 
         if ( isset( $_POST['hs_kill_autopilot_crons'] ) && check_admin_referer( 'hs_cleanup_autopilot_nonce' ) ) {
-            wp_clear_scheduled_hook( 'hs_daily_autopilot_batch_event' );
-            wp_clear_scheduled_hook( 'hs_core_autopilot_cron_tick' );
-            update_option( 'hs_enable_ai_autopilot', false );
-            update_option( 'hs_autopilot_enabled', false );
-            $master = get_option( 'hs_theme_master_settings', array() );
-            if ( is_array( $master ) ) {
-                $master['enable_ai_autopilot'] = 0;
-                update_option( 'hs_theme_master_settings', $master );
-            }
-            $cleanup_msg = '<div class="notice notice-success is-dismissible"><p><strong>✓ All automated post-generation crons cleared &amp; disabled!</strong></p></div>';
+            UniversalAutopilotEngine::apply_master_automation_state( false, get_current_user_id() );
+            $cleanup_msg = '<div class="notice notice-warning is-dismissible"><p><strong>🔴 All automated post-generation crons cleared &amp; Master Automation turned OFF.</strong></p></div>';
         }
 
         if ( isset( $_POST['hs_trash_thin_autoposts'] ) && check_admin_referer( 'hs_cleanup_autopilot_nonce' ) ) {
@@ -232,216 +267,1578 @@ final class ControlCenter {
         $uncat_term  = get_category_by_slug( 'uncategorized' );
         $uncat_count = ( $uncat_term instanceof WP_Term ) ? (int) $uncat_term->count : 0;
 
-        $bots = BotEcosystem::get_all_bots();
-        $autopilots = AutopilotRegistry::get_all_units();
-        $logs = BotEcosystem::get_logs();
+        $bots           = BotEcosystem::get_all_bots();
+        $profiles       = AutopilotRegistry::get_bot_profiles();
+        $bot_cfgs       = AutopilotScheduler::get_all_bot_configs();
+        $bot_masks      = AutopilotScheduler::get_all_bot_secret_masks();
+        $guard          = AutopilotScheduler::get_global_guard();
+        $daily          = AutopilotScheduler::get_daily_counts();
+        $logs           = BotEcosystem::get_logs();
+        $is_killed      = UniversalFactoryAndEmergencyManager::is_emergency_stopped();
+        $ap_enabled     = (bool) get_option( 'hs_enable_ai_autopilot', true );
+        $is_running     = ( ! $is_killed && $ap_enabled );
+        $bot_nonce      = wp_create_nonce( 'hs_bot_admin_nonce' );
+        $api_nonce      = wp_create_nonce( 'hs_api_admin_nonce' );
+        $rest_nonce     = wp_create_nonce( 'wp_rest' );
+        $active_key_cnt = ApiRotationManager::count_total_active_keys();
+        $next_cron_ts   = (int) wp_next_scheduled( 'hs_core_autopilot_cron_tick' );
+        $last_diag      = UniversalAutopilotEngine::get_last_diag();
+        $thumb_audit    = VisualAssetFactory::get_thumbnail_audit_stats();
+        $cf_snap        = class_exists( CloudflareThumbnailEngine::class ) ? CloudflareThumbnailEngine::get_admin_snapshot() : array();
+
+        $snap           = ApiRotationManager::get_matrix_snapshot();
+        $pools          = $snap['pools'];
+        $telemetry      = $snap['telemetry'];
+        $rot_cfg        = $snap['config'];
+        $cooldowns      = $snap['cooldowns'];
+        $usage          = $snap['usage'];
+        $now            = time();
+
+        // Build safe masked dropdown choices for Pool Key Selector inside bots
+        $pool_key_options = array();
+        foreach ( $pools as $p_slug => $p_data ) {
+            foreach ( (array) ( $p_data['keys'] ?? array() ) as $pk ) {
+                $kid   = (string) ( $pk['id'] ?? '' );
+                $last4 = substr( (string) ( $pk['key'] ?? '' ), -4 );
+                $hlth  = (string) ( $pk['health'] ?? 'ok' );
+                if ( '' !== $kid ) {
+                    $pool_key_options[ $kid ] = sprintf(
+                        '[%s] %s (****%s)%s',
+                        strtoupper( $p_slug ),
+                        (string) ( $pk['label'] ?? 'Key' ),
+                        $last4,
+                        'no_billing' === $hlth ? ' - NO CREDITS' : ''
+                    );
+                }
+            }
+        }
+
+        $preferred_models_list = array(
+            'auto'                                       => 'Auto-Select Best Active Model (Recommended)',
+            'gemini-3.5-flash-lite'                      => 'Gemini 3.5 Flash-Lite (500 RPD · Fast & Reliable)',
+            'gemini-3.1-flash-lite'                      => 'Gemini 3.1 Flash-Lite (500 RPD · High Quota)',
+            'gemini-4-hydrogen'                          => 'Gemini 4 Hydrogen (20 RPD · Flagship Quality)',
+            'gemini-3.8-flash'                           => 'Gemini 3.8 Flash (20 RPD · Deep Writer)',
+            'gemini-3-flash'                             => 'Gemini 3 Flash (20 RPD · Balanced)',
+            'gemma-4-31b-it'                             => 'Gemma 4 31B IT (14.4K RPD · AIza Key Only)',
+            'llama-3.1-8b-instant'                       => 'Groq Llama 3.1 8B Instant (Ultra-Fast Backup)',
+            'meta-llama/llama-4-scout-17b-16e-instruct'  => 'Groq Llama 4 Scout 17B',
+            'qwen/qwen3-32b'                             => 'Groq Qwen 3 32B',
+        );
+
+        $pending_ai_posts = get_posts( array(
+            'post_type'      => array( 'post', 'tutorials', 'code', 'projects', 'cyber', 'device_review', 'device_price', 'tech_news', 'troubleshooting', 'hs_question' ),
+            'post_status'    => array( 'pending', 'draft' ),
+            'posts_per_page' => 25,
+            'meta_query'     => array( array( 'key' => '_hs_ai_generated', 'compare' => 'EXISTS' ) ),
+            'orderby'        => 'date',
+            'order'          => 'DESC',
+        ) );
+        $bot_total_cnt = count( $profiles );
         ?>
-        <div class="wrap hs-admin-wrap" style="max-width:1200px;color:#e2e8f0;">
+        <style>
+            .hs-admin-wrap,.hs-admin-wrap *{box-sizing:border-box}
+            .hs-switch-row{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;user-select:none}
+            .hs-switch{position:relative;display:inline-block;width:46px;height:25px;flex-shrink:0}
+            .hs-switch input{opacity:0;width:0;height:0;position:absolute}
+            .hs-slider{position:absolute;inset:0;background:#475569;border-radius:999px;transition:.2s;border:1px solid #64748b}
+            .hs-slider:before{content:"";position:absolute;height:19px;width:19px;left:2px;top:2px;background:#f8fafc;border-radius:50%;transition:.2s}
+            .hs-switch input:checked + .hs-slider{background:#10b981;border-color:#34d399;box-shadow:0 0 10px rgba(16,185,129,.45)}
+            .hs-switch input:checked + .hs-slider:before{transform:translateX(21px);background:#050811}
+            .hs-state-badge{font-size:10.5px;font-weight:800;letter-spacing:.04em;padding:3px 8px;border-radius:6px;text-transform:uppercase;display:inline-flex;align-items:center;gap:4px}
+            .hs-state-badge.is-on{background:rgba(16,185,129,.18);color:#34d399;border:1px solid rgba(16,185,129,.5)}
+            .hs-state-badge.is-off{background:rgba(239,68,68,.18);color:#fca5a5;border:1px solid rgba(239,68,68,.45)}
+            .hs-hub-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+            .hs-hub-tab-btn{padding:10px 16px;border-radius:10px;border:1px solid #1e293b;background:#0b1120;color:#cbd5e1;font-weight:700;font-size:13px;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:7px}
+            .hs-hub-tab-btn:hover{border-color:#00f5d4;color:#fff}
+            .hs-hub-tab-btn.is-active{background:#00f5d4;color:#050811;border-color:#00f5d4;font-weight:800}
+            .hs-tab-panel{display:none}
+            .hs-tab-panel.is-active{display:block}
+            .hs-bot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:14px;margin-bottom:24px}
+            .hs-two-col{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-bottom:20px}
+            .hs-pool-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+            .hs-bot-key-box{background:#050811;border:1px solid #1e293b;border-radius:9px;padding:10px;display:flex;flex-direction:column;gap:7px}
+            .hs-bot-key-box summary{cursor:pointer;font-size:11.5px;font-weight:700;color:#38bdf8;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px}
+            .hs-bot-key-box summary::-webkit-details-marker{display:none}
+            .hs-health-ok{background:rgba(16,185,129,.16);color:#34d399;border:1px solid rgba(16,185,129,.4)}
+            .hs-health-cool{background:rgba(245,158,11,.18);color:#fcd34d;border:1px solid rgba(245,158,11,.45)}
+            .hs-health-dead{background:rgba(239,68,68,.2);color:#fca5a5;border:1px solid rgba(239,68,68,.5)}
+            .hs-master-paused-note{display:<?php echo $is_running ? 'none' : 'inline-block'; ?>;font-size:10px;font-weight:700;color:#fca5a5;background:rgba(239,68,68,.16);border:1px solid rgba(239,68,68,.35);padding:2px 6px;border-radius:5px}
+        </style>
+
+        <div class="wrap hs-admin-wrap" style="max-width:1240px;color:#e2e8f0;">
             <?php echo $cleanup_msg; ?>
 
-            <div style="background:#0b1120;padding:22px;border-radius:12px;border:1px solid #f43f5e;margin-bottom:20px;">
-                <h2 style="color:#fb7185;margin:0 0 8px;">Content Hygiene, Taxonomy &amp; Anti-Spam Governance Studio</h2>
-                <p style="color:#94a3b8;font-size:13px;margin:0 0 14px;font-variant-numeric:tabular-nums;">
-                    Detected <strong style="color:#fff;"><?php echo number_format( $timestamped_spam_count ); ?></strong> timestamped duplicate AI posts,
-                    <strong style="color:#fff;"><?php echo number_format( $ai_no_thumb_count ); ?></strong> AI posts without featured images, and
-                    <strong style="color:#fbbf24;"><?php echo number_format( $uncat_count ); ?></strong> Uncategorized posts.
-                </p>
-                <form method="post" style="display:flex;gap:10px;flex-wrap:wrap;">
-                    <?php wp_nonce_field( 'hs_cleanup_autopilot_nonce' ); ?>
-                    <button type="submit" name="hs_kill_autopilot_crons" value="1" class="button button-secondary">⛔ Stop All Autopilot Crons</button>
-                    <button type="submit" name="hs_auto_classify_uncat" value="1" class="button button-primary" style="background:#0284c7;border-color:#0284c7;">📂 Auto-Classify Uncategorized Posts (Batch 150)</button>
-                    <button type="submit" name="hs_trash_timestamped_drafts" value="1" class="button button-primary" style="background:#d97706;border-color:#d97706;">🧹 Trash Timestamped/AI Duplicate Spam (Batch 250)</button>
-                    <?php if ( $ai_no_thumb_count > 0 ) : ?>
-                        <button type="submit" name="hs_trash_thin_autoposts" value="1" class="button button-primary" style="background:#ef4444;border-color:#ef4444;">🗑️ Trash Thin No-Image AI Posts (Batch 250)</button>
-                    <?php endif; ?>
-                    <button type="submit" name="hs_seed_verified_courses" value="1" class="button button-primary" style="background:#10b981;border-color:#10b981;color:#060911;font-weight:700;">🎓 Sync Verified Academy Courses</button>
-                </form>
-            </div>
-
-            <div style="background:#0b1120;padding:20px;border-radius:12px;border:1px solid #00f5d4;margin-bottom:20px;">
-                <h1 style="color:#fff;margin:0 0 6px;">🤖 8 Autonomous Pro Daemons &amp; 24 AI Autopilot Pipelines</h1>
-                <p style="color:#94a3b8;font-size:13px;margin:0;">
-                    Zero-maintenance autonomous operations: continuous threat sentinels, automated curriculum ingestion, and AdSense policy protection.
-                </p>
-            </div>
-
-            <!-- SECTION 1: 8 AUTONOMOUS BOTS -->
-            <h2 style="color:#00f5d4;margin-bottom:12px;">🛡️ 8 Master Autonomous Daemons (Background Workers)</h2>
-            <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(280px, 1fr));gap:16px;margin-bottom:30px;">
-                <?php foreach ( $bots as $bot ) : ?>
-                    <div style="background:#0b1120;border:1px solid #1e293b;border-radius:12px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;">
-                        <div>
-                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                                <strong style="color:#00f5d4;font-size:14px;"><?php echo esc_html( $bot['nameEn'] ?? ($bot['name'] ?? 'Autonomous Daemon') ); ?></strong>
-                                <span style="font-size:10px;padding:2px 6px;border-radius:4px;background:#10b981/20;color:#10b981;font-weight:700;">● <?php echo esc_html( $bot['status'] ); ?></span>
-                            </div>
-                            <span style="font-size:11px;color:#64748b;font-family:monospace;display:block;margin-bottom:6px;">⏱️ Schedule: <?php echo esc_html( $bot['frequency'] ); ?></span>
-                            <p style="font-size:12px;color:#cbd5e1;line-height:1.5;margin:0 0 10px;"><?php echo esc_html( $bot['roleEn'] ?? ($bot['role'] ?? 'Background autonomous daemon.') ); ?></p>
+            <!-- MASTER AUTOMATION POWER BAR (CRYSTAL-CLEAR ON / OFF GREEN-RED INDICATOR) -->
+            <div id="hs-master-bar" style="background:#0b1120;padding:18px;border-radius:14px;border:2px solid <?php echo $is_running ? '#10b981' : '#ef4444'; ?>;margin-bottom:16px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;margin-bottom:14px;">
+                    <div>
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                            <span id="hs-master-status-pill" style="display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:8px;font-size:12px;font-weight:800;background:<?php echo $is_running ? 'rgba(16,185,129,0.2)' : 'rgba(239,68,68,0.22)'; ?>;color:<?php echo $is_running ? '#34d399' : '#fca5a5'; ?>;border:1px solid <?php echo $is_running ? '#10b981' : '#ef4444'; ?>;">
+                                <?php echo $is_running ? '🟢 MASTER AUTOMATION: ON & ACTIVE' : '🔴 MASTER AUTOMATION: OFF / PAUSED'; ?>
+                            </span>
+                            <span style="font-size:11px;color:#94a3b8;font-family:monospace;">Theme v<?php echo esc_html( HS_THEME_VERSION ); ?></span>
                         </div>
-                        <div style="border-top:1px solid #1e293b;padding-top:10px;display:flex;justify-content:space-between;align-items:center;font-size:11px;font-family:monospace;">
-                            <span style="color:#94a3b8;">Processed: <strong style="color:#fff;"><?php echo number_format( (int) $bot['itemsProcessed'] ); ?></strong></span>
-                            <span style="color:#00f5d4;">Last Run: <?php echo esc_html( $bot['lastRun'] ); ?></span>
-                        </div>
+                        <h1 style="color:#fff;margin:0 0 6px;font-size:20px;">🤖 Unified AI Autopilot &amp; API Key Command Center</h1>
+                        <p style="color:#94a3b8;font-size:12.5px;margin:0;font-variant-numeric:tabular-nums;">
+                            Today: <strong style="color:#00f5d4;"><?php echo (int) $daily['total']; ?> / <?php echo (int) $guard['global_daily_cap']; ?> posts</strong>
+                            · Pool Keys: <strong style="color:<?php echo $active_key_cnt > 0 ? '#10b981' : '#f43f5e'; ?>;"><?php echo (int) $active_key_cnt; ?></strong>
+                            · Dedicated Bot Keys: <strong style="color:#38bdf8;"><?php echo count( $bot_masks ); ?></strong>
+                            · Next Cron: <strong id="hs-next-cron-label" style="color:#38bdf8;"><?php echo ( $is_running && $next_cron_ts > 0 ) ? esc_html( gmdate( 'H:i:s', $next_cron_ts ) . ' UTC' ) : 'Paused / Not Scheduled'; ?></strong>
+                        </p>
                     </div>
-                <?php endforeach; ?>
+
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                        <label style="display:inline-flex;align-items:center;gap:8px;background:#050811;padding:7px 12px;border-radius:10px;border:1px solid #1e293b;cursor:pointer;">
+                            <span style="font-size:11.5px;font-weight:800;color:#e2e8f0;">Master Power</span>
+                            <span id="hs-master-power-badge" class="hs-state-badge <?php echo $is_running ? 'is-on' : 'is-off'; ?>"><?php echo $is_running ? 'ON' : 'OFF'; ?></span>
+                            <span class="hs-switch">
+                                <input type="checkbox" id="hs-master-power-switch" <?php checked( $is_running ); ?> />
+                                <span class="hs-slider"></span>
+                            </span>
+                        </label>
+
+                        <button type="button" id="hs-master-power-btn" data-running="<?php echo $is_running ? '1' : '0'; ?>"
+                            style="padding:9px 16px;border-radius:10px;border:none;font-weight:800;cursor:pointer;background:<?php echo $is_running ? '#ef4444' : '#10b981'; ?>;color:<?php echo $is_running ? '#ffffff' : '#050811'; ?>;">
+                            <?php echo $is_running ? '🔴 Turn OFF Automation' : '🟢 Turn ON Automation'; ?>
+                        </button>
+
+                        <form method="post" action="<?php echo esc_url( $page_url ); ?>" style="display:inline-block;margin:0;">
+                            <?php wp_nonce_field( 'hs_cleanup_autopilot_nonce' ); ?>
+                            <button type="submit" name="hs_form_clear_cooldowns" value="1" class="button button-secondary">🔄 Reset Cooldowns</button>
+                        </form>
+                    </div>
+                </div>
+
+                <?php if ( ! empty( $last_diag['message'] ) ) : ?>
+                    <div style="margin-bottom:12px;padding:9px 12px;border-radius:8px;background:#050811;border:1px solid <?php echo ! empty( $last_diag['success'] ) ? '#10b981' : '#f59e0b'; ?>;font-size:12px;color:#cbd5e1;">
+                        <strong>Last Engine Log (<?php echo esc_html( (string) ( $last_diag['bot_id'] ?? 'cron' ) ); ?> @ <?php echo esc_html( (string) ( $last_diag['time'] ?? '' ) ); ?> UTC):</strong>
+                        <?php echo esc_html( (string) $last_diag['message'] ); ?>
+                    </div>
+                <?php endif; ?>
+
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:10px;background:#050811;padding:12px;border-radius:10px;border:1px solid #1e293b;">
+                    <label class="hs-switch-row" style="font-size:12px;color:#e2e8f0;">
+                        <span><strong>Auto-Cron Schedule</strong></span>
+                        <span style="display:inline-flex;align-items:center;gap:6px;">
+                            <span class="hs-state-badge <?php echo $is_running ? 'is-on' : 'is-off'; ?>"><?php echo $is_running ? 'ON' : 'OFF'; ?></span>
+                            <span class="hs-switch"><input type="checkbox" class="hs-toggle-watch" id="hs-ap-global-enable" <?php checked( $is_running ); ?> /><span class="hs-slider"></span></span>
+                        </span>
+                    </label>
+                    <label class="hs-switch-row" style="font-size:12px;color:#e2e8f0;">
+                        <span><strong>AdSense Shield</strong></span>
+                        <span style="display:inline-flex;align-items:center;gap:6px;">
+                            <span class="hs-state-badge <?php echo ! empty( $guard['adsense_pre_approval_mode'] ) ? 'is-on' : 'is-off'; ?>"><?php echo ! empty( $guard['adsense_pre_approval_mode'] ) ? 'ON' : 'OFF'; ?></span>
+                            <span class="hs-switch"><input type="checkbox" class="hs-toggle-watch" id="hs-ap-pre-approval" <?php checked( ! empty( $guard['adsense_pre_approval_mode'] ) ); ?> /><span class="hs-slider"></span></span>
+                        </span>
+                    </label>
+                    <label class="hs-switch-row" style="font-size:12px;color:#e2e8f0;">
+                        <span>WebP Thumbnail</span>
+                        <span style="display:inline-flex;align-items:center;gap:6px;">
+                            <span class="hs-state-badge <?php echo ! empty( $guard['enforce_thumbnail'] ) ? 'is-on' : 'is-off'; ?>"><?php echo ! empty( $guard['enforce_thumbnail'] ) ? 'ON' : 'OFF'; ?></span>
+                            <span class="hs-switch"><input type="checkbox" class="hs-toggle-watch" id="hs-ap-req-thumb" <?php checked( ! empty( $guard['enforce_thumbnail'] ) ); ?> /><span class="hs-slider"></span></span>
+                        </span>
+                    </label>
+                    <label class="hs-switch-row" style="font-size:12px;color:#e2e8f0;">
+                        <span>Auto Internal Links</span>
+                        <span style="display:inline-flex;align-items:center;gap:6px;">
+                            <span class="hs-state-badge <?php echo ! empty( $guard['enforce_internal_links'] ) ? 'is-on' : 'is-off'; ?>"><?php echo ! empty( $guard['enforce_internal_links'] ) ? 'ON' : 'OFF'; ?></span>
+                            <span class="hs-switch"><input type="checkbox" class="hs-toggle-watch" id="hs-ap-req-links" <?php checked( ! empty( $guard['enforce_internal_links'] ) ); ?> /><span class="hs-slider"></span></span>
+                        </span>
+                    </label>
+                    <label style="font-size:11.5px;color:#94a3b8;">
+                        Global Daily Cap
+                        <input type="number" id="hs-ap-global-cap" min="1" max="50" value="<?php echo (int) $guard['global_daily_cap']; ?>" style="width:100%;margin-top:3px;background:#0b1120;color:#fff;border:1px solid #334155;border-radius:6px;padding:4px 8px;" />
+                    </label>
+                    <label style="font-size:11.5px;color:#94a3b8;">
+                        Jitter Window (±Mins)
+                        <input type="number" id="hs-ap-jitter" min="0" max="60" value="<?php echo (int) $guard['jitter_minutes']; ?>" style="width:100%;margin-top:3px;background:#0b1120;color:#fff;border:1px solid #334155;border-radius:6px;padding:4px 8px;" />
+                    </label>
+                </div>
+
+                <div style="margin-top:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <button type="button" id="hs-save-all-bots-btn" class="button button-primary" style="background:#00f5d4;border-color:#00f5d4;color:#050811;font-weight:800;">💾 Save All Settings &amp; <?php echo (int) $bot_total_cnt; ?> Bots</button>
+                    <button type="button" id="hs-save-global-guard-btn" class="button button-secondary">💾 Save Global Only</button>
+                    <button type="button" id="hs-run-due-now-btn" class="button button-primary" style="background:#10b981;border-color:#10b981;color:#050811;font-weight:800;">⚡ Run Next Due Pipeline Now</button>
+                    <form method="post" action="<?php echo esc_url( $page_url ); ?>" style="display:inline-block;margin:0;">
+                        <?php wp_nonce_field( 'hs_cleanup_autopilot_nonce' ); ?>
+                        <button type="submit" name="hs_form_toggle_kill" value="<?php echo $is_running ? '1' : '0'; ?>" class="button button-secondary" title="Direct server form toggle if needed">
+                            <?php echo $is_running ? '⛔ Force Pause (POST)' : '▶ Force Resume (POST)'; ?>
+                        </button>
+                    </form>
+                    <span id="hs-global-guard-msg" style="font-size:12.5px;font-weight:700;color:#10b981;"></span>
+                </div>
             </div>
 
-            <!-- SECTION 2: 24 AUTOPILOTS TABLE -->
-            <h2 style="color:#10b981;margin-bottom:12px;">⚡ 24 AI Autopilot &amp; Content Pipelines</h2>
-            <div style="background:#0b1120;border:1px solid #1e293b;border-radius:12px;overflow:hidden;margin-bottom:30px;">
-                <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;">
-                    <thead>
-                        <tr style="background:#050811;color:#00f5d4;border-bottom:1px solid #1e293b;">
-                            <th style="padding:10px 14px;">ID / Name</th>
-                            <th style="padding:10px 14px;">Platform Center</th>
-                            <th style="padding:10px 14px;">Publishing Mode</th>
-                            <th style="padding:10px 14px;">Min Quality Score</th>
-                            <th style="padding:10px 14px;">Daily Limit</th>
-                            <th style="padding:10px 14px;">Output Generation</th>
-                            <th style="padding:10px 14px;">Search Engine Grounding</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ( $autopilots as $ap ) : ?>
-                            <tr style="border-bottom:1px solid #1e293b;color:#cbd5e1;">
-                                <td style="padding:10px 14px;font-weight:700;color:#fff;">
-                                    <?php echo esc_html( strtoupper( $ap['id'] ) ); ?>: <?php echo esc_html( $ap['nameEn'] ?? ($ap['name'] ?? 'Autopilot Engine') ); ?>
-                                </td>
-                                <td style="padding:10px 14px;font-family:monospace;color:#00f5d4;">
-                                    /<?php echo esc_html( $ap['centerSlug'] ); ?>
-                                </td>
-                                <td style="padding:10px 14px;">
-                                    <span style="padding:2px 6px;border-radius:4px;background:#1e293b;color:#a78bfa;font-family:monospace;"><?php echo esc_html( $ap['mode'] ); ?></span>
-                                </td>
-                                <td style="padding:10px 14px;font-weight:700;color:#10b981;">
-                                    <?php echo esc_html( (string) $ap['minQualityScore'] ); ?>/100
-                                </td>
-                                <td style="padding:10px 14px;">
-                                    <?php echo esc_html( (string) $ap['dailyLimit'] ); ?> / day
-                                </td>
-                                <td style="padding:10px 14px;">
-                                    <?php echo esc_html( $ap['outputType'] ); ?>
-                                </td>
-                                <td style="padding:10px 14px;color:#94a3b8;">
-                                    <?php echo esc_html( $ap['googleSync'] ); ?>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
+            <!-- MODULAR 3-TAB BAR -->
+            <div class="hs-hub-tabs" role="tablist">
+                <button type="button" class="hs-hub-tab-btn <?php echo 'bots' === $active_tab ? 'is-active' : ''; ?>" role="tab" aria-selected="<?php echo 'bots' === $active_tab ? 'true' : 'false'; ?>" data-tab="bots">
+                    🤖 <?php echo (int) $bot_total_cnt; ?> Autopilot Bots
+                </button>
+                <button type="button" class="hs-hub-tab-btn <?php echo 'keys' === $active_tab ? 'is-active' : ''; ?>" role="tab" aria-selected="<?php echo 'keys' === $active_tab ? 'true' : 'false'; ?>" data-tab="keys">
+                    🔑 API Key Pool &amp; Live Models (<?php echo (int) $active_key_cnt; ?>)
+                </button>
+                <button type="button" class="hs-hub-tab-btn <?php echo 'hygiene' === $active_tab ? 'is-active' : ''; ?>" role="tab" aria-selected="<?php echo 'hygiene' === $active_tab ? 'true' : 'false'; ?>" data-tab="hygiene">
+                    🎨 Thumbnails (<?php echo (int) $thumb_audit['needs_upgrade']; ?>), Hygiene &amp; Logs
+                </button>
             </div>
 
-            <!-- SECTION 3: RECENT BOT ACTIVITY AUDIT LOG -->
-            <h2 style="color:#f59e0b;margin-bottom:12px;">📋 Daemon Execution &amp; Audit Telemetry</h2>
-            <div style="background:#050811;border:1px solid #1e293b;border-radius:12px;padding:14px;max-height:280px;overflow-y:auto;font-family:monospace;font-size:12px;">
-                <?php if ( empty( $logs ) ) : ?>
-                    <div style="color:#64748b;">Autonomous daemon telemetry and audit logs will stream here.</div>
-                <?php else : ?>
-                    <?php foreach ( $logs as $l ) : ?>
-                        <div style="padding:6px 0;border-bottom:1px solid #111827;display:flex;gap:12px;">
-                            <span style="color:#64748b;">[<?php echo esc_html( $l['timestamp'] ); ?>]</span>
-                            <strong style="color:#00f5d4;"><?php echo esc_html( $l['bot_name'] ); ?>:</strong>
-                            <span style="color:#e2e8f0;"><?php echo esc_html( $l['details'] ); ?></span>
-                            <span style="color:#a78bfa;margin-left:auto;"><?php echo esc_html( (string) $l['duration_ms'] ); ?>ms</span>
+            <!-- TAB 1: 16 MODULAR AUTOPILOT BOTS + PER-BOT DEDICATED API KEY -->
+            <div class="hs-tab-panel <?php echo 'bots' === $active_tab ? 'is-active' : ''; ?>" data-panel="bots">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+                    <h2 style="color:#00f5d4;margin:0;">⚡ <?php echo (int) $bot_total_cnt; ?> Modular Autopilot Bots (Per-Bot Dedicated Key, Model &amp; Schedule)</h2>
+                    <span style="font-size:12px;color:#94a3b8;">Each bot can use the Shared Rotation Pool OR its own Dedicated API Key &amp; Model.</span>
+                </div>
+                <div class="hs-bot-grid">
+                    <?php foreach ( $profiles as $bot_id => $p ) :
+                        $cfg       = $bot_cfgs[ $bot_id ];
+                        $queue     = AutopilotScheduler::get_topic_queue( $bot_id );
+                        $today_cnt = (int) ( $daily['bots'][ $bot_id ] ?? 0 );
+                        $bot_on    = ! empty( $cfg['enabled'] );
+                        $key_mode  = (string) ( $cfg['key_mode'] ?? 'shared_pool' );
+                        $pool_kid  = (string) ( $cfg['pool_key_id'] ?? '' );
+                        $ded_prov  = (string) ( $cfg['dedicated_provider'] ?? 'auto' );
+                        $pref_mdl  = (string) ( $cfg['preferred_model'] ?? 'auto' );
+                        $fallback  = ! array_key_exists( 'fallback_to_pool', $cfg ) || ! empty( $cfg['fallback_to_pool'] );
+                        $bot_mask  = (string) ( $bot_masks[ $bot_id ] ?? '' );
+
+                        $route_badge_text = 'Shared Pool (Auto)';
+                        $route_badge_cls  = '#38bdf8';
+                        if ( 'custom_key' === $key_mode && '' !== $bot_mask ) {
+                            $route_badge_text = 'Dedicated Key (' . $bot_mask . ')';
+                            $route_badge_cls  = '#34d399';
+                        } elseif ( 'pool_key' === $key_mode && '' !== $pool_kid ) {
+                            $route_badge_text = 'Locked Pool Key';
+                            $route_badge_cls  = '#a78bfa';
+                        } elseif ( '' !== $bot_mask ) {
+                            $route_badge_text = 'Key Saved (' . $bot_mask . ')';
+                            $route_badge_cls  = '#34d399';
+                        }
+                    ?>
+                        <div class="hs-bot-card" data-bot-id="<?php echo esc_attr( $bot_id ); ?>" style="background:#0b1120;border:1px solid <?php echo $bot_on ? '#10b981' : '#1e293b'; ?>;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:9px;">
+                            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                                <div style="min-width:0;">
+                                    <div style="font-size:14px;font-weight:800;color:#fff;"><?php echo esc_html( $p['icon'] . ' ' . $p['name'] ); ?></div>
+                                    <div style="font-size:11.5px;color:#94a3b8;"><?php echo esc_html( $p['nameBn'] ); ?></div>
+                                    <div style="font-size:11px;font-family:monospace;color:#38bdf8;margin-top:3px;">
+                                        CPT: <?php echo esc_html( $p['target_cpt'] ); ?><?php echo $p['target_category'] ? ' · ' . esc_html( $p['target_category'] ) : ''; ?> · <?php echo $today_cnt; ?>/<?php echo (int) $cfg['daily_cap']; ?> today
+                                    </div>
+                                </div>
+                                <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;">
+                                    <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+                                        <span class="hs-state-badge <?php echo $bot_on ? 'is-on' : 'is-off'; ?>"><?php echo $bot_on ? 'ON' : 'OFF'; ?></span>
+                                        <span class="hs-switch">
+                                            <input type="checkbox" class="hs-bot-enabled hs-toggle-watch" <?php checked( $bot_on ); ?> />
+                                            <span class="hs-slider"></span>
+                                        </span>
+                                    </label>
+                                    <span class="hs-master-paused-note">⏸ Master OFF</span>
+                                </div>
+                            </div>
+
+                            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;font-size:11px;">
+                                <label style="color:#94a3b8;">Interval (m)
+                                    <input type="number" class="hs-bot-interval" min="15" max="10080" value="<?php echo (int) $cfg['interval_minutes']; ?>" style="width:100%;margin-top:2px;background:#050811;color:#fff;border:1px solid #334155;border-radius:6px;padding:4px 6px;" />
+                                </label>
+                                <label style="color:#94a3b8;">Daily Cap
+                                    <input type="number" class="hs-bot-cap" min="1" max="20" value="<?php echo (int) $cfg['daily_cap']; ?>" style="width:100%;margin-top:2px;background:#050811;color:#fff;border:1px solid #334155;border-radius:6px;padding:4px 6px;" />
+                                </label>
+                                <label style="color:#94a3b8;">Min Score
+                                    <input type="number" class="hs-bot-score" min="70" max="99" value="<?php echo (int) $cfg['min_score']; ?>" style="width:100%;margin-top:2px;background:#050811;color:#fff;border:1px solid #334155;border-radius:6px;padding:4px 6px;" />
+                                </label>
+                            </div>
+
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;font-size:11px;">
+                                <label style="color:#94a3b8;">Publish Mode
+                                    <select class="hs-bot-mode" style="width:100%;margin-top:2px;background:#050811;color:#fff;border:1px solid #334155;border-radius:6px;padding:4px 6px;">
+                                        <option value="pending" <?php selected( $cfg['publish_mode'], 'pending' ); ?>>Pending Review</option>
+                                        <option value="draft" <?php selected( $cfg['publish_mode'], 'draft' ); ?>>Draft Only</option>
+                                        <option value="schedule" <?php selected( $cfg['publish_mode'], 'schedule' ); ?>>Schedule Staggered</option>
+                                        <option value="auto_publish" <?php selected( $cfg['publish_mode'], 'auto_publish' ); ?>>Auto-Publish (≥ Score)</option>
+                                    </select>
+                                </label>
+                                <label style="color:#94a3b8;">Language
+                                    <select class="hs-bot-lang" style="width:100%;margin-top:2px;background:#050811;color:#fff;border:1px solid #334155;border-radius:6px;padding:4px 6px;">
+                                        <option value="bn" <?php selected( $cfg['language'], 'bn' ); ?>>বাংলা (Tech Bangla)</option>
+                                        <option value="bilingual" <?php selected( $cfg['language'], 'bilingual' ); ?>>Bilingual (BN + EN)</option>
+                                        <option value="en" <?php selected( $cfg['language'], 'en' ); ?>>English (Global SEO)</option>
+                                    </select>
+                                </label>
+                            </div>
+
+                            <!-- PER-BOT DEDICATED API KEY & MODEL OVERRIDE -->
+                            <details class="hs-bot-key-box" <?php echo ( 'shared_pool' !== $key_mode || '' !== $bot_mask || 'auto' !== $pref_mdl ) ? 'open' : ''; ?>>
+                                <summary>
+                                    <span>🔑 Bot API Key &amp; Model</span>
+                                    <span class="hs-bot-route-badge" style="color:<?php echo esc_attr( $route_badge_cls ); ?>;font-family:monospace;font-size:10.5px;"><?php echo esc_html( $route_badge_text ); ?></span>
+                                </summary>
+                                <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;">
+                                    <label style="font-size:11px;color:#94a3b8;">Key Routing Mode
+                                        <select class="hs-bot-key-mode" style="width:100%;margin-top:2px;background:#0b1120;color:#fff;border:1px solid #334155;border-radius:6px;padding:4px 6px;">
+                                            <option value="shared_pool" <?php selected( $key_mode, 'shared_pool' ); ?>>Shared Rotation Pool (Auto-Failover)</option>
+                                            <option value="pool_key" <?php selected( $key_mode, 'pool_key' ); ?>>Pick Specific Key from Pool</option>
+                                            <option value="custom_key" <?php selected( $key_mode, 'custom_key' ); ?>>Dedicated Custom API Key (This Bot Only)</option>
+                                        </select>
+                                    </label>
+
+                                    <div class="hs-bot-pool-wrap" style="display:<?php echo 'pool_key' === $key_mode ? 'block' : 'none'; ?>;">
+                                        <label style="font-size:11px;color:#94a3b8;">Pool Key
+                                            <select class="hs-bot-pool-id" style="width:100%;margin-top:2px;background:#0b1120;color:#fff;border:1px solid #334155;border-radius:6px;padding:4px 6px;">
+                                                <option value="">-- Select Pool Key --</option>
+                                                <?php foreach ( $pool_key_options as $pk_id => $pk_label ) : ?>
+                                                    <option value="<?php echo esc_attr( $pk_id ); ?>" <?php selected( $pool_kid, $pk_id ); ?>><?php echo esc_html( $pk_label ); ?></option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                        </label>
+                                    </div>
+
+                                    <div class="hs-bot-custom-wrap" style="display:<?php echo ( 'custom_key' === $key_mode || '' !== $bot_mask ) ? 'flex' : 'none'; ?>;flex-direction:column;gap:5px;">
+                                        <div style="display:flex;gap:5px;align-items:center;">
+                                            <input type="password" autocomplete="new-password" class="hs-bot-custom-key" value=""
+                                                placeholder="<?php echo '' !== $bot_mask ? esc_attr( 'Saved: ' . $bot_mask . ' (paste new to replace)' ) : 'Paste AIzaSy..., AQ...., gsk_...'; ?>"
+                                                style="flex:1;min-width:0;background:#0b1120;color:#fff;border:1px solid #334155;border-radius:6px;padding:4px 7px;font-size:11px;font-family:monospace;" />
+                                            <button type="button" class="button button-small hs-btn-clear-bot-key" style="display:<?php echo '' !== $bot_mask ? 'inline-block' : 'none'; ?>;color:#fca5a5;">Clear</button>
+                                        </div>
+                                        <label style="font-size:11px;color:#94a3b8;">Dedicated Provider
+                                            <select class="hs-bot-ded-provider" style="width:100%;margin-top:2px;background:#0b1120;color:#fff;border:1px solid #334155;border-radius:6px;padding:4px 6px;">
+                                                <option value="auto" <?php selected( $ded_prov, 'auto' ); ?>>Auto-Detect from Key Prefix</option>
+                                                <option value="gemini" <?php selected( $ded_prov, 'gemini' ); ?>>Google Gemini (AIza / AQ.)</option>
+                                                <option value="groq" <?php selected( $ded_prov, 'groq' ); ?>>Groq (gsk_)</option>
+                                                <option value="openai" <?php selected( $ded_prov, 'openai' ); ?>>OpenAI</option>
+                                                <option value="claude" <?php selected( $ded_prov, 'claude' ); ?>>Anthropic Claude</option>
+                                                <option value="deepseek" <?php selected( $ded_prov, 'deepseek' ); ?>>DeepSeek</option>
+                                                <option value="mistral" <?php selected( $ded_prov, 'mistral' ); ?>>Mistral AI</option>
+                                            </select>
+                                        </label>
+                                    </div>
+
+                                    <label style="font-size:11px;color:#94a3b8;">Preferred Model
+                                        <select class="hs-bot-pref-model" style="width:100%;margin-top:2px;background:#0b1120;color:#fff;border:1px solid #334155;border-radius:6px;padding:4px 6px;">
+                                            <?php foreach ( $preferred_models_list as $m_slug => $m_lbl ) : ?>
+                                                <option value="<?php echo esc_attr( $m_slug ); ?>" <?php selected( $pref_mdl, $m_slug ); ?>><?php echo esc_html( $m_lbl ); ?></option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </label>
+
+                                    <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:#cbd5e1;">
+                                        <input type="checkbox" class="hs-bot-fallback" <?php checked( $fallback ); ?> />
+                                        Fallback to Shared Pool if dedicated key hits 429 limit
+                                    </label>
+                                </div>
+                            </details>
+
+                            <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:#94a3b8;">
+                                <input type="checkbox" class="hs-bot-grounding" <?php checked( $cfg['search_grounding'] ); ?> />
+                                Google Search Grounding (Off recommended on free tier)
+                            </label>
+
+                            <label style="font-size:11px;color:#94a3b8;">Topic Queue (<?php echo count( $queue ); ?> queued — 1 per line)
+                                <textarea class="hs-bot-queue" rows="2" style="width:100%;margin-top:3px;background:#050811;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:6px;font-size:11.5px;"><?php echo esc_textarea( implode( "\n", $queue ) ); ?></textarea>
+                            </label>
+
+                            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                <button type="button" class="button button-small hs-btn-save-bot">💾 Save</button>
+                                <button type="button" class="button button-small hs-btn-gen-topics">✨ +12 Topics</button>
+                                <button type="button" class="button button-primary button-small hs-btn-run-bot" style="background:#10b981;border-color:#10b981;color:#050811;font-weight:700;">▶ Run 1 Cycle</button>
+                            </div>
+                            <div class="hs-bot-feedback" style="font-size:11px;font-family:monospace;color:#00f5d4;min-height:14px;">
+                                Last: <?php echo $cfg['last_run_at'] ? esc_html( gmdate( 'Y-m-d H:i', $cfg['last_run_at'] ) . ' (' . $cfg['last_status'] . ')' ) : 'Idle'; ?> · Total: <?php echo (int) $cfg['total_generated']; ?>
+                            </div>
                         </div>
                     <?php endforeach; ?>
-                <?php endif; ?>
-            </div>
-        </div>
-        <?php
-    }
-
-    /**
-     * Render API Key Pool, Rotation & Model Failover Screen
-     */
-    public static function render_api_rotator_screen(): void {
-        if ( ! current_user_can( 'manage_options' ) ) {
-            wp_die( esc_html__( 'Unauthorized access.', 'hackersshikkhok-core' ) );
-        }
-        $pools = ApiRotationManager::get_key_pools();
-        $telemetry = ApiRotationManager::get_telemetry();
-        ?>
-        <div class="wrap hs-admin-wrap" style="max-width:1200px;color:#e2e8f0;">
-            <div style="background:#0b1120;padding:20px;border-radius:12px;border:1px solid #10b981;margin-bottom:20px;">
-                <h1 style="color:#fff;margin:0 0 6px;">🔑 AI API Key Rotation, Quota Guard &amp; Model Failover Hub</h1>
-                <p style="color:#94a3b8;font-size:13px;margin:0;">
-                    Automatic fallback across keys on HTTP 429 rate-limiting, and zero-downtime cascading failover across AI model tiers and cloud providers.
-                </p>
-            </div>
-
-            <!-- LIVE TELEMETRY COUNTERS -->
-            <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(200px, 1fr));gap:14px;margin-bottom:24px;">
-                <div style="background:#0b1120;border:1px solid #1e293b;padding:14px;border-radius:10px;">
-                    <span style="font-size:11px;color:#94a3b8;display:block;">Total Dispatched Requests</span>
-                    <strong style="font-size:22px;color:#00f5d4;"><?php echo number_format( (int) $telemetry['total_requests'] ); ?></strong>
-                </div>
-                <div style="background:#0b1120;border:1px solid #1e293b;padding:14px;border-radius:10px;">
-                    <span style="font-size:11px;color:#94a3b8;display:block;">Successful Responses</span>
-                    <strong style="font-size:22px;color:#10b981;"><?php echo number_format( (int) $telemetry['successful_requests'] ); ?></strong>
-                </div>
-                <div style="background:#0b1120;border:1px solid #1e293b;padding:14px;border-radius:10px;">
-                    <span style="font-size:11px;color:#94a3b8;display:block;">429 Rate-Limit Rotations</span>
-                    <strong style="font-size:22px;color:#f59e0b;"><?php echo number_format( (int) $telemetry['rate_limit_hits'] ); ?></strong>
-                </div>
-                <div style="background:#0b1120;border:1px solid #1e293b;padding:14px;border-radius:10px;">
-                    <span style="font-size:11px;color:#94a3b8;display:block;">Model / Provider Failovers</span>
-                    <strong style="font-size:22px;color:#a78bfa;"><?php echo number_format( (int) $telemetry['model_failovers'] ); ?></strong>
                 </div>
             </div>
 
-            <!-- HIERARCHICAL FAILOVER DIAGRAM -->
-            <div style="background:#050811;border:1px solid #1e293b;padding:16px;border-radius:12px;margin-bottom:24px;">
-                <strong style="color:#00f5d4;display:block;margin-bottom:8px;">🔄 Cascading AI Provider &amp; Model Failover Hierarchy:</strong>
-                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;font-family:monospace;">
-                    <span style="background:#0b1120;border:1px solid #00f5d4;color:#00f5d4;padding:4px 10px;border-radius:6px;">1. Gemini 2.5 Pro (Primary)</span>
-                    <span>➔</span>
-                    <span style="background:#0b1120;border:1px solid #10b981;color:#10b981;padding:4px 10px;border-radius:6px;">2. Gemini 2.5 Flash</span>
-                    <span>➔</span>
-                    <span style="background:#0b1120;border:1px solid #3b82f6;color:#3b82f6;padding:4px 10px;border-radius:6px;">3. Gemini 2.0 Flash Lite</span>
-                    <span>➔</span>
-                    <span style="background:#0b1120;border:1px solid #7c3aed;color:#7c3aed;padding:4px 10px;border-radius:6px;">4. OpenAI GPT-4o / Mini</span>
-                    <span>➔</span>
-                    <span style="background:#0b1120;border:1px solid #f43f5e;color:#f43f5e;padding:4px 10px;border-radius:6px;">5. Claude 3.5 / 3.7</span>
-                    <span>➔</span>
-                    <span style="background:#0b1120;border:1px solid #eab308;color:#eab308;padding:4px 10px;border-radius:6px;">6. Groq / DeepSeek</span>
-                    <span>➔</span>
-                    <span style="background:#0b1120;border:1px solid #64748b;color:#e2e8f0;padding:4px 10px;border-radius:6px;">7. Local Knowledge Engine (100% Uptime)</span>
+            <!-- TAB 2: API KEY POOL, LIVE MODEL DISCOVERY & PER-KEY DIAGNOSTICS -->
+            <div class="hs-tab-panel <?php echo 'keys' === $active_tab ? 'is-active' : ''; ?>" data-panel="keys">
+                <div style="background:#0b1120;border:1px solid #38bdf8;border-radius:12px;padding:14px;margin-bottom:16px;font-size:12.5px;color:#cbd5e1;">
+                    <strong style="color:#00f5d4;">✅ Active 2026 Models &amp; Quota Note:</strong>
+                    Active Free-Tier Gemini models: <code>gemini-3.5-flash-lite</code> (500 RPD), <code>gemini-3.1-flash-lite</code> (500 RPD), <code>gemini-4-hydrogen</code> (20 RPD), <code>gemma-4-31b-it</code> (14.4K RPD).
+                    <span style="color:#fbbf24;">Important:</span> Creating multiple API keys inside the <em>same</em> Google Cloud Project shares one daily quota — keys from <em>separate</em> Google Cloud Projects give separate 500 + 500 RPD limits!
                 </div>
-            </div>
 
-            <!-- KEY POOLS PER PROVIDER -->
-            <h2 style="color:#fff;margin-bottom:12px;">🔑 Active API Key Pools per Provider</h2>
-            <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(320px, 1fr));gap:16px;">
-                <?php foreach ( $pools as $provider => $pool_data ) : ?>
-                    <div style="background:#0b1120;border:1px solid #1e293b;border-radius:12px;padding:16px;">
-                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;border-bottom:1px solid #1e293b;padding-bottom:8px;">
-                            <strong style="color:#00f5d4;font-size:15px;text-transform:uppercase;"><?php echo esc_html( $provider ); ?> KEY POOL</strong>
-                            <span style="font-size:11px;font-family:monospace;color:#94a3b8;"><?php echo count( $pool_data['keys'] ?? array() ); ?> Keys Loaded</span>
-                        </div>
-
-                        <?php if ( empty( $pool_data['keys'] ) ) : ?>
-                            <p style="font-size:12px;color:#64748b;margin:0;">No external keys loaded for this provider. Configure environment variables or credentials.</p>
-                        <?php else : ?>
-                            <div style="display:flex;flex-direction:column;gap:8px;">
-                                <?php foreach ( $pool_data['keys'] as $k ) : ?>
-                                    <div style="background:#050811;border:1px solid #1e293b;border-radius:8px;padding:8px 12px;font-size:12px;display:flex;justify-content:space-between;align-items:center;">
-                                        <div>
-                                            <strong style="color:#fff;display:block;"><?php echo esc_html( $k['label'] ); ?></strong>
-                                            <span style="font-family:monospace;color:#64748b;font-size:11px;">
-                                                ****<?php echo esc_html( substr( (string) $k['key'], -4 ) ); ?> · Invocations: <?php echo esc_html( (string) ( $k['usage_count'] ?? 0 ) ); ?>
-                                            </span>
-                                        </div>
-                                        <span style="font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;background:<?php echo ( $k['status'] === 'active' ) ? 'rgba(16,185,129,0.2)' : 'rgba(244,63,94,0.2)'; ?>;color:<?php echo ( $k['status'] === 'active' ) ? '#10b981' : '#f43f5e'; ?>;">
-                                            <?php echo esc_html( strtoupper( $k['status'] ) ); ?>
-                                        </span>
-                                    </div>
-                                <?php endforeach; ?>
-                            </div>
-                        <?php endif; ?>
+                <!-- LIVE TELEMETRY -->
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;margin-bottom:16px;">
+                    <div style="background:#0b1120;border:1px solid #1e293b;padding:12px;border-radius:10px;">
+                        <span style="font-size:11px;color:#94a3b8;display:block;">Total API Requests</span>
+                        <strong style="font-size:20px;color:#00f5d4;"><?php echo number_format( (int) $telemetry['total_requests'] ); ?></strong>
                     </div>
-                <?php endforeach; ?>
+                    <div style="background:#0b1120;border:1px solid #1e293b;padding:12px;border-radius:10px;">
+                        <span style="font-size:11px;color:#94a3b8;display:block;">Successful Calls</span>
+                        <strong style="font-size:20px;color:#10b981;"><?php echo number_format( (int) $telemetry['successful_requests'] ); ?></strong>
+                    </div>
+                    <div style="background:#0b1120;border:1px solid #1e293b;padding:12px;border-radius:10px;">
+                        <span style="font-size:11px;color:#94a3b8;display:block;">429 Slot Rotations</span>
+                        <strong style="font-size:20px;color:#f59e0b;"><?php echo number_format( (int) $telemetry['rate_limit_hits'] ); ?></strong>
+                    </div>
+                    <div style="background:#0b1120;border:1px solid #1e293b;padding:12px;border-radius:10px;">
+                        <span style="font-size:11px;color:#94a3b8;display:block;">Active 2D Cooldowns</span>
+                        <strong style="font-size:20px;color:#a78bfa;"><?php echo count( array_filter( $cooldowns, static fn( $ts ) => (int) $ts > $now ) ); ?></strong>
+                    </div>
+                </div>
+
+                <div class="hs-two-col">
+                    <div style="background:#0b1120;border:1px solid #1e293b;border-radius:12px;padding:16px;">
+                        <h2 style="color:#00f5d4;margin:0 0 8px;font-size:15px;">📥 Bulk Import API Keys (1 Per Line)</h2>
+                        <p style="font-size:12px;color:#94a3b8;margin:0 0 8px;">Format: <code>AIzaSy...</code> or <code>Project-A | AIzaSy...</code></p>
+                        <select id="hs-bulk-provider" style="width:100%;margin-bottom:8px;background:#050811;color:#fff;border:1px solid #334155;border-radius:6px;padding:6px;">
+                            <option value="gemini">Google Gemini (AIzaSy &amp; AQ.)</option>
+                            <option value="groq">Groq (gsk_ Llama / Qwen)</option>
+                            <option value="openai">OpenAI (Paid Credits Required)</option>
+                            <option value="claude">Anthropic Claude (Paid Credits Required)</option>
+                            <option value="deepseek">DeepSeek</option>
+                            <option value="mistral">Mistral AI</option>
+                        </select>
+                        <textarea id="hs-bulk-keys" rows="4" placeholder="Project-1 | AIzaSy...&#10;Project-2 | AQ.Ab8..." style="width:100%;background:#050811;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:8px;font-family:monospace;font-size:12px;margin-bottom:8px;"></textarea>
+                        <label style="display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:10px;color:#cbd5e1;">
+                            <input type="checkbox" id="hs-bulk-billing" /> Keys have Pay-as-you-go Billing enabled (unlocks Pro / Imagen)
+                        </label>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <button type="button" id="hs-btn-bulk-import" class="button button-primary" style="background:#10b981;border-color:#10b981;color:#050811;font-weight:800;">➕ Import Keys</button>
+                            <button type="button" id="hs-btn-import-connectors" class="button button-secondary">🔌 Import WP Connectors</button>
+                        </div>
+                        <span id="hs-api-msg" style="display:block;margin-top:8px;font-size:12px;color:#00f5d4;"></span>
+                    </div>
+
+                    <div style="background:#0b1120;border:1px solid #1e293b;border-radius:12px;padding:16px;">
+                        <h2 style="color:#38bdf8;margin:0 0 8px;font-size:15px;">⚙️ 2D Failover Strategy &amp; Live Diagnostics</h2>
+                        <label style="display:block;font-size:12px;color:#94a3b8;margin-bottom:8px;">Rotation Priority Mode
+                            <select id="hs-rot-strategy" style="width:100%;margin-top:4px;background:#050811;color:#fff;border:1px solid #334155;border-radius:6px;padding:6px;">
+                                <option value="quality_first" <?php selected( $rot_cfg['strategy'], 'quality_first' ); ?>>Quality-First: Rotate All Keys on Best Model, then Next Model</option>
+                                <option value="key_first" <?php selected( $rot_cfg['strategy'], 'key_first' ); ?>>Key-First: Exhaust All Models on Key #1, then Key #2</option>
+                            </select>
+                        </label>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+                            <label style="font-size:12px;color:#94a3b8;">RPM Cooldown (Min)
+                                <input type="number" id="hs-rot-rpm" value="<?php echo (int) $rot_cfg['cooldown_minutes_rpm']; ?>" style="width:100%;margin-top:3px;background:#050811;color:#fff;border:1px solid #334155;border-radius:6px;padding:5px;" />
+                            </label>
+                            <label style="font-size:12px;color:#94a3b8;">RPD Cooldown (Min)
+                                <input type="number" id="hs-rot-rpd" value="<?php echo (int) $rot_cfg['cooldown_minutes_rpd']; ?>" style="width:100%;margin-top:3px;background:#050811;color:#fff;border:1px solid #334155;border-radius:6px;padding:5px;" />
+                            </label>
+                        </div>
+                        <label style="display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:10px;color:#cbd5e1;">
+                            <input type="checkbox" id="hs-rot-billing" <?php checked( ! empty( $rot_cfg['billing_models_enabled'] ) ); ?> /> Enable Billing-Only Models Globally (Gemini 3.1/4 Pro)
+                        </label>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                            <button type="button" id="hs-btn-save-rot" class="button button-primary">💾 Save Strategy</button>
+                            <button type="button" id="hs-btn-test-matrix" class="button button-secondary">⚡ Test Live Matrix</button>
+                            <button type="button" id="hs-btn-test-all" class="button button-secondary" style="border-color:#00f5d4;color:#00f5d4;">🧪 Test Every Provider</button>
+                            <button type="button" id="hs-btn-discover-models" class="button button-secondary" style="border-color:#38bdf8;color:#38bdf8;">🔍 Auto-Discover Live Models</button>
+                            <button type="button" id="hs-btn-clear-cd" class="button button-secondary">🔄 Clear Cooldowns</button>
+                        </div>
+                        <pre id="hs-test-output" style="margin-top:10px;background:#050811;padding:10px;border-radius:6px;font-size:11px;color:#94a3b8;max-height:175px;overflow:auto;white-space:pre-wrap;">Click "Test Every Provider" or "Auto-Discover Live Models" to inspect active models &amp; quota health.</pre>
+                    </div>
+                </div>
+
+                <!-- CONFIGURED API KEY POOLS -->
+                <h2 style="color:#fff;margin-bottom:10px;">🔑 Configured API Key Pools (UTC: <?php echo esc_html( (string) $usage['date'] ); ?>)</h2>
+                <div class="hs-pool-grid">
+                    <?php foreach ( $pools as $provider => $pool_data ) : ?>
+                        <div style="background:#0b1120;border:1px solid #1e293b;border-radius:12px;padding:14px;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;border-bottom:1px solid #1e293b;padding-bottom:8px;">
+                                <strong style="color:#00f5d4;font-size:14px;text-transform:uppercase;"><?php echo esc_html( $provider ); ?> POOL</strong>
+                                <span style="font-size:11px;font-family:monospace;color:#94a3b8;"><?php echo count( $pool_data['keys'] ?? array() ); ?> Keys</span>
+                            </div>
+                            <?php if ( empty( $pool_data['keys'] ) ) : ?>
+                                <p style="font-size:12px;color:#64748b;margin:0;">No keys configured. Add via Bulk Import above or assign per-bot keys in Tab 1.</p>
+                            <?php else : ?>
+                                <div style="display:flex;flex-direction:column;gap:8px;">
+                                    <?php foreach ( $pool_data['keys'] as $k ) :
+                                        $kid        = (string) ( $k['id'] ?? '' );
+                                        $k_health   = (string) ( $k['health'] ?? 'ok' );
+                                        $last_err   = trim( (string) ( $k['last_error'] ?? '' ) );
+                                        $primary_m  = 'gemini' === $provider ? 'gemini-3.5-flash-lite' : ( ApiRotationManager::MODEL_HIERARCHIES[ $provider ][0] ?? '' );
+                                        $is_cooling = $kid && $primary_m ? ApiRotationManager::is_pair_blocked( $provider, $kid, $primary_m ) : false;
+                                        if ( 'no_billing' === $k_health || 'invalid' === $k_health ) {
+                                            $h_cls = 'hs-health-dead';
+                                            $h_txt = 'no_billing' === $k_health ? '🔴 NO CREDITS' : '🔴 INVALID';
+                                        } elseif ( $is_cooling ) {
+                                            $h_cls = 'hs-health-cool';
+                                            $h_txt = '🟡 COOLING';
+                                        } else {
+                                            $h_cls = 'hs-health-ok';
+                                            $h_txt = '🟢 OK';
+                                        }
+                                    ?>
+                                        <div class="hs-pool-key-card" style="background:#050811;border:1px solid #1e293b;border-radius:8px;padding:9px;font-size:12px;">
+                                            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                                                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                                    <strong style="color:#fff;"><?php echo esc_html( (string) ( $k['label'] ?? 'Key' ) ); ?></strong>
+                                                    <span class="hs-state-badge <?php echo esc_attr( $h_cls ); ?>"><?php echo esc_html( $h_txt ); ?></span>
+                                                </div>
+                                                <div style="display:flex;gap:5px;">
+                                                    <button type="button" class="button button-small hs-btn-test-key" data-provider="<?php echo esc_attr( $provider ); ?>" data-id="<?php echo esc_attr( $kid ); ?>">🧪 Test</button>
+                                                    <button type="button" class="button button-small hs-btn-del-key" data-provider="<?php echo esc_attr( $provider ); ?>" data-id="<?php echo esc_attr( $kid ); ?>" style="color:#fb7185;">Remove</button>
+                                                </div>
+                                            </div>
+                                            <div style="font-family:monospace;color:#64748b;font-size:11px;margin-top:4px;">
+                                                ****<?php echo esc_html( substr( (string) ( $k['key'] ?? '' ), -4 ) ); ?> · Calls: <?php echo (int) ( $k['usage_count'] ?? 0 ); ?> · Last: <?php echo esc_html( (string) ( ! empty( $k['last_model'] ) ? $k['last_model'] : 'none' ) ); ?>
+                                            </div>
+                                            <?php if ( '' !== $last_err ) : ?>
+                                                <div style="font-size:10.5px;color:#fbbf24;margin-top:3px;word-break:break-word;"><?php echo esc_html( $last_err ); ?></div>
+                                            <?php endif; ?>
+                                            <div class="hs-single-key-res" style="font-size:11px;font-family:monospace;margin-top:4px;display:none;"></div>
+                                        </div>
+                                    <?php endforeach; ?>
+                                </div>
+                            <?php endif; ?>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+
+            <!-- TAB 3: REVIEW QUEUE, CONTENT HYGIENE, DAEMONS & LOGS -->
+            <div class="hs-tab-panel <?php echo 'hygiene' === $active_tab ? 'is-active' : ''; ?>" data-panel="hygiene">
+                <h2 style="color:#a78bfa;margin:0 0 10px;">📝 AI Review Queue (Pending / Draft Posts)</h2>
+                <div style="background:#0b1120;border:1px solid #1e293b;border-radius:12px;overflow-x:auto;margin-bottom:24px;">
+                    <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;min-width:640px;">
+                        <thead>
+                            <tr style="background:#050811;color:#a78bfa;border-bottom:1px solid #1e293b;">
+                                <th style="padding:10px 14px;">Title</th>
+                                <th style="padding:10px 14px;">Type / Status</th>
+                                <th style="padding:10px 14px;">Quality</th>
+                                <th style="padding:10px 14px;">Words / Img</th>
+                                <th style="padding:10px 14px;">Model</th>
+                                <th style="padding:10px 14px;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php if ( empty( $pending_ai_posts ) ) : ?>
+                                <tr><td colspan="6" style="padding:16px;color:#64748b;">No pending AI-generated posts waiting for review right now.</td></tr>
+                            <?php else : ?>
+                                <?php foreach ( $pending_ai_posts as $p_item ) :
+                                    $pid    = (int) $p_item->ID;
+                                    $qscore = (int) get_post_meta( $pid, '_hs_quality_score', true );
+                                    $wcnt   = (int) get_post_meta( $pid, '_hs_word_count', true );
+                                    $mdl    = (string) get_post_meta( $pid, '_hs_provenance_model', true );
+                                    $has_th = has_post_thumbnail( $pid );
+                                ?>
+                                    <tr id="hs-qrow-<?php echo $pid; ?>" style="border-bottom:1px solid #1e293b;color:#cbd5e1;">
+                                        <td style="padding:10px 14px;font-weight:700;color:#fff;"><?php echo esc_html( $p_item->post_title ); ?></td>
+                                        <td style="padding:10px 14px;font-family:monospace;"><?php echo esc_html( $p_item->post_type . ' · ' . $p_item->post_status ); ?></td>
+                                        <td style="padding:10px 14px;font-weight:800;color:<?php echo $qscore >= 90 ? '#10b981' : '#f59e0b'; ?>;"><?php echo $qscore; ?>/100</td>
+                                        <td style="padding:10px 14px;"><?php echo $wcnt; ?>w · <?php echo $has_th ? '🖼️ WebP OK' : '❌ No Img'; ?></td>
+                                        <td style="padding:10px 14px;font-family:monospace;font-size:11px;"><?php echo esc_html( $mdl ); ?></td>
+                                        <td style="padding:10px 14px;display:flex;gap:6px;flex-wrap:wrap;">
+                                            <a href="<?php echo esc_url( get_edit_post_link( $pid ) ?: '#' ); ?>" target="_blank" class="button button-small">WP Edit</a>
+                                            <a href="<?php echo esc_url( add_query_arg( 'edit', $pid, home_url( '/new-post/' ) ) ); ?>" target="_blank" class="button button-small">Studio Edit</a>
+                                            <button type="button" class="button button-primary button-small hs-q-act" data-id="<?php echo $pid; ?>" data-act="publish" style="background:#10b981;border-color:#10b981;color:#050811;">Approve &amp; Publish</button>
+                                            <button type="button" class="button button-small hs-q-act" data-id="<?php echo $pid; ?>" data-act="trash">Trash</button>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- CLOUDFLARE WORKERS AI FREE THUMBNAIL ENGINE (10,000 NEURONS/DAY) -->
+                <?php
+                    $cf_enabled = ! empty( $cf_snap['enabled'] );
+                    $cf_guard   = (string) ( $cf_snap['guard_state'] ?? 'unconfigured' );
+                    $cf_img_td  = (int) ( $cf_snap['images_today'] ?? 0 );
+                    $cf_cap     = (int) ( $cf_snap['daily_cap'] ?? 35 );
+                    $cf_neu_td  = (int) ( $cf_snap['neurons_today'] ?? 0 );
+                    $cf_neu_pct = min( 100, (int) round( ( $cf_neu_td / 10000 ) * 100 ) );
+                    $cf_logs    = is_array( $cf_snap['logs'] ?? null ) ? array_slice( $cf_snap['logs'], 0, 12 ) : array();
+                    $cf_pill_bg = 'ready' === $cf_guard ? 'rgba(16,185,129,0.18)' : ( 'unconfigured' === $cf_guard ? 'rgba(148,163,184,0.16)' : 'rgba(245,158,11,0.18)' );
+                    $cf_pill_fg = 'ready' === $cf_guard ? '#34d399' : ( 'unconfigured' === $cf_guard ? '#cbd5e1' : '#fbbf24' );
+                    $cf_pill_tx = 'ready' === $cf_guard ? '🟢 FREE TIER READY' : ( 'unconfigured' === $cf_guard ? '⚪ SETUP REQUIRED' : ( 'cooldown' === $cf_guard ? '🟡 COOLDOWN (' . (int) ( $cf_snap['cooldown_mins'] ?? 10 ) . 'm)' : '🟠 DAILY CAP REACHED' ) );
+                ?>
+                <div style="background:#0b1120;padding:20px;border-radius:12px;border:1.5px solid #f97316;margin-bottom:24px;">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
+                        <div>
+                            <h2 style="color:#fb923c;margin:0 0 6px;">☁️ Cloudflare Free AI Thumbnail Studio (<code>flux-1-schnell</code>)</h2>
+                            <p style="color:#94a3b8;font-size:12.5px;margin:0;">100% Free Tier (10,000 Neurons/day resetting 00:00 UTC · Zero Billing Card). Auto-crops outputs to crisp 1200×630 WebP &amp; safely falls back to Studio v3 if cap is reached.</p>
+                        </div>
+                        <span id="hs-cf-guard-pill" style="padding:5px 12px;border-radius:8px;font-size:11.5px;font-weight:800;background:<?php echo esc_attr( $cf_pill_bg ); ?>;color:<?php echo esc_attr( $cf_pill_fg ); ?>;border:1px solid <?php echo esc_attr( $cf_pill_fg ); ?>;">
+                            <?php echo esc_html( $cf_pill_tx ); ?>
+                        </span>
+                    </div>
+
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-bottom:14px;">
+                        <label style="font-size:12px;color:#cbd5e1;font-weight:700;">
+                            Cloudflare Account ID
+                            <input type="text" id="hs-cf-account-id" value="<?php echo esc_attr( (string) ( $cf_snap['account_id_val'] ?? '' ) ); ?>" placeholder="32-char Cloudflare Account ID" style="width:100%;margin-top:4px;background:#050811;color:#fff;border:1px solid #334155;border-radius:7px;padding:7px 10px;font-family:monospace;font-size:12px;" />
+                        </label>
+                        <label style="font-size:12px;color:#cbd5e1;font-weight:700;">
+                            Workers AI API Token (Masked Server-Side)
+                            <input type="password" id="hs-cf-api-token" value="" autocomplete="new-password" placeholder="<?php echo ! empty( $cf_snap['has_token'] ) ? esc_attr( 'Saved: ' . (string) $cf_snap['token_masked'] . ' (leave blank to keep)' ) : 'Paste Cloudflare Workers AI Token'; ?>" style="width:100%;margin-top:4px;background:#050811;color:#fff;border:1px solid #334155;border-radius:7px;padding:7px 10px;font-family:monospace;font-size:12px;" />
+                        </label>
+                        <label style="font-size:12px;color:#cbd5e1;font-weight:700;">
+                            Daily Free Cap (Images / Day)
+                            <input type="number" id="hs-cf-daily-cap" min="1" max="60" value="<?php echo (int) $cf_cap; ?>" style="width:100%;margin-top:4px;background:#050811;color:#fff;border:1px solid #334155;border-radius:7px;padding:7px 10px;font-variant-numeric:tabular-nums;" />
+                        </label>
+                        <label style="font-size:12px;color:#cbd5e1;font-weight:700;">
+                            Flux Steps (2–6 · 4 Recommended)
+                            <input type="number" id="hs-cf-steps" min="2" max="8" value="<?php echo (int) ( $cf_snap['steps'] ?? 4 ); ?>" style="width:100%;margin-top:4px;background:#050811;color:#fff;border:1px solid #334155;border-radius:7px;padding:7px 10px;font-variant-numeric:tabular-nums;" />
+                        </label>
+                    </div>
+
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;background:#050811;padding:12px;border-radius:10px;border:1px solid #1e293b;margin-bottom:14px;">
+                        <label class="hs-switch-row" style="font-size:12px;color:#e2e8f0;">
+                            <span><strong>Enable Cloudflare AI</strong></span>
+                            <span style="display:inline-flex;align-items:center;gap:6px;">
+                                <span class="hs-state-badge <?php echo $cf_enabled ? 'is-on' : 'is-off'; ?>"><?php echo $cf_enabled ? 'ON' : 'OFF'; ?></span>
+                                <span class="hs-switch"><input type="checkbox" class="hs-toggle-watch" id="hs-cf-enabled" <?php checked( $cf_enabled ); ?> /><span class="hs-slider"></span></span>
+                            </span>
+                        </label>
+                        <label class="hs-switch-row" style="font-size:12px;color:#e2e8f0;">
+                            <span>Auto-Generate on Publish</span>
+                            <span style="display:inline-flex;align-items:center;gap:6px;">
+                                <span class="hs-state-badge <?php echo ! empty( $cf_snap['auto_on_publish'] ) ? 'is-on' : 'is-off'; ?>"><?php echo ! empty( $cf_snap['auto_on_publish'] ) ? 'ON' : 'OFF'; ?></span>
+                                <span class="hs-switch"><input type="checkbox" class="hs-toggle-watch" id="hs-cf-auto-pub" <?php checked( ! empty( $cf_snap['auto_on_publish'] ) ); ?> /><span class="hs-slider"></span></span>
+                            </span>
+                        </label>
+                        <label class="hs-switch-row" style="font-size:12px;color:#e2e8f0;">
+                            <span>Editorial Category Pill</span>
+                            <span style="display:inline-flex;align-items:center;gap:6px;">
+                                <span class="hs-state-badge <?php echo ! empty( $cf_snap['overlay_branding'] ) ? 'is-on' : 'is-off'; ?>"><?php echo ! empty( $cf_snap['overlay_branding'] ) ? 'ON' : 'OFF'; ?></span>
+                                <span class="hs-switch"><input type="checkbox" class="hs-toggle-watch" id="hs-cf-overlay" <?php checked( ! empty( $cf_snap['overlay_branding'] ) ); ?> /><span class="hs-slider"></span></span>
+                            </span>
+                        </label>
+                    </div>
+
+                    <!-- Live UTC Neuron & Cap Meter -->
+                    <div style="background:#050811;border:1px solid #1e293b;border-radius:10px;padding:12px;margin-bottom:14px;font-variant-numeric:tabular-nums;">
+                        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12px;color:#cbd5e1;margin-bottom:6px;">
+                            <span>Images Today: <strong id="hs-cf-img-today" style="color:#fb923c;"><?php echo (int) $cf_img_td; ?> / <?php echo (int) $cf_cap; ?></strong></span>
+                            <span>Est. Neurons: <strong id="hs-cf-neu-today" style="color:#38bdf8;">~<?php echo number_format( $cf_neu_td ); ?> / 10,000</strong></span>
+                            <span>UTC Reset in: <strong style="color:#10b981;"><?php echo esc_html( (string) ( $cf_snap['reset_in'] ?? '—' ) ); ?></strong></span>
+                        </div>
+                        <div style="height:8px;border-radius:999px;background:#1e293b;overflow:hidden;">
+                            <div id="hs-cf-neu-bar" style="height:100%;width:<?php echo (int) $cf_neu_pct; ?>%;background:linear-gradient(90deg,#10b981,#fb923c);"></div>
+                        </div>
+                    </div>
+
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+                        <button type="button" id="hs-cf-save-btn" class="button button-primary" style="background:#fb923c;border-color:#fb923c;color:#050811;font-weight:800;">💾 Save Cloudflare AI Settings</button>
+                        <button type="button" id="hs-cf-test-btn" class="button button-secondary" style="border-color:#38bdf8;color:#38bdf8;">🔌 Test Connection (0 Neurons)</button>
+                        <div style="display:inline-flex;align-items:center;gap:6px;margin-left:auto;flex-wrap:wrap;">
+                            <input type="number" id="hs-cf-manual-pid" placeholder="Post ID (e.g. 1234)" min="1" style="width:150px;background:#050811;color:#fff;border:1px solid #334155;border-radius:7px;padding:5px 9px;" />
+                            <button type="button" id="hs-cf-regen-one-btn" class="button button-secondary" style="border-color:#10b981;color:#34d399;font-weight:700;">✨ Generate Cover for Post</button>
+                        </div>
+                    </div>
+                    <div id="hs-cf-status-msg" style="font-size:12.5px;font-weight:700;color:#cbd5e1;margin-bottom:8px;"><?php if ( ! empty( $cf_snap['last_test_msg'] ) ) { echo esc_html( 'Last Test (' . $cf_snap['last_tested_at'] . ' UTC): ' . $cf_snap['last_test_msg'] ); } ?></div>
+                    <div id="hs-cf-single-preview" style="margin-bottom:12px;display:none;"></div>
+
+                    <?php if ( ! empty( $cf_logs ) ) : ?>
+                        <details style="background:#050811;border:1px solid #1e293b;border-radius:8px;padding:8px 12px;">
+                            <summary style="cursor:pointer;font-size:12px;font-weight:700;color:#94a3b8;">📜 Recent Cloudflare AI Cover Logs (<?php echo count( $cf_logs ); ?>)</summary>
+                            <div style="overflow-x:auto;margin-top:8px;">
+                                <table style="width:100%;border-collapse:collapse;font-size:11.5px;text-align:left;min-width:540px;">
+                                    <thead>
+                                        <tr style="color:#64748b;border-bottom:1px solid #1e293b;">
+                                            <th style="padding:5px 8px;">UTC</th>
+                                            <th style="padding:5px 8px;">Post</th>
+                                            <th style="padding:5px 8px;">Status</th>
+                                            <th style="padding:5px 8px;">Neurons</th>
+                                            <th style="padding:5px 8px;">Time</th>
+                                            <th style="padding:5px 8px;">Detail</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ( $cf_logs as $cl ) : ?>
+                                            <tr style="border-bottom:1px solid #0f172a;color:#cbd5e1;">
+                                                <td style="padding:5px 8px;font-family:monospace;"><?php echo esc_html( (string) ( $cl['time_utc'] ?? '' ) ); ?></td>
+                                                <td style="padding:5px 8px;">#<?php echo (int) ( $cl['post_id'] ?? 0 ); ?> · <?php echo esc_html( (string) ( $cl['title'] ?? '' ) ); ?></td>
+                                                <td style="padding:5px 8px;font-weight:700;color:<?php echo 'ok' === ( $cl['status'] ?? '' ) ? '#34d399' : '#fbbf24'; ?>;"><?php echo esc_html( strtoupper( (string) ( $cl['status'] ?? '' ) ) ); ?></td>
+                                                <td style="padding:5px 8px;font-family:monospace;"><?php echo (int) ( $cl['neurons'] ?? 0 ); ?></td>
+                                                <td style="padding:5px 8px;font-family:monospace;"><?php echo (int) ( $cl['duration_ms'] ?? 0 ); ?>ms</td>
+                                                <td style="padding:5px 8px;color:#94a3b8;"><?php echo esc_html( (string) ( $cl['message'] ?? '' ) ); ?></td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </details>
+                    <?php endif; ?>
+                </div>
+
+                <!-- PRO FEATURED THUMBNAIL STUDIO v3 & BULK REPAIR ENGINE -->
+                <div style="background:#0b1120;padding:20px;border-radius:12px;border:1.5px solid #38bdf8;margin-bottom:24px;">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
+                        <div>
+                            <h2 style="color:#38bdf8;margin:0 0 6px;">🎨 Pro Featured Thumbnail Studio (v3.0) &amp; Bulk Repair Engine</h2>
+                            <p style="color:#94a3b8;font-size:13px;margin:0;">Upgrade dark/broken or missing thumbnails across ALL published Articles &amp; CPTs using Cloudflare Free AI (when active &amp; within daily cap) + crisp Studio v3 WebP fallback.</p>
+                        </div>
+                        <span id="hs-thumb-v2-pill" style="padding:5px 12px;border-radius:8px;font-size:11.5px;font-weight:800;background:rgba(56,189,248,0.16);border:1px solid #38bdf8;color:#7dd3fc;">
+                            Studio v3 / AI Ready: <strong id="hs-stat-v2"><?php echo (int) $thumb_audit['upgraded_v2']; ?></strong> / <span id="hs-stat-total"><?php echo (int) $thumb_audit['total_published']; ?></span>
+                        </span>
+                    </div>
+
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px;font-variant-numeric:tabular-nums;">
+                        <div style="background:#050811;border:1px solid #1e293b;border-radius:8px;padding:10px;">
+                            <span style="font-size:11px;color:#94a3b8;display:block;">Published Content</span>
+                            <strong style="font-size:20px;color:#fff;"><?php echo number_format( (int) $thumb_audit['total_published'] ); ?></strong>
+                        </div>
+                        <div style="background:#050811;border:1px solid #1e293b;border-radius:8px;padding:10px;">
+                            <span style="font-size:11px;color:#94a3b8;display:block;">Missing Thumbnail</span>
+                            <strong id="hs-stat-missing" style="font-size:20px;color:#f43f5e;"><?php echo number_format( (int) $thumb_audit['missing_thumb'] ); ?></strong>
+                        </div>
+                        <div style="background:#050811;border:1px solid #1e293b;border-radius:8px;padding:10px;">
+                            <span style="font-size:11px;color:#94a3b8;display:block;">Old / Dark Covers</span>
+                            <strong id="hs-stat-legacy" style="font-size:20px;color:#fbbf24;"><?php echo number_format( (int) $thumb_audit['legacy_or_dark'] ); ?></strong>
+                        </div>
+                        <div style="background:#050811;border:1px solid #1e293b;border-radius:8px;padding:10px;">
+                            <span style="font-size:11px;color:#94a3b8;display:block;">Studio v2 Ready</span>
+                            <strong id="hs-stat-ready" style="font-size:20px;color:#10b981;"><?php echo number_format( (int) $thumb_audit['upgraded_v2'] ); ?></strong>
+                        </div>
+                    </div>
+
+                    <?php
+                        $cf_rem_today = max( 0, $cf_cap - $cf_img_td );
+                        $banner_bg    = 'ready' === $cf_guard ? 'rgba(16,185,129,0.12)' : 'rgba(245,158,11,0.12)';
+                        $banner_bd    = 'ready' === $cf_guard ? 'rgba(16,185,129,0.45)' : 'rgba(245,158,11,0.45)';
+                        $banner_fg    = 'ready' === $cf_guard ? '#34d399' : '#fbbf24';
+                        $banner_tx    = 'ready' === $cf_guard
+                            ? sprintf( '☁️ Active Engine: Cloudflare Flux-1-Schnell AI (%d remaining today / %d cap) · Studio v3.1 fallback ready.', $cf_rem_today, $cf_cap )
+                            : sprintf( '🎨 Active Engine: Studio v3.1 Full-Bleed Artwork — Cloudflare AI is %s. Enable Cloudflare AI above & Save to generate Flux AI covers.', strtoupper( str_replace( '_', ' ', $cf_guard ) ) );
+                    ?>
+                    <div id="hs-bulk-engine-banner" style="background:<?php echo esc_attr( $banner_bg ); ?>;border:1px solid <?php echo esc_attr( $banner_bd ); ?>;color:<?php echo esc_attr( $banner_fg ); ?>;border-radius:8px;padding:9px 12px;font-size:12.5px;font-weight:700;margin-bottom:12px;">
+                        <?php echo esc_html( $banner_tx ); ?>
+                    </div>
+
+                    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+                        <label style="font-size:12px;color:#cbd5e1;font-weight:700;">
+                            Scope:
+                            <select id="hs-thumb-repair-scope" style="margin-left:6px;background:#050811;color:#fff;border:1px solid #334155;border-radius:7px;padding:6px 10px;">
+                                <option value="all_unupgraded" selected>Upgrade Missing + All Old/Dark Covers (Recommended)</option>
+                                <option value="missing_only">Repair Missing Thumbnails Only</option>
+                                <option value="force_all">Force Regenerate Every Published Post</option>
+                            </select>
+                        </label>
+                        <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#e2e8f0;background:#050811;border:1px solid #334155;padding:6px 10px;border-radius:7px;cursor:pointer;">
+                            <input type="checkbox" id="hs-thumb-cf-only" />
+                            <span>Cloudflare AI Only (pause if OFF/cap hit)</span>
+                        </label>
+                        <button type="button" id="hs-start-thumb-repair" class="button button-primary" style="background:#38bdf8;border-color:#38bdf8;color:#050811;font-weight:800;">
+                            🚀 Start Bulk Thumbnail Repair &amp; Upgrade
+                        </button>
+                        <button type="button" id="hs-stop-thumb-repair" class="button button-secondary" style="display:none;color:#fb7185;">
+                            ⏹ Pause Batch
+                        </button>
+                        <span id="hs-thumb-repair-status" style="font-size:12.5px;font-weight:700;color:#7dd3fc;"></span>
+                    </div>
+
+                    <div id="hs-thumb-progress-wrap" style="display:none;background:#050811;border:1px solid #1e293b;border-radius:8px;padding:10px;margin-bottom:10px;">
+                        <div style="display:flex;justify-content:space-between;font-size:11.5px;color:#cbd5e1;margin-bottom:6px;font-family:monospace;">
+                            <span id="hs-thumb-prog-label">Starting batch...</span>
+                            <span id="hs-thumb-prog-pct">0%</span>
+                        </div>
+                        <div style="height:10px;border-radius:999px;background:#1e293b;overflow:hidden;">
+                            <div id="hs-thumb-prog-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#38bdf8,#10b981);transition:width .25s ease;"></div>
+                        </div>
+                    </div>
+
+                    <div id="hs-thumb-preview-strip" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;"></div>
+                </div>
+
+                <div style="background:#0b1120;padding:18px;border-radius:12px;border:1px solid #f43f5e;margin-bottom:24px;">
+                    <h2 style="color:#fb7185;margin:0 0 8px;">Content Hygiene, Taxonomy &amp; Anti-Spam Studio</h2>
+                    <p style="color:#94a3b8;font-size:13px;margin:0 0 12px;font-variant-numeric:tabular-nums;">
+                        Detected <strong style="color:#fff;"><?php echo number_format( $timestamped_spam_count ); ?></strong> timestamped duplicate posts,
+                        <strong style="color:#fff;"><?php echo number_format( $ai_no_thumb_count ); ?></strong> AI posts without featured images, and
+                        <strong style="color:#fbbf24;"><?php echo number_format( $uncat_count ); ?></strong> Uncategorized posts.
+                    </p>
+                    <form method="post" action="<?php echo esc_url( $page_url ); ?>" style="display:flex;gap:10px;flex-wrap:wrap;">
+                        <?php wp_nonce_field( 'hs_cleanup_autopilot_nonce' ); ?>
+                        <button type="submit" name="hs_kill_autopilot_crons" value="1" class="button button-secondary">⛔ Stop All Autopilot Crons</button>
+                        <button type="submit" name="hs_auto_classify_uncat" value="1" class="button button-primary" style="background:#0284c7;border-color:#0284c7;">📂 Auto-Classify Uncategorized (150)</button>
+                        <button type="submit" name="hs_trash_timestamped_drafts" value="1" class="button button-primary" style="background:#d97706;border-color:#d97706;">🧹 Trash Timestamped Spam (250)</button>
+                        <?php if ( $ai_no_thumb_count > 0 ) : ?>
+                            <button type="submit" name="hs_trash_thin_autoposts" value="1" class="button button-primary" style="background:#ef4444;border-color:#ef4444;">🗑️ Trash Thin No-Image AI Posts</button>
+                        <?php endif; ?>
+                        <button type="submit" name="hs_seed_verified_courses" value="1" class="button button-primary" style="background:#10b981;border-color:#10b981;color:#060911;font-weight:700;">🎓 Sync Verified Courses</button>
+                    </form>
+                </div>
+
+                <h2 style="color:#00f5d4;margin-bottom:10px;">🛡️ Background Maintenance Daemons</h2>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:12px;margin-bottom:24px;">
+                    <?php foreach ( $bots as $b ) : ?>
+                        <div style="background:#0b1120;border:1px solid #1e293b;border-radius:10px;padding:12px;">
+                            <strong style="color:#00f5d4;font-size:13px;display:block;"><?php echo esc_html( $b['nameEn'] ); ?></strong>
+                            <span style="font-size:11px;color:#94a3b8;display:block;margin:4px 0;"><?php echo esc_html( $b['frequency'] ); ?> · <?php echo esc_html( $b['lastRun'] ); ?></span>
+                            <span style="font-size:11px;color:#cbd5e1;">Processed: <?php echo (int) $b['itemsProcessed']; ?></span>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+
+                <h2 style="color:#f59e0b;margin-bottom:10px;">📋 Real Execution &amp; Audit Telemetry</h2>
+                <div style="background:#050811;border:1px solid #1e293b;border-radius:12px;padding:14px;max-height:240px;overflow-y:auto;font-family:monospace;font-size:12px;">
+                    <?php if ( empty( $logs ) ) : ?>
+                        <div style="color:#64748b;">No autopilot executions recorded yet.</div>
+                    <?php else : ?>
+                        <?php foreach ( $logs as $l ) : ?>
+                            <div style="padding:6px 0;border-bottom:1px solid #111827;display:flex;gap:12px;flex-wrap:wrap;">
+                                <span style="color:#64748b;">[<?php echo esc_html( $l['timestamp'] ); ?>]</span>
+                                <strong style="color:#00f5d4;"><?php echo esc_html( $l['bot_name'] ); ?>:</strong>
+                                <span style="color:#e2e8f0;"><?php echo esc_html( $l['details'] ); ?></span>
+                                <span style="color:#a78bfa;margin-left:auto;"><?php echo esc_html( (string) $l['duration_ms'] ); ?>ms</span>
+                            </div>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </div>
             </div>
         </div>
+
+        <script>
+        (function(){
+            const restBase  = <?php echo wp_json_encode( untrailingslashit( rest_url( 'hackersshikkhok/v1' ) ) ); ?>;
+            const restNonce = <?php echo wp_json_encode( $rest_nonce ); ?>;
+            const ajaxUrl   = <?php echo wp_json_encode( admin_url( 'admin-ajax.php' ) ); ?>;
+            const botNonce  = <?php echo wp_json_encode( $bot_nonce ); ?>;
+            const apiNonce  = <?php echo wp_json_encode( $api_nonce ); ?>;
+            const botCount  = <?php echo (int) $bot_total_cnt; ?>;
+
+            function cleanErrText(txt, status){
+                const clean = String(txt || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+                return 'HTTP ' + status + (clean ? ': ' + clean.slice(0, 140) : '');
+            }
+
+            async function postUnified(restPath, ajaxAction, nonceVal, data){
+                try {
+                    const r = await fetch(restBase + restPath, {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': restNonce },
+                        body: JSON.stringify(data || {})
+                    });
+                    const txt = await r.text();
+                    try {
+                        const parsed = JSON.parse(txt);
+                        if (parsed && typeof parsed.success !== 'undefined') return parsed;
+                    } catch (_) {}
+                    if (r.status !== 403 && r.status !== 404) {
+                        return { success: false, data: { message: cleanErrText(txt, r.status) } };
+                    }
+                } catch (_) {}
+
+                try {
+                    const params = new URLSearchParams();
+                    params.append('action', ajaxAction);
+                    params.append('nonce', nonceVal);
+                    Object.keys(data || {}).forEach(k => {
+                        const val = data[k];
+                        params.append(k, (val && typeof val === 'object') ? JSON.stringify(val) : String(val ?? ''));
+                    });
+                    const r2 = await fetch(ajaxUrl, {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                        body: params.toString()
+                    });
+                    const txt2 = await r2.text();
+                    try {
+                        return JSON.parse(txt2);
+                    } catch (_) {
+                        return { success: false, data: { message: cleanErrText(txt2, r2.status) } };
+                    }
+                } catch (err) {
+                    return { success: false, data: { message: err?.message || 'Network error' } };
+                }
+            }
+
+            const postAutopilot = (restPath, ajaxAction, data) => postUnified(restPath, ajaxAction, botNonce, data);
+            const postApi       = (restPath, ajaxAction, data) => postUnified(restPath, ajaxAction, apiNonce, data);
+
+            // Tabs
+            document.querySelectorAll('.hs-hub-tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const target = btn.dataset.tab;
+                    document.querySelectorAll('.hs-hub-tab-btn').forEach(b => b.classList.toggle('is-active', b.dataset.tab === target));
+                    document.querySelectorAll('.hs-tab-panel').forEach(p => p.classList.toggle('is-active', p.dataset.panel === target));
+                });
+            });
+
+            function syncSwitchVisual(cb){
+                const wrap = cb.closest('label');
+                const badge = wrap ? wrap.querySelector('.hs-state-badge') : null;
+                if (badge) {
+                    badge.textContent = cb.checked ? 'ON' : 'OFF';
+                    badge.classList.toggle('is-on', cb.checked);
+                    badge.classList.toggle('is-off', !cb.checked);
+                }
+                const card = cb.closest('.hs-bot-card');
+                if (card && cb.classList.contains('hs-bot-enabled')) {
+                    card.style.borderColor = cb.checked ? '#10b981' : '#1e293b';
+                }
+            }
+
+            function applyMasterVisualState(running){
+                const bar     = document.getElementById('hs-master-bar');
+                const pill    = document.getElementById('hs-master-status-pill');
+                const pBadge  = document.getElementById('hs-master-power-badge');
+                const pSwitch = document.getElementById('hs-master-power-switch');
+                const pBtn    = document.getElementById('hs-master-power-btn');
+                const cronCb  = document.getElementById('hs-ap-global-enable');
+                const cronLbl = document.getElementById('hs-next-cron-label');
+
+                if (bar) bar.style.borderColor = running ? '#10b981' : '#ef4444';
+                if (pill) {
+                    pill.textContent = running ? '🟢 MASTER AUTOMATION: ON & ACTIVE' : '🔴 MASTER AUTOMATION: OFF / PAUSED';
+                    pill.style.background = running ? 'rgba(16,185,129,0.2)' : 'rgba(239,68,68,0.22)';
+                    pill.style.color = running ? '#34d399' : '#fca5a5';
+                    pill.style.borderColor = running ? '#10b981' : '#ef4444';
+                }
+                if (pBadge) {
+                    pBadge.textContent = running ? 'ON' : 'OFF';
+                    pBadge.classList.toggle('is-on', running);
+                    pBadge.classList.toggle('is-off', !running);
+                }
+                if (pSwitch) pSwitch.checked = running;
+                if (pBtn) {
+                    pBtn.dataset.running = running ? '1' : '0';
+                    pBtn.textContent = running ? '🔴 Turn OFF Automation' : '🟢 Turn ON Automation';
+                    pBtn.style.background = running ? '#ef4444' : '#10b981';
+                    pBtn.style.color = running ? '#ffffff' : '#050811';
+                }
+                if (cronCb) {
+                    cronCb.checked = running;
+                    syncSwitchVisual(cronCb);
+                }
+                if (cronLbl) {
+                    cronLbl.textContent = running ? 'Scheduled (Every 15m)' : 'Paused / Not Scheduled';
+                }
+                document.querySelectorAll('.hs-master-paused-note').forEach(el => {
+                    el.style.display = running ? 'none' : 'inline-block';
+                });
+            }
+
+            const globalMsg = document.getElementById('hs-global-guard-msg');
+
+            function setMasterPower(targetRun){
+                const pBtn = document.getElementById('hs-master-power-btn');
+                if (pBtn) pBtn.disabled = true;
+                globalMsg.style.color = '#38bdf8';
+                globalMsg.textContent = targetRun ? 'Turning ON Master Automation & scheduling WP Cron...' : 'Turning OFF Master Automation & pausing crons...';
+                postAutopilot('/autopilot/toggle-kill', 'hs_toggle_emergency_kill', { stop: targetRun ? 0 : 1 }).then(res => {
+                    if (pBtn) pBtn.disabled = false;
+                    if (res.success) {
+                        const nowRunning = !!(res.data?.running ?? targetRun);
+                        applyMasterVisualState(nowRunning);
+                        globalMsg.style.color = nowRunning ? '#10b981' : '#f59e0b';
+                        globalMsg.textContent = nowRunning ? '🟢 Master Automation is now ON & ACTIVE!' : '🔴 Master Automation is now OFF / PAUSED.';
+                    } else {
+                        globalMsg.style.color = '#f43f5e';
+                        globalMsg.textContent = '✕ ' + (res.data?.message || 'Toggle failed');
+                    }
+                });
+            }
+
+            const masterSwitch = document.getElementById('hs-master-power-switch');
+            const masterBtn    = document.getElementById('hs-master-power-btn');
+            if (masterSwitch) {
+                masterSwitch.addEventListener('change', () => setMasterPower(masterSwitch.checked));
+            }
+            if (masterBtn) {
+                masterBtn.addEventListener('click', () => setMasterPower(masterBtn.dataset.running !== '1'));
+            }
+
+            document.querySelectorAll('.hs-toggle-watch').forEach(cb => {
+                cb.addEventListener('change', () => {
+                    syncSwitchVisual(cb);
+                    if (cb.id === 'hs-ap-global-enable') {
+                        setMasterPower(cb.checked);
+                    }
+                });
+            });
+
+            function collectGlobalFields(){
+                const masterOn = document.getElementById('hs-master-power-switch')?.checked ? 1 : 0;
+                return {
+                    enable_ai_autopilot: masterOn,
+                    adsense_pre_approval_mode: document.getElementById('hs-ap-pre-approval').checked ? 1 : 0,
+                    enforce_thumbnail: document.getElementById('hs-ap-req-thumb').checked ? 1 : 0,
+                    enforce_internal_links: document.getElementById('hs-ap-req-links').checked ? 1 : 0,
+                    global_daily_cap: document.getElementById('hs-ap-global-cap').value,
+                    jitter_minutes: document.getElementById('hs-ap-jitter').value
+                };
+            }
+
+            function collectBotPayload(card){
+                const keyInput = card.querySelector('.hs-bot-custom-key');
+                const payload = {
+                    enabled: card.querySelector('.hs-bot-enabled').checked ? 1 : 0,
+                    interval_minutes: card.querySelector('.hs-bot-interval').value,
+                    daily_cap: card.querySelector('.hs-bot-cap').value,
+                    min_score: card.querySelector('.hs-bot-score').value,
+                    publish_mode: card.querySelector('.hs-bot-mode').value,
+                    language: card.querySelector('.hs-bot-lang').value,
+                    search_grounding: card.querySelector('.hs-bot-grounding').checked ? 1 : 0,
+                    key_mode: card.querySelector('.hs-bot-key-mode').value,
+                    pool_key_id: card.querySelector('.hs-bot-pool-id').value,
+                    dedicated_provider: card.querySelector('.hs-bot-ded-provider').value,
+                    preferred_model: card.querySelector('.hs-bot-pref-model').value,
+                    fallback_to_pool: card.querySelector('.hs-bot-fallback').checked ? 1 : 0,
+                    topic_queue: card.querySelector('.hs-bot-queue').value
+                };
+                if (keyInput && keyInput.value.trim() !== '') {
+                    payload.dedicated_api_key = keyInput.value.trim();
+                }
+                return payload;
+            }
+
+            function updateBotKeyUI(card, masked){
+                const keyInput  = card.querySelector('.hs-bot-custom-key');
+                const clearBtn  = card.querySelector('.hs-btn-clear-bot-key');
+                const badge     = card.querySelector('.hs-bot-route-badge');
+                const mode      = card.querySelector('.hs-bot-key-mode').value;
+                if (keyInput) {
+                    keyInput.value = '';
+                    keyInput.placeholder = masked ? ('Saved: ' + masked + ' (paste new to replace)') : 'Paste AIzaSy..., AQ...., gsk_...';
+                }
+                if (clearBtn) clearBtn.style.display = masked ? 'inline-block' : 'none';
+                if (badge) {
+                    if (mode === 'custom_key' && masked) {
+                        badge.textContent = 'Dedicated Key (' + masked + ')';
+                        badge.style.color = '#34d399';
+                    } else if (mode === 'pool_key' && card.querySelector('.hs-bot-pool-id').value) {
+                        badge.textContent = 'Locked Pool Key';
+                        badge.style.color = '#a78bfa';
+                    } else if (masked) {
+                        badge.textContent = 'Key Saved (' + masked + ')';
+                        badge.style.color = '#34d399';
+                    } else {
+                        badge.textContent = 'Shared Pool (Auto)';
+                        badge.style.color = '#38bdf8';
+                    }
+                }
+            }
+
+            const saveAllBtn = document.getElementById('hs-save-all-bots-btn');
+            if(saveAllBtn){
+                saveAllBtn.addEventListener('click', function(){
+                    saveAllBtn.disabled = true;
+                    globalMsg.style.color = '#38bdf8';
+                    globalMsg.textContent = 'Saving all ' + botCount + ' bots, dedicated keys & cron schedule...';
+                    const botsPayload = {};
+                    document.querySelectorAll('.hs-bot-card').forEach(card => {
+                        botsPayload[card.dataset.botId] = collectBotPayload(card);
+                    });
+                    const payload = Object.assign(collectGlobalFields(), { bots: botsPayload, bots_json: JSON.stringify(botsPayload) });
+                    postAutopilot('/autopilot/save-all', 'hs_save_all_bots', payload).then(res => {
+                        saveAllBtn.disabled = false;
+                        if(res.success){
+                            globalMsg.style.color = '#10b981';
+                            globalMsg.textContent = '✓ ' + (res.data?.message || 'All pipelines saved!');
+                            document.querySelectorAll('.hs-bot-enabled').forEach(cb => syncSwitchVisual(cb));
+                            const masks = res.data?.bot_masks || {};
+                            document.querySelectorAll('.hs-bot-card').forEach(card => {
+                                updateBotKeyUI(card, masks[card.dataset.botId] || '');
+                            });
+                            if (typeof res.data?.running === 'boolean') applyMasterVisualState(res.data.running);
+                        } else {
+                            globalMsg.style.color = '#f43f5e';
+                            globalMsg.textContent = '✕ ' + (res.data?.message || 'Save failed');
+                        }
+                    });
+                });
+            }
+
+            const saveGuardBtn = document.getElementById('hs-save-global-guard-btn');
+            if(saveGuardBtn){
+                saveGuardBtn.addEventListener('click', function(){
+                    saveGuardBtn.disabled = true;
+                    globalMsg.style.color = '#38bdf8';
+                    globalMsg.textContent = 'Saving Global Guard...';
+                    postAutopilot('/autopilot/save-guard', 'hs_save_global_guard', collectGlobalFields()).then(res => {
+                        saveGuardBtn.disabled = false;
+                        globalMsg.style.color = res.success ? '#10b981' : '#f43f5e';
+                        globalMsg.textContent = res.success ? '✓ ' + res.data.message : ('✕ ' + (res.data?.message || 'Error saving'));
+                    });
+                });
+            }
+
+            const runDueBtn = document.getElementById('hs-run-due-now-btn');
+            if(runDueBtn){
+                runDueBtn.addEventListener('click', function(){
+                    runDueBtn.disabled = true;
+                    globalMsg.style.color = '#38bdf8';
+                    globalMsg.textContent = 'Running 4-pass AI Autopilot cycle now (may take 15-45s)...';
+                    postAutopilot('/autopilot/run-due', 'hs_run_due_now', {}).then(res => {
+                        runDueBtn.disabled = false;
+                        if(res.success){
+                            globalMsg.style.color = '#10b981';
+                            globalMsg.textContent = '✓ Generated [' + res.data.post_status + '] "' + res.data.title + '" (Score: ' + res.data.quality_score + '/100)';
+                        } else {
+                            globalMsg.style.color = '#f43f5e';
+                            globalMsg.textContent = '✕ ' + (res.data?.reason || res.data?.message || 'Execution failed');
+                        }
+                    });
+                });
+            }
+
+            document.querySelectorAll('.hs-bot-card').forEach(card => {
+                const botId     = card.dataset.botId;
+                const fb        = card.querySelector('.hs-bot-feedback');
+                const modeSel   = card.querySelector('.hs-bot-key-mode');
+                const poolWrap  = card.querySelector('.hs-bot-pool-wrap');
+                const custWrap  = card.querySelector('.hs-bot-custom-wrap');
+                const clearBtn  = card.querySelector('.hs-btn-clear-bot-key');
+
+                if (modeSel) {
+                    modeSel.addEventListener('change', () => {
+                        if (poolWrap) poolWrap.style.display = modeSel.value === 'pool_key' ? 'block' : 'none';
+                        if (custWrap) custWrap.style.display = modeSel.value === 'custom_key' ? 'flex' : 'none';
+                    });
+                }
+
+                if (clearBtn) {
+                    clearBtn.addEventListener('click', () => {
+                        fb.textContent = 'Removing dedicated bot key...';
+                        postAutopilot('/autopilot/save-bot', 'hs_save_bot_settings', Object.assign({ bot_id: botId, clear_dedicated_key: 1 }, collectBotPayload(card))).then(res => {
+                            if (res.success) {
+                                modeSel.value = 'shared_pool';
+                                if (poolWrap) poolWrap.style.display = 'none';
+                                if (custWrap) custWrap.style.display = 'none';
+                                updateBotKeyUI(card, '');
+                                fb.textContent = '✓ Dedicated key cleared (now using Shared Pool)';
+                            } else {
+                                fb.textContent = '✕ ' + (res.data?.message || 'Failed to clear');
+                            }
+                        });
+                    });
+                }
+
+                card.querySelector('.hs-btn-save-bot').addEventListener('click', () => {
+                    fb.textContent = 'Saving bot settings & routing...';
+                    postAutopilot('/autopilot/save-bot', 'hs_save_bot_settings', Object.assign({ bot_id: botId }, collectBotPayload(card))).then(res => {
+                        if (res.success) {
+                            updateBotKeyUI(card, res.data?.custom_key_masked || '');
+                            fb.textContent = '✓ Saved settings, API routing & topic queue';
+                        } else {
+                            fb.textContent = '✕ ' + (res.data?.message || 'Save failed');
+                        }
+                    });
+                });
+
+                card.querySelector('.hs-btn-gen-topics').addEventListener('click', () => {
+                    fb.textContent = 'Generating 12 fresh SEO topics...';
+                    postAutopilot('/autopilot/gen-topics', 'hs_generate_bot_topics', { bot_id: botId }).then(res => {
+                        if(res.success){
+                            card.querySelector('.hs-bot-queue').value = res.data.topics.join('\n');
+                            fb.textContent = '✓ Added ' + res.data.added + ' fresh topics';
+                        } else {
+                            fb.textContent = '✕ ' + (res.data?.message || 'Failed');
+                        }
+                    });
+                });
+
+                card.querySelector('.hs-btn-run-bot').addEventListener('click', () => {
+                    fb.textContent = 'Running 4-Pass Pipeline (Write + Link + Quality + WebP)...';
+                    postAutopilot('/autopilot/run-bot', 'hs_run_bot_now', { bot_id: botId }).then(res => {
+                        if(res.success){
+                            fb.textContent = '✓ [' + res.data.post_status + '] "' + res.data.title + '" · Score ' + res.data.quality_score + '/100 (' + res.data.model + ')';
+                        } else {
+                            fb.textContent = '✕ ' + (res.data?.reason || res.data?.message || 'Execution halted');
+                        }
+                    });
+                });
+            });
+
+            // API Keys & Discovery handlers
+            const bulkBtn = document.getElementById('hs-btn-bulk-import');
+            if (bulkBtn) {
+                bulkBtn.addEventListener('click', () => {
+                    postApi('/ai/bulk-import', 'hs_bulk_import_keys', {
+                        provider: document.getElementById('hs-bulk-provider').value,
+                        keys_bulk: document.getElementById('hs-bulk-keys').value,
+                        billing_enabled: document.getElementById('hs-bulk-billing').checked ? 1 : 0
+                    }).then(res => {
+                        document.getElementById('hs-api-msg').textContent = res.data?.message || 'Done';
+                        if(res.success) setTimeout(() => location.reload(), 600);
+                    });
+                });
+            }
+
+            const connBtn = document.getElementById('hs-btn-import-connectors');
+            if (connBtn) {
+                connBtn.addEventListener('click', () => {
+                    document.getElementById('hs-api-msg').textContent = 'Scanning WP Connectors & Theme options...';
+                    postApi('/ai/import-connectors', 'hs_import_connector_keys', {}).then(res => {
+                        document.getElementById('hs-api-msg').textContent = res.data?.message || 'Scan complete';
+                        if(res.success && (res.added || res.data?.added)) setTimeout(() => location.reload(), 700);
+                    });
+                });
+            }
+
+            const rotBtn = document.getElementById('hs-btn-save-rot');
+            if (rotBtn) {
+                rotBtn.addEventListener('click', () => {
+                    postApi('/ai/save-config', 'hs_save_rotation_config', {
+                        strategy: document.getElementById('hs-rot-strategy').value,
+                        cooldown_minutes_rpm: document.getElementById('hs-rot-rpm').value,
+                        cooldown_minutes_rpd: document.getElementById('hs-rot-rpd').value,
+                        billing_models_enabled: document.getElementById('hs-rot-billing').checked ? 1 : 0
+                    }).then(res => {
+                        document.getElementById('hs-test-output').textContent = res.data?.message || 'Saved';
+                    });
+                });
+            }
+
+            const matrixBtn = document.getElementById('hs-btn-test-matrix');
+            if (matrixBtn) {
+                matrixBtn.addEventListener('click', () => {
+                    const out = document.getElementById('hs-test-output');
+                    out.textContent = 'Testing 2D rotation matrix...';
+                    postApi('/ai/test-matrix', 'hs_test_api_key', { task: 'fast_worker' }).then(res => {
+                        out.textContent = JSON.stringify(res, null, 2);
+                    });
+                });
+            }
+
+            const allProvBtn = document.getElementById('hs-btn-test-all');
+            if (allProvBtn) {
+                allProvBtn.addEventListener('click', () => {
+                    const out = document.getElementById('hs-test-output');
+                    out.textContent = 'Testing 1 key from every provider (Gemini, Groq, OpenAI, Claude, DeepSeek, Mistral)...';
+                    postApi('/ai/test-providers', 'hs_test_all_providers', {}).then(res => {
+                        const provs = res.data?.providers;
+                        if (!provs) {
+                            out.textContent = JSON.stringify(res, null, 2);
+                            return;
+                        }
+                        const lines = Object.entries(provs).map(([p, info]) => {
+                            if (info.status === 'no_keys') return p.toUpperCase() + ': — (No keys configured)';
+                            if (info.status === 'ok') return '✓ ' + p.toUpperCase() + ' [' + info.model + '] OK (' + info.duration_ms + 'ms): ' + info.output;
+                            return '✕ ' + p.toUpperCase() + ' [' + info.model + '] HTTP ' + info.http_code + ' (' + info.duration_ms + 'ms): ' + info.output;
+                        });
+                        out.textContent = lines.join('\n');
+                    });
+                });
+            }
+
+            const discBtn = document.getElementById('hs-btn-discover-models');
+            if (discBtn) {
+                discBtn.addEventListener('click', () => {
+                    const out = document.getElementById('hs-test-output');
+                    out.textContent = 'Querying live Google Gemini & Groq model registries for your configured keys...';
+                    postApi('/ai/discover-models', 'hs_discover_models', {}).then(res => {
+                        const models = res.data?.models;
+                        if (!models) {
+                            out.textContent = JSON.stringify(res, null, 2);
+                            return;
+                        }
+                        const lines = Object.entries(models).map(([p, list]) => {
+                            const arr = Array.isArray(list) ? list : [];
+                            return p.toUpperCase() + ' (' + arr.length + ' live models):\n  ' + (arr.length ? arr.join(', ') : 'None found (check AIza / gsk_ key)');
+                        });
+                        out.textContent = lines.join('\n\n');
+                    });
+                });
+            }
+
+            const clearCdBtn = document.getElementById('hs-btn-clear-cd');
+            if (clearCdBtn) {
+                clearCdBtn.addEventListener('click', () => {
+                    postApi('/ai/clear-cooldowns', 'hs_clear_cooldowns', {}).then(() => location.reload());
+                });
+            }
+
+            document.querySelectorAll('.hs-btn-test-key').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const card = btn.closest('.hs-pool-key-card');
+                    const resBox = card ? card.querySelector('.hs-single-key-res') : null;
+                    if (resBox) {
+                        resBox.style.display = 'block';
+                        resBox.style.color = '#38bdf8';
+                        resBox.textContent = 'Testing live models for this key...';
+                    }
+                    postApi('/ai/test-single-key', 'hs_test_single_key', { provider: btn.dataset.provider, key_id: btn.dataset.id }).then(res => {
+                        const d = res.data || {};
+                        if (resBox) {
+                            if (res.success || d.status === 'ok') {
+                                resBox.style.color = '#34d399';
+                                resBox.textContent = '✓ OK [' + (d.model || '') + '] (' + (d.duration_ms || 0) + 'ms): ' + (d.output || 'Ready');
+                            } else {
+                                resBox.style.color = '#fca5a5';
+                                resBox.textContent = '✕ HTTP ' + (d.http_code || '?') + ' [' + (d.model || '') + ']: ' + (d.output || 'Failed');
+                            }
+                        }
+                    });
+                });
+            });
+
+            document.querySelectorAll('.hs-btn-del-key').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    postApi('/ai/delete-key', 'hs_delete_api_key', { provider: btn.dataset.provider, key_id: btn.dataset.id }).then(() => location.reload());
+                });
+            });
+
+            document.querySelectorAll('.hs-q-act').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const pid = btn.dataset.id;
+                    const act = btn.dataset.act;
+                    postAutopilot('/autopilot/review-action', 'hs_review_queue_action', { post_id: pid, act: act }).then(res => {
+                        if(res.success){
+                            const row = document.getElementById('hs-qrow-' + pid);
+                            if(row) row.remove();
+                        }
+                    });
+                });
+            });
+
+            // Bulk Featured Thumbnail Studio v2 Batch Repair Runner
+            const startThumbBtn = document.getElementById('hs-start-thumb-repair');
+            const stopThumbBtn  = document.getElementById('hs-stop-thumb-repair');
+            if (startThumbBtn) {
+                let thumbPaused = false;
+                if (stopThumbBtn) {
+                    stopThumbBtn.addEventListener('click', () => {
+                        thumbPaused = true;
+                        stopThumbBtn.disabled = true;
+                    });
+                }
+                startThumbBtn.addEventListener('click', async () => {
+                    thumbPaused = false;
+                    const scopeSel = document.getElementById('hs-thumb-repair-scope');
+                    const scope    = scopeSel ? scopeSel.value : 'all_unupgraded';
+                    const statusEl = document.getElementById('hs-thumb-repair-status');
+                    const progWrap = document.getElementById('hs-thumb-progress-wrap');
+                    const progLbl  = document.getElementById('hs-thumb-prog-label');
+                    const progPct  = document.getElementById('hs-thumb-prog-pct');
+                    const progBar  = document.getElementById('hs-thumb-prog-bar');
+                    const strip    = document.getElementById('hs-thumb-preview-strip');
+
+                    startThumbBtn.disabled = true;
+                    if (stopThumbBtn) { stopThumbBtn.style.display = 'inline-block'; stopThumbBtn.disabled = false; }
+                    if (progWrap) progWrap.style.display = 'block';
+                    if (strip) strip.innerHTML = '';
+
+                    let offset = 0;
+                    let totalUpgraded = 0;
+                    let totalGoal = 0;
+
+                    const cfOnly   = document.getElementById('hs-thumb-cf-only')?.checked ? 1 : 0;
+
+                    while (!thumbPaused) {
+                        statusEl.style.color = '#38bdf8';
+                        statusEl.textContent = (cfOnly ? 'Running Cloudflare AI batch...' : 'Processing batch of 8 covers...') + ' (' + totalUpgraded + ' upgraded so far)';
+                        const res = await postAutopilot('/thumbnails/bulk-repair', 'hs_bulk_repair_thumbnails', { scope: scope, limit: 8, offset: offset, cf_only: cfOnly });
+                        const d = res?.data || {};
+                        if (!res?.success) {
+                            statusEl.style.color = '#f43f5e';
+                            statusEl.textContent = '✕ Batch error: ' + (d.message || 'Check permissions');
+                            break;
+                        }
+
+                        if (d.cf_snapshot) {
+                            refreshCfSnapshotUI(d.cf_snapshot);
+                        }
+
+                        totalUpgraded += Number(d.upgraded || 0);
+                        offset = Number(d.next_offset || 0);
+                        const rem = Number(d.remaining || 0);
+                        if (totalGoal === 0) totalGoal = totalUpgraded + rem;
+                        const pct = totalGoal > 0 ? Math.min(100, Math.round((totalUpgraded / totalGoal) * 100)) : 100;
+
+                        if (progBar) progBar.style.width = pct + '%';
+                        if (progPct) progPct.textContent = pct + '%';
+                        if (progLbl) progLbl.textContent = 'Upgraded ' + totalUpgraded + ' posts · Remaining: ' + rem;
+
+                        if (d.audit) {
+                            const sMiss = document.getElementById('hs-stat-missing');
+                            const sLeg  = document.getElementById('hs-stat-legacy');
+                            const sRdy  = document.getElementById('hs-stat-ready');
+                            const sV2   = document.getElementById('hs-stat-v2');
+                            if (sMiss) sMiss.textContent = d.audit.missing_thumb;
+                            if (sLeg)  sLeg.textContent  = d.audit.legacy_or_dark;
+                            if (sRdy)  sRdy.textContent  = d.audit.upgraded_v2;
+                            if (sV2)   sV2.textContent   = d.audit.upgraded_v2;
+                        }
+
+                        if (Array.isArray(d.items) && strip) {
+                            d.items.slice(0, 8).forEach(it => {
+                                const card = document.createElement('div');
+                                card.style.cssText = 'background:#050811;border:1px solid #1e293b;border-radius:8px;overflow:hidden;font-size:11px;';
+                                const img = document.createElement('img');
+                                img.src = it.thumb_url || '';
+                                img.alt = it.title || '';
+                                img.style.cssText = 'width:100%;height:84px;object-fit:cover;display:block;';
+                                const cap = document.createElement('div');
+                                cap.style.cssText = 'padding:6px 8px;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+                                cap.textContent = '#' + it.id + ' (' + (it.source || 'v3.1') + ') · ' + (it.title || '');
+                                card.appendChild(img);
+                                card.appendChild(cap);
+                                strip.prepend(card);
+                                while (strip.children.length > 12) strip.removeChild(strip.lastElementChild);
+                            });
+                        }
+
+                        if (d.halted_reason) {
+                            statusEl.style.color = '#fbbf24';
+                            statusEl.textContent = '⏸ Paused (' + String(d.halted_reason).replace(/_/g, ' ') + '): upgraded ' + totalUpgraded + ' covers with Cloudflare AI. Remaining: ' + rem + '.';
+                            break;
+                        }
+
+                        if (d.done) {
+                            statusEl.style.color = '#10b981';
+                            statusEl.textContent = '✓ Completed! Upgraded ' + totalUpgraded + ' featured covers to WebP & purged site caches.';
+                            if (progBar) progBar.style.width = '100%';
+                            if (progPct) progPct.textContent = '100%';
+                            break;
+                        }
+                    }
+
+                    if (thumbPaused) {
+                        statusEl.style.color = '#fbbf24';
+                        statusEl.textContent = '⏸ Paused after upgrading ' + totalUpgraded + ' covers. Click Start again anytime to continue.';
+                    }
+
+                    startThumbBtn.disabled = false;
+                    if (stopThumbBtn) stopThumbBtn.style.display = 'none';
+                });
+            }
+
+            // Cloudflare Workers AI Free Thumbnail Studio Controls
+            const cfSaveBtn  = document.getElementById('hs-cf-save-btn');
+            const cfTestBtn  = document.getElementById('hs-cf-test-btn');
+            const cfRegenBtn = document.getElementById('hs-cf-regen-one-btn');
+            const cfStatus   = document.getElementById('hs-cf-status-msg');
+            const cfPreview  = document.getElementById('hs-cf-single-preview');
+            const cfAccIn    = document.getElementById('hs-cf-account-id');
+            const cfTokIn    = document.getElementById('hs-cf-api-token');
+            const cfEnCb     = document.getElementById('hs-cf-enabled');
+
+            if (cfAccIn && cfTokIn && cfEnCb) {
+                const autoArmSwitch = () => {
+                    const hasAcc = cfAccIn.value.trim().length > 8;
+                    const hasTok = cfTokIn.value.trim().length > 8 || (cfTokIn.placeholder || '').indexOf('Saved:') === 0;
+                    if (hasAcc && hasTok && !cfEnCb.checked) {
+                        cfEnCb.checked = true;
+                        syncSwitchVisual(cfEnCb);
+                    }
+                };
+                cfAccIn.addEventListener('input', autoArmSwitch);
+                cfTokIn.addEventListener('input', autoArmSwitch);
+            }
+
+            function refreshCfSnapshotUI(snap){
+                if (!snap) return;
+                const imgTd  = document.getElementById('hs-cf-img-today');
+                const neuTd  = document.getElementById('hs-cf-neu-today');
+                const neuBar = document.getElementById('hs-cf-neu-bar');
+                const pill   = document.getElementById('hs-cf-guard-pill');
+                const tokIn  = document.getElementById('hs-cf-api-token');
+                const enCb   = document.getElementById('hs-cf-enabled');
+                const banner = document.getElementById('hs-bulk-engine-banner');
+                const capVal = Number(snap.daily_cap || 35);
+                const imgVal = Number(snap.images_today || 0);
+                if (imgTd) imgTd.textContent = imgVal + ' / ' + capVal;
+                if (neuTd) neuTd.textContent = '~' + Number(snap.neurons_today || 0).toLocaleString() + ' / 10,000';
+                if (neuBar) neuBar.style.width = Math.min(100, Math.round((Number(snap.neurons_today || 0) / 10000) * 100)) + '%';
+                if (enCb && typeof snap.enabled === 'boolean') {
+                    enCb.checked = snap.enabled;
+                    syncSwitchVisual(enCb);
+                }
+                if (tokIn && snap.token_masked) {
+                    tokIn.value = '';
+                    tokIn.placeholder = 'Saved: ' + snap.token_masked + ' (leave blank to keep)';
+                }
+                const g = snap.guard_state || 'unconfigured';
+                if (pill) {
+                    pill.textContent = g === 'ready' ? '🟢 FREE TIER READY' : (g === 'unconfigured' ? '⚪ SETUP REQUIRED' : (g === 'cooldown' ? '🟡 COOLDOWN' : '🟠 DAILY CAP REACHED'));
+                    pill.style.background = g === 'ready' ? 'rgba(16,185,129,0.18)' : (g === 'unconfigured' ? 'rgba(148,163,184,0.16)' : 'rgba(245,158,11,0.18)');
+                    pill.style.color = g === 'ready' ? '#34d399' : (g === 'unconfigured' ? '#cbd5e1' : '#fbbf24');
+                    pill.style.borderColor = g === 'ready' ? '#34d399' : (g === 'unconfigured' ? '#cbd5e1' : '#fbbf24');
+                }
+                if (banner) {
+                    const rem = Math.max(0, capVal - imgVal);
+                    banner.style.background = g === 'ready' ? 'rgba(16,185,129,0.12)' : 'rgba(245,158,11,0.12)';
+                    banner.style.borderColor = g === 'ready' ? 'rgba(16,185,129,0.45)' : 'rgba(245,158,11,0.45)';
+                    banner.style.color = g === 'ready' ? '#34d399' : '#fbbf24';
+                    banner.textContent = g === 'ready'
+                        ? ('☁️ Active Engine: Cloudflare Flux-1-Schnell AI (' + rem + ' remaining today / ' + capVal + ' cap) · Studio v3.1 fallback ready.')
+                        : ('🎨 Active Engine: Studio v3.1 Full-Bleed Artwork — Cloudflare AI is ' + String(g).replace(/_/g, ' ').toUpperCase() + '. Enable Cloudflare AI above & Save to generate Flux AI covers.');
+                }
+            }
+
+            if (cfSaveBtn) {
+                cfSaveBtn.addEventListener('click', () => {
+                    cfSaveBtn.disabled = true;
+                    cfStatus.style.color = '#38bdf8';
+                    cfStatus.textContent = 'Saving Cloudflare Free AI settings...';
+                    const rawTok = document.getElementById('hs-cf-api-token')?.value?.trim() || '';
+                    const payload = {
+                        enabled: document.getElementById('hs-cf-enabled')?.checked ? 1 : 0,
+                        auto_enable: rawTok.length > 0 ? 1 : 0,
+                        auto_on_publish: document.getElementById('hs-cf-auto-pub')?.checked ? 1 : 0,
+                        overlay_branding: document.getElementById('hs-cf-overlay')?.checked ? 1 : 0,
+                        account_id: document.getElementById('hs-cf-account-id')?.value?.trim() || '',
+                        api_token: rawTok,
+                        daily_cap: document.getElementById('hs-cf-daily-cap')?.value || 35,
+                        steps: document.getElementById('hs-cf-steps')?.value || 4
+                    };
+                    postAutopilot('/cf-thumbnails/save', 'hs_cf_save_config', payload).then(res => {
+                        cfSaveBtn.disabled = false;
+                        if (res.success) {
+                            refreshCfSnapshotUI(res.data);
+                            cfStatus.style.color = '#34d399';
+                            cfStatus.textContent = '✓ Saved Cloudflare AI Thumbnail settings safely!';
+                        } else {
+                            cfStatus.style.color = '#f43f5e';
+                            cfStatus.textContent = '✕ ' + (res.data?.message || 'Save failed');
+                        }
+                    });
+                });
+            }
+
+            if (cfTestBtn) {
+                cfTestBtn.addEventListener('click', () => {
+                    cfTestBtn.disabled = true;
+                    cfStatus.style.color = '#38bdf8';
+                    cfStatus.textContent = 'Verifying Cloudflare Workers AI access (0 Neurons)...';
+                    postAutopilot('/cf-thumbnails/test', 'hs_cf_test_connection', {
+                        account_id: document.getElementById('hs-cf-account-id')?.value?.trim() || '',
+                        api_token: document.getElementById('hs-cf-api-token')?.value?.trim() || ''
+                    }).then(res => {
+                        cfTestBtn.disabled = false;
+                        const d = res.data || {};
+                        if (d.snapshot) refreshCfSnapshotUI(d.snapshot);
+                        cfStatus.style.color = res.success ? '#34d399' : '#fca5a5';
+                        cfStatus.textContent = (res.success ? '✓ ' : '✕ ') + (d.message || 'Verification complete');
+                    });
+                });
+            }
+
+            if (cfRegenBtn) {
+                cfRegenBtn.addEventListener('click', () => {
+                    const pid = Number(document.getElementById('hs-cf-manual-pid')?.value || 0);
+                    if (!pid) {
+                        cfStatus.style.color = '#fbbf24';
+                        cfStatus.textContent = 'Please enter a valid numeric Post ID.';
+                        return;
+                    }
+                    cfRegenBtn.disabled = true;
+                    cfStatus.style.color = '#38bdf8';
+                    cfStatus.textContent = 'Generating 1200×630 WebP cover via Cloudflare Flux-1-Schnell for Post #' + pid + '...';
+                    postAutopilot('/cf-thumbnails/regenerate-post', 'hs_cf_regenerate_post', { post_id: pid }).then(res => {
+                        cfRegenBtn.disabled = false;
+                        const d = res.data || {};
+                        if (d.snapshot) refreshCfSnapshotUI(d.snapshot);
+                        cfStatus.style.color = res.success ? '#34d399' : '#fca5a5';
+                        cfStatus.textContent = (res.success ? '✓ ' : '✕ ') + (d.message || 'Failed');
+                        if (res.success && d.thumb_url && cfPreview) {
+                            cfPreview.style.display = 'block';
+                            cfPreview.innerHTML = '';
+                            const box = document.createElement('div');
+                            box.style.cssText = 'display:inline-flex;align-items:center;gap:12px;background:#050811;border:1px solid #10b981;border-radius:10px;padding:8px;';
+                            const im = document.createElement('img');
+                            im.src = d.thumb_url;
+                            im.style.cssText = 'width:180px;height:95px;object-fit:cover;border-radius:6px;';
+                            const info = document.createElement('div');
+                            info.style.cssText = 'font-size:12px;color:#e2e8f0;';
+                            info.textContent = 'Post #' + pid + ' Cover · ' + (d.source || 'Cloudflare AI');
+                            box.appendChild(im);
+                            box.appendChild(info);
+                            cfPreview.appendChild(box);
+                        }
+                    });
+                });
+            }
+        })();
+        </script>
         <?php
     }
 
@@ -507,9 +1904,25 @@ final class ControlCenter {
                 $master['popular_posts_count']     = $pop_cnt_val;
                 $master['latest_posts_count']      = $lat_cnt_val;
                 foreach ( array_keys( $section_labels ) as $sk ) {
-                    $master[ 'home_show_' . $sk ] = isset( $_POST[ 'hs_show_' . $sk ] ) ? 1 : 0;
+                    $val = isset( $_POST[ 'hs_show_' . $sk ] ) ? 1 : 0;
+                    if ( 'community_leaderboard' === $sk ) {
+                        $master['home_show_leaderboard_section'] = $val;
+                    } else {
+                        $master[ 'home_show_' . $sk ] = $val;
+                    }
                 }
                 update_option( HS_MASTER_SETTINGS_OPTION, $master );
+            }
+            if ( class_exists( '\HackersShikkhok\Theme\Core\DesignSystemManager' ) ) {
+                $ds = \HackersShikkhok\Theme\Core\DesignSystemManager::get_live();
+                $ds['sections']['visibility']['community_leaderboard'] = isset( $_POST['hs_show_community_leaderboard'] ) ? 1 : 0;
+                $ds['sections']['order'] = $clean_order;
+                foreach ( array_keys( \HackersShikkhok\Theme\Core\DesignSystemManager::get_section_registry() ) as $rk ) {
+                    if ( ! in_array( $rk, $ds['sections']['order'], true ) ) {
+                        $ds['sections']['order'][] = $rk;
+                    }
+                }
+                update_option( \HackersShikkhok\Theme\Core\DesignSystemManager::OPT_LIVE, $ds, true );
             }
             if ( function_exists( 'hs_purge_all_caches' ) ) {
                 hs_purge_all_caches();
@@ -662,11 +2075,22 @@ final class ControlCenter {
                 echo '<div class="notice notice-success is-dismissible"><p><strong>✓ Moderation queue updated.</strong></p></div>';
             }
         }
+        $open_reports_cnt = 0;
+        foreach ( $queue as $q_item ) {
+            if ( 'open' === ( $q_item['status'] ?? 'open' ) ) {
+                $open_reports_cnt++;
+            }
+        }
         ?>
         <div class="wrap hs-admin-wrap" style="max-width:1150px; color:#e2e8f0;">
-            <div style="background:#0b1120; padding:22px; border-radius:14px; border:1px solid #f43f5e; margin-bottom:20px;">
-                <h1 style="color:#fff; margin:0 0 6px;">🚩 Content Moderation &amp; Reported Items Queue</h1>
-                <p style="color:#94a3b8; margin:0; font-size:13px;">Review articles, Q&amp;A topics, and developer tools flagged by the community.</p>
+            <div style="background:#0b1120; padding:22px; border-radius:14px; border:1px solid #f43f5e; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                <div>
+                    <h1 style="color:#fff; margin:0 0 6px;">🚩 Content Moderation &amp; Reported Items Queue</h1>
+                    <p style="color:#94a3b8; margin:0; font-size:13px;">Review articles, Q&amp;A topics, and developer tools flagged by the community.</p>
+                </div>
+                <span style="padding:6px 14px; border-radius:999px; background:<?php echo $open_reports_cnt > 0 ? 'rgba(244,63,94,0.18)' : 'rgba(16,185,129,0.15)'; ?>; border:1px solid <?php echo $open_reports_cnt > 0 ? '#f43f5e' : '#10b981'; ?>; color:<?php echo $open_reports_cnt > 0 ? '#fda4af' : '#6ee7b7'; ?>; font-weight:800; font-size:12.5px;">
+                    <?php echo (int) $open_reports_cnt; ?> Open Reports
+                </span>
             </div>
 
             <div style="background:#0b1120; border:1px solid #1e293b; border-radius:12px; padding:20px;">
@@ -798,6 +2222,11 @@ final class ControlCenter {
                     <p style="color:#94a3b8; margin-bottom:24px;">Clear all transients, object cache, and temporary cached fragments for the entire site.</p>
                     <input type="submit" name="hs_purge_cache" class="button button-primary button-hero" value="Purge Site Cache Now" style="background:#f43f5e; border-color:#f43f5e; color:#fff; font-weight:800; padding:12px 24px; border-radius:8px; cursor:pointer;" />
                 </form>
+                <div style="margin-top:18px; padding-top:18px; border-top:1px solid #1e293b;">
+                    <a href="<?php echo esc_url( admin_url( 'admin.php?page=hs-lscache' ) ); ?>" class="button button-secondary" style="font-weight:700;">
+                        ⚡ Open Full Native LiteSpeed Cache Suite (Page, CSS/JS, WebP, DB, CDN &amp; Crawler) →
+                    </a>
+                </div>
             </div>
         </div>
         <?php

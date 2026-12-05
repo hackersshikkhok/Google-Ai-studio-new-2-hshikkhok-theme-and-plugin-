@@ -157,15 +157,23 @@ if ( ! is_array( $active_quizzes ) ) {
     $active_quizzes = array();
 }
 
-$lesson_map = array();
+$course_video_url = $active_course_id > 0 ? trim( (string) get_post_meta( $active_course_id, '_hs_course_video_url', true ) ) : '';
+$lesson_map       = array();
+$ordered_ids      = array();
 foreach ( $active_modules as $m_idx => $mod ) {
     foreach ( (array) ( $mod['lessons'] ?? array() ) as $l_idx => $les ) {
-        $lid = (string) ( $les['id'] ?? ( 'm' . $m_idx . '_l' . $l_idx ) );
+        $lid          = (string) ( $les['id'] ?? ( 'm' . $m_idx . '_l' . $l_idx ) );
+        $ordered_ids[] = $lid;
+        $les_video    = trim( (string) ( $les['videoUrl'] ?? '' ) );
+        if ( '' === $les_video && 0 === $m_idx && 0 === $l_idx && '' !== $course_video_url ) {
+            $les_video = $course_video_url;
+        }
         $lesson_map[ $lid ] = array(
             'id'         => $lid,
             'title'      => (string) ( $les['titleEn'] ?? ( $les['titleBn'] ?? 'Lesson' ) ),
-            'type'       => (string) ( $les['type'] ?? 'Lecture' ),
+            'type'       => (string) ( $les['type'] ?? 'Reading' ),
             'duration'   => (string) ( $les['duration'] ?? '15m' ),
+            'videoUrl'   => $les_video,
             'diagramKey' => (string) ( $les['diagramKey'] ?? '' ),
             'markdown'   => (string) ( $les['contentMarkdownEn'] ?? ( $les['contentMarkdownBn'] ?? '' ) ),
         );
@@ -176,9 +184,12 @@ $first_lesson = $active_modules[0]['lessons'][0] ?? array(
     'id'                => 'l1',
     'titleEn'           => '1.1 System Architecture & Hands-on Lab',
     'title'             => '1.1 System Architecture & Hands-on Lab',
-    'type'              => 'Video Lecture',
+    'type'              => 'Reading',
+    'videoUrl'          => '',
     'contentMarkdownEn' => 'Review the structured security walkthrough, explore the SVG flow diagrams, and run defensive verification checks in the sandbox terminal.',
 );
+$first_lesson_id  = (string) ( $first_lesson['id'] ?? 'l1' );
+$first_lesson_vid = (string) ( $lesson_map[ $first_lesson_id ]['videoUrl'] ?? $course_video_url );
 
 // Load persisted progress, notes, and bookmark status
 $completed_lessons = array();
@@ -366,7 +377,7 @@ foreach ( $all_courses as $c ) {
                         <div style="color:var(--hs-text-main);font-size:13px;font-weight:700;line-height:1.35;"><?php echo esc_html( $c['title'] ); ?></div>
                         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:6px;font-size:11px;color:var(--hs-text-muted);">
                             <span><?php echo (int) $c['total_lessons']; ?> Lessons</span>
-                            <a href="<?php echo esc_url( home_url( '/academy/?course_id=' . urlencode( $c['slug'] ) ) ); ?>" style="color:var(--hs-platform-academy);font-weight:800;text-decoration:none;">Open →</a>
+                            <a href="<?php echo esc_url( home_url( '/academy/?course_id=' . urlencode( $c['slug'] ) ) ); ?>" aria-label="Open course: <?php echo esc_attr( $c['title'] ); ?>" style="color:var(--hs-platform-academy);font-weight:800;text-decoration:none;">Open →</a>
                         </div>
                     </div>
                 <?php endforeach; ?>
@@ -377,9 +388,9 @@ foreach ( $all_courses as $c ) {
     <!-- Mobile-First Player Column Switcher (<1024px) -->
     <div style="max-width:1400px;margin:12px auto 0;padding:0 16px;">
         <div class="hs-lms-mobile-tabs" role="tablist" aria-label="Academy Player Panels">
-            <button type="button" class="hs-lms-tab-btn is-active" onclick="HS_ACADEMY.switchMobilePane('stage', this)">📺 Lesson Stage</button>
-            <button type="button" class="hs-lms-tab-btn" onclick="HS_ACADEMY.switchMobilePane('curriculum', this)">📚 Curriculum</button>
-            <button type="button" class="hs-lms-tab-btn" onclick="HS_ACADEMY.switchMobilePane('console', this)">⚡ Notes &amp; Lab Console</button>
+            <button type="button" class="hs-lms-tab-btn is-active" role="tab" aria-selected="true" onclick="HS_ACADEMY.switchMobilePane('stage', this)">📺 Lesson Stage</button>
+            <button type="button" class="hs-lms-tab-btn" role="tab" aria-selected="false" onclick="HS_ACADEMY.switchMobilePane('curriculum', this)">📚 Curriculum</button>
+            <button type="button" class="hs-lms-tab-btn" role="tab" aria-selected="false" onclick="HS_ACADEMY.switchMobilePane('console', this)">⚡ Notes &amp; Lab Console</button>
         </div>
     </div>
 
@@ -455,7 +466,7 @@ foreach ( $all_courses as $c ) {
 
             <div class="hs-stage-media-card">
                 <div class="hs-stage-tabs">
-                    <button type="button" class="hs-tab-btn active" data-stage-tab="lecture" onclick="HS_ACADEMY.switchStageTab('lecture', this)">📺 Instructional Lesson</button>
+                    <button type="button" class="hs-tab-btn active" data-stage-tab="lecture" onclick="HS_ACADEMY.switchStageTab('lecture', this)">📖 Lesson Guide</button>
                     <button type="button" class="hs-tab-btn" data-stage-tab="diagram" onclick="HS_ACADEMY.switchStageTab('diagram', this)">📐 Vector Diagrams</button>
                     <button type="button" class="hs-tab-btn" data-stage-tab="terminal" onclick="HS_ACADEMY.switchStageTab('terminal', this)">💻 Sandboxed Lab</button>
                     <button type="button" class="hs-tab-btn" data-stage-tab="quiz" onclick="HS_ACADEMY.switchStageTab('quiz', this)">📝 Practice Quiz</button>
@@ -464,28 +475,42 @@ foreach ( $all_courses as $c ) {
                 <!-- Lecture Content Stage -->
                 <div class="hs-stage-content active" id="hs-stage-lecture">
                     <div class="hs-lesson-body" id="hs-lesson-body-text">
-                        <div class="hs-video-container hs-code-surface" style="position:relative;border-radius:12px;overflow:hidden;">
-                            <iframe
-                                id="hs-video-frame"
-                                src="https://www.youtube-nocookie.com/embed?listType=search&list=HackersShikkhok"
-                                title="HackersShikkhok Official Academy Player"
-                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                allowfullscreen
-                                style="width:100%;aspect-ratio:16/9;border:none;">
-                            </iframe>
+                        <?php
+                        $initial_video_html = class_exists( '\HackersShikkhok\Theme\Modules\LMS\VerifiedCoursesSeed' )
+                            ? \HackersShikkhok\Theme\Modules\LMS\VerifiedCoursesSeed::resolve_video_embed_html( $first_lesson_vid, (string) ( $first_lesson['titleEn'] ?? $active_course_title ) )
+                            : '';
+                        ?>
+                        <div id="hs-optional-video-slot" style="<?php echo '' === $initial_video_html ? 'display:none;' : ''; ?>">
+                            <?php echo $initial_video_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                         </div>
-                        <div class="hs-lesson-notes-content" id="hs-dynamic-lesson-content" style="margin-top:18px;line-height:1.7;">
+
+                        <div class="hs-lesson-notes-content" id="hs-dynamic-lesson-content">
                             <?php
                             $raw_lesson_text = (string) ( $first_lesson['contentMarkdownEn'] ?? ( $first_lesson['contentMarkdownBn'] ?? '' ) );
                             $lesson_title    = (string) ( $first_lesson['titleEn'] ?? ( $first_lesson['title'] ?? 'Lesson 1.1 Instruction' ) );
-                            $cleaned         = trim( $raw_lesson_text );
+                            $lesson_type     = (string) ( $first_lesson['type'] ?? 'Reading' );
+                            $lesson_dur      = (string) ( $first_lesson['duration'] ?? '15m' );
+                            $rendered_md     = class_exists( '\HackersShikkhok\Theme\Modules\LMS\VerifiedCoursesSeed' )
+                                ? \HackersShikkhok\Theme\Modules\LMS\VerifiedCoursesSeed::render_markdown_safe( $raw_lesson_text )
+                                : '<p>' . nl2br( esc_html( trim( $raw_lesson_text ) ) ) . '</p>';
                             ?>
                             <div class="hs-lesson-briefing-card hs-surface-sub" style="padding:22px;">
-                                <span class="hs-portal-kicker hs-portal-kicker--academy" style="margin-bottom:10px;">
-                                    ⚡ DEFENSIVE CORE CURRICULUM
-                                </span>
-                                <h3 style="color:var(--hs-text-main);font-size:1.25rem;font-weight:800;margin:4px 0 10px;"><?php echo esc_html( $lesson_title ); ?></h3>
-                                <div style="color:var(--hs-text-muted);font-size:14px;"><?php echo nl2br( esc_html( $cleaned ) ); ?></div>
+                                <div style="font-size:11px;font-weight:700;color:var(--hs-platform-academy);margin-bottom:8px;font-family:var(--font-mono);">
+                                    <?php echo esc_html( strtoupper( $lesson_type ) . ' · ' . $lesson_dur ); ?>
+                                </div>
+                                <h3 style="color:var(--hs-text-main);font-size:1.25rem;font-weight:800;margin:4px 0 14px;"><?php echo esc_html( $lesson_title ); ?></h3>
+                                <?php echo $rendered_md; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                            </div>
+                        </div>
+
+                        <div class="hs-lesson-nav-bar">
+                            <button type="button" class="hs-btn-ghost" id="hs-btn-prev-lesson" onclick="HS_ACADEMY.prevLesson()" style="min-height:38px;padding:7px 14px;font-size:12.5px;">
+                                ← Previous Lesson
+                            </button>
+                            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                                <button type="button" class="hs-btn-pillar hs-btn-pillar--academy" id="hs-btn-next-lesson" onclick="HS_ACADEMY.completeAndNext()" style="min-height:38px;padding:7px 16px;font-size:12.5px;">
+                                    Complete &amp; Next Lesson →
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -502,7 +527,7 @@ foreach ( $all_courses as $c ) {
                     <div id="hs-dynamic-diagram-wrapper">
                         <?php echo class_exists( '\HackersShikkhok\Theme\Modules\LMS\SVG_Annotator' )
                             ? \HackersShikkhok\Theme\Modules\LMS\SVG_Annotator::render_diagram( 'sqli_prevention' )
-                            : '<p style="color:#E8EEF7;">Diagram module active.</p>'; ?>
+                            : '<p style="color:var(--hs-text-muted);">Diagram module active.</p>'; ?>
                     </div>
                 </div>
 
@@ -641,12 +666,13 @@ window.HS_ACADEMY = (function() {
     const restBase   = '<?php echo esc_js( $rest_base ); ?>';
     const isLoggedIn = <?php echo $is_logged_in ? 'true' : 'false'; ?>;
     const loginUrl   = '<?php echo esc_js( $login_url ); ?>';
-    let currentLesson = '<?php echo esc_js( $first_lesson['id'] ?? 'l1' ); ?>';
+    let currentLesson = '<?php echo esc_js( $first_lesson_id ); ?>';
     let courseId      = <?php echo (int) $active_course_id; ?>;
     let courseSlug    = '<?php echo esc_js( $active_course_slug ); ?>';
     let courseTitle   = '<?php echo esc_js( $active_course_title ); ?>';
     let pricingFilter = 'all';
     const lessonMap   = <?php echo wp_json_encode( $lesson_map, JSON_UNESCAPED_UNICODE ) ?: '{}'; ?>;
+    const orderedIds  = <?php echo wp_json_encode( $ordered_ids ) ?: '[]'; ?>;
 
     function toast(msg, isErr) {
         let el = document.getElementById('hs-acad-toast');
@@ -669,6 +695,73 @@ window.HS_ACADEMY = (function() {
         return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     }
 
+    function resolveSafeVideoHtml(rawUrl, title) {
+        const url = String(rawUrl || '').trim();
+        if (!url) return '';
+        let yt = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,15})/i);
+        if (yt) {
+            return '<div class="hs-video-container hs-code-surface" style="position:relative;border-radius:12px;overflow:hidden;margin-bottom:16px;">' +
+                '<iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(yt[1]) + '?rel=0" title="' + escapeHtml(title) + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" style="width:100%;aspect-ratio:16/9;border:none;display:block;"></iframe></div>';
+        }
+        let vm = url.match(/vimeo\.com\/(?:video\/)?([0-9]{5,12})/i);
+        if (vm) {
+            return '<div class="hs-video-container hs-code-surface" style="position:relative;border-radius:12px;overflow:hidden;margin-bottom:16px;">' +
+                '<iframe src="https://player.vimeo.com/video/' + encodeURIComponent(vm[1]) + '" title="' + escapeHtml(title) + '" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy" style="width:100%;aspect-ratio:16/9;border:none;display:block;"></iframe></div>';
+        }
+        if (/^https?:\/\/.+\.(mp4|webm|ogg)(\?.*)?$/i.test(url)) {
+            return '<div class="hs-video-container hs-code-surface" style="position:relative;border-radius:12px;overflow:hidden;margin-bottom:16px;">' +
+                '<video controls preload="metadata" style="width:100%;aspect-ratio:16/9;display:block;background:#0F172A;"><source src="' + escapeHtml(url) + '" /></video></div>';
+        }
+        return '';
+    }
+
+    function renderLessonMarkdown(raw) {
+        let text = String(raw || '').replace(/\r\n?/g, '\n').trim();
+        if (!text) return '';
+        const blocks = [];
+        text = text.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+            const idx = blocks.length;
+            const lbl = lang ? lang.toUpperCase() : 'CODE';
+            blocks.push(
+                '<div class="hs-lesson-code-wrap"><div class="hs-lesson-code-head"><span>' + escapeHtml(lbl) + '</span>' +
+                '<button type="button" class="hs-lesson-code-copy" onclick="if(navigator.clipboard){const b=this;navigator.clipboard.writeText(b.closest(\'.hs-lesson-code-wrap\').querySelector(\'code\').innerText).then(function(){b.textContent=\'Copied!\';setTimeout(function(){b.textContent=\'Copy\';},1500);});}">Copy</button>' +
+                '</div><pre><code>' + escapeHtml(code.replace(/\n+$/, '')) + '</code></pre></div>'
+            );
+            return '\n%%HS_CODE_BLOCK_' + idx + '%%\n';
+        });
+        const fmt = (line) => escapeHtml(line)
+            .replace(/`([^`]+)`/g, '<code>$1</code>')
+            .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+
+        const out = [];
+        let list = '';
+        const closeList = () => { if (list) { out.push('</' + list + '>'); list = ''; } };
+        text.split('\n').forEach(line => {
+            const trim = line.trim();
+            if (!trim) { closeList(); return; }
+            const bm = trim.match(/^%%HS_CODE_BLOCK_(\d+)%%$/);
+            if (bm) { closeList(); out.push(blocks[parseInt(bm[1], 10)] || ''); return; }
+            if (trim.startsWith('### ')) { closeList(); out.push('<h3>' + fmt(trim.slice(4)) + '</h3>'); return; }
+            if (trim.startsWith('## ')) { closeList(); out.push('<h2>' + fmt(trim.slice(3)) + '</h2>'); return; }
+            const um = trim.match(/^[-*]\s+(.+)$/);
+            if (um) {
+                if (list !== 'ul') { closeList(); out.push('<ul>'); list = 'ul'; }
+                out.push('<li>' + fmt(um[1]) + '</li>');
+                return;
+            }
+            const om = trim.match(/^\d+\.\s+(.+)$/);
+            if (om) {
+                if (list !== 'ol') { closeList(); out.push('<ol>'); list = 'ol'; }
+                out.push('<li>' + fmt(om[1]) + '</li>');
+                return;
+            }
+            closeList();
+            out.push('<p>' + fmt(trim) + '</p>');
+        });
+        closeList();
+        return '<div class="hs-lesson-md">' + out.join('\n') + '</div>';
+    }
+
     // Restore localStorage draft if server field was empty
     document.addEventListener('DOMContentLoaded', function() {
         const area = document.getElementById('hs-notes-area');
@@ -683,8 +776,14 @@ window.HS_ACADEMY = (function() {
             window.location.href = window.location.pathname + '?course_id=' + encodeURIComponent(newSlug);
         },
         switchMobilePane: function(pane, btn) {
-            document.querySelectorAll('.hs-lms-tab-btn').forEach(b => b.classList.remove('is-active'));
-            if (btn) btn.classList.add('is-active');
+            document.querySelectorAll('.hs-lms-tab-btn').forEach(b => {
+                b.classList.remove('is-active');
+                b.setAttribute('aria-selected', 'false');
+            });
+            if (btn) {
+                btn.classList.add('is-active');
+                btn.setAttribute('aria-selected', 'true');
+            }
             const map = {
                 curriculum: document.getElementById('hs-curriculum-col'),
                 stage: document.getElementById('hs-stage-col'),
@@ -744,14 +843,21 @@ window.HS_ACADEMY = (function() {
             const target = document.querySelector(`[data-lesson-id="${id}"]`);
             if (target) target.classList.add('active');
 
+            const videoSlot = document.getElementById('hs-optional-video-slot');
+            if (videoSlot) {
+                const vHtml = resolveSafeVideoHtml(info.videoUrl || '', finalTitle);
+                videoSlot.innerHTML = vHtml;
+                videoSlot.style.display = vHtml ? 'block' : 'none';
+            }
+
             const dynContent = document.getElementById('hs-dynamic-lesson-content');
             if (dynContent) {
-                const formattedBody = escapeHtml(finalBody).replace(/\n/g, '<br />');
+                const formattedBody = renderLessonMarkdown(finalBody);
                 dynContent.innerHTML = `
                     <div class="hs-lesson-briefing-card hs-surface-sub" style="padding:22px;">
                         <div style="font-size:11px;font-weight:700;color:var(--hs-platform-academy);margin-bottom:8px;font-family:var(--font-mono);">${escapeHtml(finalType.toUpperCase())} · ${escapeHtml(info.duration || '15m')}</div>
-                        <h3 style="color:var(--hs-text-main);font-size:1.2rem;font-weight:800;margin:0 0 12px;">${escapeHtml(finalTitle)}</h3>
-                        <div style="color:var(--hs-text-muted);font-size:14px;line-height:1.7;">${formattedBody}</div>
+                        <h3 style="color:var(--hs-text-main);font-size:1.25rem;font-weight:800;margin:4px 0 14px;">${escapeHtml(finalTitle)}</h3>
+                        ${formattedBody}
                     </div>`;
             }
 
@@ -763,13 +869,42 @@ window.HS_ACADEMY = (function() {
                 this.switchDiagram(info.diagramKey, null);
             }
 
-            const lowType = String(finalType || '').toLowerCase();
-            if (lowType.includes('lab') || lowType.includes('terminal')) {
-                this.switchStageTab('terminal', document.querySelector('.hs-tab-btn[data-stage-tab="terminal"]'));
-            } else if (lowType.includes('quiz') || lowType.includes('exam')) {
-                this.switchStageTab('quiz', document.querySelector('.hs-tab-btn[data-stage-tab="quiz"]'));
+            // Always show the readable Lesson Guide first; learners can open Terminal or Quiz tab anytime
+            this.switchStageTab('lecture', document.querySelector('.hs-tab-btn[data-stage-tab="lecture"]'));
+        },
+        prevLesson: function() {
+            const idx = orderedIds.indexOf(currentLesson);
+            if (idx > 0) {
+                const prevId = orderedIds[idx - 1];
+                const info = lessonMap[prevId] || {};
+                this.loadLesson(prevId, info.title || '', info.type || 'Reading');
+                document.getElementById('hs-stage-col')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
             } else {
-                this.switchStageTab('lecture', document.querySelector('.hs-tab-btn[data-stage-tab="lecture"]'));
+                toast('You are on the first lesson.');
+            }
+        },
+        nextLesson: function() {
+            const idx = orderedIds.indexOf(currentLesson);
+            if (idx >= 0 && idx < orderedIds.length - 1) {
+                const nextId = orderedIds[idx + 1];
+                const info = lessonMap[nextId] || {};
+                this.loadLesson(nextId, info.title || '', info.type || 'Reading');
+                document.getElementById('hs-stage-col')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } else {
+                this.openFinalExam();
+                toast('Final lesson reached — complete the Practice Quiz!');
+            }
+        },
+        completeAndNext: function() {
+            const self = this;
+            if (isLoggedIn) {
+                this.completeCurrentLesson(function() {
+                    self.nextLesson();
+                });
+            } else {
+                const activeEl = document.querySelector(`[data-lesson-id="${currentLesson}"] .hs-status-icon`);
+                if (activeEl) { activeEl.innerText = '✓'; activeEl.classList.add('done'); }
+                self.nextLesson();
             }
         },
         toggleModule: function(headerEl) {
@@ -797,17 +932,17 @@ window.HS_ACADEMY = (function() {
             if (btn) btn.classList.add('active');
             const wrapper = document.getElementById('hs-dynamic-diagram-wrapper');
             if (!wrapper) return;
-            wrapper.innerHTML = '<div style="color:#20DCC5;padding:20px;text-align:center;">⏳ Rendering vector diagram...</div>';
+            wrapper.innerHTML = '<div style="color:var(--hs-platform-tools, #0D9488);padding:20px;text-align:center;">⏳ Rendering vector diagram...</div>';
             fetch(restBase + '/lms/diagram/' + encodeURIComponent(diagKey))
                 .then(r => r.json())
                 .then(data => {
                     if (data && data.html) wrapper.innerHTML = data.html;
                 })
                 .catch(() => {
-                    wrapper.innerHTML = '<div style="color:#20DCC5;padding:20px;">Diagram: ' + escapeHtml(diagKey) + '</div>';
+                    wrapper.innerHTML = '<div style="color:var(--hs-platform-tools, #0D9488);padding:20px;">Diagram: ' + escapeHtml(diagKey) + '</div>';
                 });
         },
-        completeCurrentLesson: function() {
+        completeCurrentLesson: function(onDone) {
             if (!isLoggedIn) { window.location.href = loginUrl; return; }
             fetch(restBase + '/academy/progress', {
                 method: 'POST',
@@ -822,6 +957,7 @@ window.HS_ACADEMY = (function() {
                     const activeEl = document.querySelector(`[data-lesson-id="${currentLesson}"] .hs-status-icon`);
                     if (activeEl) { activeEl.innerText = '✓'; activeEl.classList.add('done'); }
                     toast('✓ Progress saved! +' + (data.xp_awarded || 15) + ' XP awarded.');
+                    if (typeof onDone === 'function') onDone(data);
                 } else {
                     toast(data.error || 'Could not record progress.', true);
                 }
@@ -860,11 +996,12 @@ window.HS_ACADEMY = (function() {
                 const box = document.getElementById('hs-quiz-result-box');
                 if (box) {
                     box.style.display = 'block';
-                    box.style.background = data.passed ? 'rgba(32,220,197,0.12)' : 'rgba(244,63,94,0.12)';
-                    box.style.border = data.passed ? '1px solid #20DCC5' : '1px solid #f43f5e';
+                    box.style.background = data.passed ? 'var(--hs-platform-tools-soft, rgba(13,148,136,0.12))' : 'rgba(220,38,38,0.10)';
+                    box.style.border = data.passed ? '1px solid var(--hs-platform-tools, #0D9488)' : '1px solid var(--hs-accent-red, #DC2626)';
+                    box.style.color = 'var(--hs-text-main)';
                     let details = '';
                     if (Array.isArray(data.feedback) && data.feedback.length) {
-                        details = '<ul style="margin:10px 0 0;padding-left:18px;font-size:13px;color:#cbd5e1;">' +
+                        details = '<ul style="margin:10px 0 0;padding-left:18px;font-size:13px;color:var(--hs-text-main);">' +
                             data.feedback.map(f => `<li style="margin-bottom:4px;">${f.correct ? '✓' : '✗'} ${escapeHtml(f.explanation || f.id)}</li>`).join('') +
                             '</ul>';
                     }
@@ -989,19 +1126,19 @@ window.HS_ACADEMY = (function() {
                     const rec = escapeHtml(data.recipient || data.recipient_display_name || '');
                     const crs = escapeHtml(data.course_title || data.course_title_snapshot || '');
                     const iss = escapeHtml(data.issued_at || '');
-                    resBox.innerHTML = `<div style="color:#20DCC5;font-weight:bold;">✅ CERTIFICATE AUTHENTIC &amp; VALID</div>
+                    resBox.innerHTML = `<div style="color:var(--hs-platform-tools, #0D9488);font-weight:bold;">✅ CERTIFICATE AUTHENTIC &amp; VALID</div>
                     <div>Recipient: ${rec}</div>
                     <div>Course: ${crs}</div>
                     <div>Issued: ${iss}</div>
                     <div>HMAC-SHA256 Signature: VERIFIED</div>
-                    <div style="margin-top:8px;"><a href="<?php echo esc_url( home_url( '/verify-certificate/?cert_id=' ) ); ?>${encodeURIComponent(code)}" style="color:#20DCC5;font-weight:700;">Open Official Verification Page →</a></div>`;
+                    <div style="margin-top:8px;"><a href="<?php echo esc_url( home_url( '/verify-certificate/?cert_id=' ) ); ?>${encodeURIComponent(code)}" style="color:var(--hs-accent-primary);font-weight:700;">Open Official Verification Page →</a></div>`;
                 } else {
-                    resBox.innerHTML = `<div style="color:#f43f5e;font-weight:bold;">❌ INVALID OR REVOKED CERTIFICATE</div>
+                    resBox.innerHTML = `<div style="color:var(--hs-accent-red, #DC2626);font-weight:bold;">❌ INVALID OR REVOKED CERTIFICATE</div>
                     <div>Status: ${escapeHtml(data.message || data.status || 'Not Found')}</div>`;
                 }
             })
             .catch(() => {
-                resBox.innerHTML = '<div style="color:#f43f5e;">Verification server connection failed.</div>';
+                resBox.innerHTML = '<div style="color:var(--hs-accent-red, #DC2626);">Verification server connection failed.</div>';
             });
         }
     };

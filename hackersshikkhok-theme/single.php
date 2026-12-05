@@ -28,8 +28,9 @@ while ( have_posts() ) : the_post();
     }
     $comm_count  = (int) get_comments_number( $post_id );
 
-    $word_count   = str_word_count( wp_strip_all_tags( get_the_content() ) );
-    $reading_time = max( 1, (int) round( $word_count / 200 ) );
+    $reading_time = function_exists( 'hs_calculate_reading_minutes' )
+        ? hs_calculate_reading_minutes( get_the_content(), 200 )
+        : max( 1, (int) round( str_word_count( wp_strip_all_tags( get_the_content() ) ) / 200 ) );
 
     $enable_toc        = (bool) hs_get_setting( 'enable_toc', true );
     $enable_dock       = (bool) hs_get_setting( 'enable_sticky_action_bar', true );
@@ -101,7 +102,7 @@ while ( have_posts() ) : the_post();
 
         <div class="hs-portal-split">
             <div style="min-width:0;">
-                <article id="post-<?php the_ID(); ?>" <?php post_class( 'hs-article-card hs-surface-card' ); ?> style="padding:clamp(18px, 3.5vw, 34px); border-radius:var(--hs-radius-lg);">
+                <article id="post-<?php the_ID(); ?>" <?php post_class( 'hs-article-card hs-surface-card' ); ?>>
 
                     <header class="hs-article-header" style="margin-bottom:24px;">
                         <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
@@ -317,8 +318,9 @@ while ( have_posts() ) : the_post();
                                 <div class="hs-star-picker" role="radiogroup" aria-label="Select 1 to 5 stars" style="display:inline-flex; gap:6px;">
                                     <?php for ( $star = 1; $star <= 5; $star++ ) :
                                         $active_star = $my_rating >= $star;
+                                        $is_checked  = $my_rating === $star;
                                     ?>
-                                        <button type="button" class="hs-star-btn <?php echo $active_star ? 'is-selected' : ''; ?>" data-star="<?php echo $star; ?>" onclick="selectHsStar(<?php echo $star; ?>)" aria-label="Rate <?php echo $star; ?> star<?php echo $star > 1 ? 's' : ''; ?>" style="width:36px; height:36px; border-radius:9px; border:1px solid <?php echo $active_star ? 'var(--hs-platform-community)' : 'var(--hs-border-line)'; ?>; background:<?php echo $active_star ? 'var(--hs-platform-community-soft)' : 'var(--hs-card-bg)'; ?>; color:<?php echo $active_star ? 'var(--hs-platform-community)' : 'var(--hs-text-muted)'; ?>; font-size:18px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">★</button>
+                                        <button type="button" class="hs-star-btn <?php echo $active_star ? 'is-selected' : ''; ?>" role="radio" aria-checked="<?php echo $is_checked ? 'true' : 'false'; ?>" data-star="<?php echo $star; ?>" onclick="selectHsStar(<?php echo $star; ?>)" aria-label="Rate <?php echo $star; ?> star<?php echo $star > 1 ? 's' : ''; ?>" style="width:36px; height:36px; border-radius:9px; border:1px solid <?php echo $active_star ? 'var(--hs-platform-community)' : 'var(--hs-border-line)'; ?>; background:<?php echo $active_star ? 'var(--hs-platform-community-soft)' : 'var(--hs-card-bg)'; ?>; color:<?php echo $active_star ? 'var(--hs-platform-community)' : 'var(--hs-text-muted)'; ?>; font-size:18px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">★</button>
                                     <?php endfor; ?>
                                 </div>
                                 <input type="hidden" id="hs-selected-rating" value="<?php echo esc_attr( (string) $my_rating ); ?>" />
@@ -385,12 +387,12 @@ while ( have_posts() ) : the_post();
                             <?php endif; ?>
                         </div>
 
-                        <div class="hs-ds-grid hs-ds-grid--3">
+                        <div class="hs-ds-grid hs-related-grid">
                             <?php
                             while ( $related_query->have_posts() ) :
                                 $related_query->the_post();
                                 if ( function_exists( 'hs_render_card' ) ) {
-                                    hs_render_card( get_post(), 'standard', array( 'show_cta' => true ) );
+                                    hs_render_card( get_post(), 'standard', array( 'show_cta' => false ) );
                                 }
                             endwhile;
                             wp_reset_postdata();
@@ -708,6 +710,7 @@ function selectHsStar(stars) {
         var s = parseInt(btn.getAttribute('data-star') || '0', 10);
         var active = s <= stars;
         btn.classList.toggle('is-selected', active);
+        btn.setAttribute('aria-checked', s === stars ? 'true' : 'false');
         btn.style.borderColor = active ? 'var(--hs-platform-community)' : 'var(--hs-border-line)';
         btn.style.background = active ? 'var(--hs-platform-community-soft)' : 'var(--hs-card-bg)';
         btn.style.color = active ? 'var(--hs-platform-community)' : 'var(--hs-text-muted)';

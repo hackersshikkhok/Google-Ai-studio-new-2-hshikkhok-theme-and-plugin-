@@ -251,6 +251,22 @@ final class Wallet_Economy {
         ) );
 
         $wpdb->suppress_errors( $suppress );
+
+        if ( $xp_points > 0 && class_exists( '\HackersShikkhok\Theme\Modules\Community\NotificationEngine' ) ) {
+            $prev_notified_lv = (int) get_user_meta( $user_id, '_hs_last_notified_level', true );
+            $new_lv           = (int) $tier['level'];
+            if ( $new_lv > max( 1, $prev_notified_lv ) ) {
+                update_user_meta( $user_id, '_hs_last_notified_level', $new_lv );
+                \HackersShikkhok\Theme\Modules\Community\NotificationEngine::push( $user_id, array(
+                    'type'    => 'level_up',
+                    'icon'    => '🎖️',
+                    'title'   => 'Level Up! Reached Lv.' . $new_lv,
+                    'message' => 'You unlocked the "' . (string) $tier['rank_title'] . '" rank (' . number_format( (int) $summary['xp_points'] ) . ' XP)!',
+                    'url'     => home_url( '/profile/?ptab=rewards' ),
+                ) );
+            }
+        }
+
         return true;
     }
 

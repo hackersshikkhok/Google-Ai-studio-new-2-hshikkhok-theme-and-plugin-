@@ -306,7 +306,7 @@ $nonce = wp_create_nonce( 'hs_cyber_command_nonce' );
                 <div class="hs-card" style="text-align:center; padding:40px 20px;">
                     <div style="font-size:48px; margin-bottom:12px;">📄</div>
                     <h3>Executive Cyber Audit Report Ready</h3>
-                    <p style="max-width:550px; margin:0 auto 20px; color:#94a3b8;">
+                    <p style="max-width:550px; margin:0 auto 20px; color:var(--hs-text-muted);">
                         Includes overall security index, CVSS v3.1 ranking breakdown, screenshot evidence, and step-by-step remediation plan.
                     </p>
                     <button class="hs-cyber-btn" id="btnDownloadPdf">PRINT / SAVE AS PDF REPORT</button>
@@ -363,7 +363,7 @@ $nonce = wp_create_nonce( 'hs_cyber_command_nonce' );
                         <label>Scope of Engagement (Domains, APIs, Mobile APK, IP Ranges)</label>
                         <textarea id="rtScopeText" rows="4" class="hs-cyber-input" style="width:100%;" placeholder="1. https://api.company.com/v1/*&#10;2. Android APK Package com.company.app&#10;3. Core Payment Gateway Workflow"></textarea>
                     </div>
-                    <div style="margin-top:10px; color:#94a3b8; font-size:12px;">
+                    <div style="margin-top:10px; color:var(--hs-text-muted); font-size:12px;">
                         <label style="cursor:pointer; display:flex; align-items:center; gap:8px;">
                             <input type="checkbox" id="rtNdaCheck" checked> 
                             <span>I confirm legal ownership or authorized agency of target assets and consent to mutual NDA &amp; Rules of Engagement.</span>
@@ -437,10 +437,10 @@ $nonce = wp_create_nonce( 'hs_cyber_command_nonce' );
                         <input type="url" id="webhookUrlInput" class="hs-cyber-input" style="width:100%;" placeholder="https://hooks.slack.com/services/T00/B00/XXXX" value="https://hooks.slack.com/services/DEMO/SECURITY/ALERT">
                     </div>
                     <div style="margin-top:14px;" class="hs-form-row">
-                        <label style="display:inline-flex; align-items:center; gap:8px; font-size:12px; color:#cbd5e1; cursor:pointer;">
+                        <label style="display:inline-flex; align-items:center; gap:8px; font-size:12px; color:var(--hs-text-main); cursor:pointer;">
                             <input type="checkbox" checked> Send alerts on CRITICAL (CVSS 9.0+) exposures
                         </label>
-                        <label style="display:inline-flex; align-items:center; gap:8px; font-size:12px; color:#cbd5e1; cursor:pointer; margin-left:16px;">
+                        <label style="display:inline-flex; align-items:center; gap:8px; font-size:12px; color:var(--hs-text-main); cursor:pointer; margin-left:16px;">
                             <input type="checkbox" checked> Send report link on scan completion
                         </label>
                     </div>
@@ -525,9 +525,9 @@ $nonce = wp_create_nonce( 'hs_cyber_command_nonce' );
                         HackersShikkhok conducts security testing strictly against authorized client assets. We never perform denial-of-service (DDoS) or destructive exploits. All evaluations adhere strictly to the <strong>OWASP Web Security Testing Guide (WSTG v4.2)</strong> and applicable cyber legislation.
                     </p>
 
-                    <div style="margin-top:24px; padding-top:20px; border-top:1px solid #1e293b;">
+                    <div style="margin-top:24px; padding-top:20px; border-top:1px solid var(--hs-border-line);">
                         <h3>Execute Bilateral Non-Disclosure Agreement (M-NDA) &amp; Legal Authorization</h3>
-                        <p style="color:#94a3b8; font-size:12px; margin-bottom:16px;">
+                        <p style="color:var(--hs-text-muted); font-size:12px; margin-bottom:16px;">
                             Generate official corporate authorization credentials for your security team:
                         </p>
                         <div class="hs-form-grid">
@@ -570,7 +570,7 @@ $nonce = wp_create_nonce( 'hs_cyber_command_nonce' );
         if (!t) {
             t = document.createElement('div');
             t.id = 'hs-global-toast';
-            t.style.cssText = 'position:fixed;bottom:24px;right:24px;background:#0f172a;border:1px solid #00f5d4;color:#00f5d4;padding:12px 20px;border-radius:10px;font-family:monospace;font-size:13px;z-index:99999;box-shadow:0 10px 30px rgba(0,0,0,0.8);transition:opacity 0.3s;';
+            t.style.cssText = 'position:fixed;bottom:24px;right:24px;background:var(--hs-card-bg);border:1px solid var(--hs-platform-tools, #0D9488);color:var(--hs-text-main);padding:12px 20px;border-radius:10px;font-family:monospace;font-size:13px;z-index:99999;box-shadow:var(--hs-shadow-md, 0 10px 30px rgba(0,0,0,0.18));transition:opacity 0.3s;';
             document.body.appendChild(t);
         }
         t.textContent = msg;

@@ -1,50 +1,58 @@
 <?php
 /**
- * Popular Post Card - Amber Gold Cyberpunk Theme
+ * Modular Popular Posts Section & Card Delegate
+ * Renders ranked popular editorial cards with tabular rank indicator.
+ *
+ * @var array<string,mixed> $args
  */
+
 declare(strict_types=1);
 
-$post_id     = (int) get_the_ID();
-$author_id   = (int) get_the_author_meta( 'ID' );
-$author_name = get_the_author();
-$likes       = (int) get_post_meta( $post_id, 'hs_likes_count', true );
-$views       = (int) get_post_meta( $post_id, 'hs_views_count', true );
-$com_count   = (int) get_comments_number( $post_id );
-$cats        = get_the_category( $post_id );
-$cat_name    = ! empty( $cats ) ? $cats[0]->name : 'Trending';
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
+$mode = (string) ( $args['mode'] ?? '' );
+if ( 'section' !== $mode && empty( $args['posts'] ) ) {
+    $pid  = get_the_ID();
+    $opts = is_array( $args['opts'] ?? null ) ? $args['opts'] : array();
+    if ( $pid && function_exists( 'hs_render_card' ) ) {
+        hs_render_card( $pid, 'compact', $opts );
+    }
+    return;
+}
+
+$posts     = is_array( $args['posts'] ?? null ) ? $args['posts'] : array();
+$variant   = (string) ( $args['variant'] ?? 'standard' );
+$card_opts = is_array( $args['card_opts'] ?? null ) ? $args['card_opts'] : array();
+if ( empty( $posts ) ) {
+    return;
+}
+
+$layouts = function_exists( 'hs_get_section_card_layout_settings' )
+    ? hs_get_section_card_layout_settings( 'popular' )
+    : array( 'desktop' => 'vertical_top', 'mobile' => 'spotlight_left' );
+
+$card_opts['section_key']    = 'popular';
+$card_opts['desktop_layout'] = $layouts['desktop'];
+$card_opts['mobile_layout']  = $layouts['mobile'];
 ?>
-<article id="post-<?php echo $post_id; ?>" class="hs-feed-card hs-feed-card--popular">
-    <div class="hs-feed-thumb">
-        <a href="<?php the_permalink(); ?>" class="hs-feed-thumb-link">
-            <?php if ( has_post_thumbnail() ) : ?>
-                <?php the_post_thumbnail( 'medium_large', array( 'class' => 'hs-feed-img', 'loading' => 'lazy' ) ); ?>
-            <?php else : ?>
-                <div class="hs-feed-placeholder hs-feed-placeholder--amber" aria-hidden="true">
-                    <span>🔥</span>
-                </div>
-            <?php endif; ?>
-        </a>
-        <span class="hs-feed-badge hs-feed-badge--amber"><?php echo esc_html( $cat_name ); ?></span>
-    </div>
-
-    <div class="hs-feed-body">
-        <h3 class="hs-feed-title">
-            <a href="<?php the_permalink(); ?>"><?php the_title(); ?></a>
-        </h3>
-        <p class="hs-feed-excerpt"><?php echo esc_html( wp_trim_words( get_the_excerpt(), 16, '...' ) ); ?></p>
-
-        <div class="hs-feed-footer">
-            <div class="hs-feed-author">
-                <img src="<?php echo esc_url( get_avatar_url( $author_id, array( 'size' => 32 ) ) ); ?>" alt="<?php echo esc_attr( $author_name ); ?>" loading="lazy" />
-                <span><?php echo esc_html( $author_name ); ?></span>
-            </div>
-            <div class="hs-feed-metrics">
-                <button type="button" class="hs-like-btn" data-post-id="<?php echo $post_id; ?>" aria-label="Like post">
-                    ❤️ <span class="hs-likes-count"><?php echo esc_html( (string) $likes ); ?></span>
-                </button>
-                <a href="<?php the_permalink(); ?>#comments" aria-label="Comments">💬 <?php echo esc_html( (string) $com_count ); ?></a>
-                <span>👁️ <?php echo esc_html( (string) $views ); ?></span>
-            </div>
+<section id="hs-popular-posts-sec" class="hs-hub-section hs-sec-popular_posts" aria-label="Popular Posts">
+    <div class="hs-sec-shell hs-sec-shell--editorial">
+        <?php
+        if ( function_exists( 'hs_render_section_header' ) ) {
+            hs_render_section_header( 'Popular Posts', '', '', '', 'editorial', '🔥' );
+        }
+        ?>
+        <div class="hs-ds-grid hs-popular-grid">
+            <?php foreach ( $posts as $p_idx => $pp ) :
+                $opts                 = $card_opts;
+                $opts['priority_img'] = ( 0 === $p_idx && empty( $GLOBALS['hs_lcp_card_marked'] ) );
+                $opts['class']        = trim( (string) ( $opts['class'] ?? '' ) . ' hs-popular-card-item' );
+                if ( function_exists( 'hs_render_card' ) ) {
+                    hs_render_card( $pp, $variant, $opts );
+                }
+            endforeach; ?>
         </div>
     </div>
-</article>
+</section>

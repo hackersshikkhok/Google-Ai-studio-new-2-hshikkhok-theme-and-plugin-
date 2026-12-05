@@ -1,7 +1,9 @@
 <?php
 /**
- * Native Branded HTML Email Engine (Sender: admin@hackersshikkhok.com)
- * Handles Welcome, Verification, Password Reset, Security, Follower, DM, Course, Wallet & Autopilot Emails
+ * Native Branded HTML Email & Safe SMTP Transport Engine
+ * Prevents PHPMailer `Call to undefined function mail()` fatals on hosts where PHP mail() is disabled,
+ * and routes transactional WordPress emails via configured SMTP when enabled.
+ * Sender fallback: admin@hackersshikkhok.com
  */
 
 declare(strict_types=1);
@@ -14,9 +16,106 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class NativeBrandedEmailEngine {
     public static function register(): void {
-        add_filter( 'wp_mail_from', static fn(): string => 'admin@hackersshikkhok.com' );
-        add_filter( 'wp_mail_from_name', static fn(): string => 'HackersShikkhok (HackersShikkhok.com)' );
-        add_filter( 'wp_mail_content_type', static fn(): string => 'text/html' );
+        // Always guard PHPMailer against disabled PHP mail() + wire SMTP when configured
+        add_filter( 'pre_wp_mail', array( self::class, 'guard_missing_mail_transport' ), 10, 2 );
+        add_action( 'phpmailer_init', array( self::class, 'configure_smtp_transport' ), 20 );
+
+        // Apply branded sender & HTML content type only when enabled
+        if ( function_exists( 'hs_is_module_enabled' ) ? hs_is_module_enabled( 'enable_branded_email' ) : true ) {
+            add_filter( 'wp_mail_from', array( self::class, 'filter_mail_from' ) );
+            add_filter( 'wp_mail_from_name', array( self::class, 'filter_mail_from_name' ) );
+            add_filter( 'wp_mail_content_type', static fn(): string => 'text/html' );
+        }
+    }
+
+    /**
+     * Resolve sanitized SMTP config from unified theme settings.
+     *
+     * @return array<string,mixed>
+     */
+    public static function get_smtp_config(): array {
+        $all = function_exists( 'hs_get_all_settings' ) ? hs_get_all_settings() : array();
+        return array(
+            'enabled'    => ! empty( $all['smtp_enabled'] ),
+            'host'       => trim( (string) ( $all['smtp_host'] ?? '' ) ),
+            'port'       => max( 1, min( 65535, (int) ( $all['smtp_port'] ?? 587 ) ) ),
+            'encryption' => in_array( (string) ( $all['smtp_encryption'] ?? 'tls' ), array( 'tls', 'ssl', 'none' ), true )
+                ? (string) ( $all['smtp_encryption'] ?? 'tls' )
+                : 'tls',
+            'username'   => trim( (string) ( $all['smtp_username'] ?? '' ) ),
+            'password'   => (string) ( $all['smtp_password'] ?? '' ),
+            'from_email' => sanitize_email( (string) ( $all['smtp_from_email'] ?? '' ) ) ?: 'admin@hackersshikkhok.com',
+            'from_name'  => sanitize_text_field( (string) ( $all['smtp_from_name'] ?? '' ) ) ?: 'HackersShikkhok (HackersShikkhok.com)',
+        );
+    }
+
+    public static function filter_mail_from( string $original ): string {
+        $cfg = self::get_smtp_config();
+        return is_email( $cfg['from_email'] ) ? $cfg['from_email'] : $original;
+    }
+
+    public static function filter_mail_from_name( string $original ): string {
+        $cfg = self::get_smtp_config();
+        return '' !== $cfg['from_name'] ? $cfg['from_name'] : $original;
+    }
+
+    /**
+     * Prevent fatal `Call to undefined function PHPMailer\PHPMailer\mail()` when host disables mail() and SMTP is not active.
+     *
+     * @param null|bool $return
+     * @param array<string,mixed> $atts
+     * @return null|bool
+     */
+    public static function guard_missing_mail_transport( mixed $return, mixed $atts ): mixed {
+        if ( null !== $return ) {
+            return $return;
+        }
+        $cfg      = self::get_smtp_config();
+        $has_smtp = $cfg['enabled'] && '' !== $cfg['host'];
+        if ( ! $has_smtp && ! function_exists( 'mail' ) ) {
+            if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+                error_log( '[HackersShikkhok Mailer] Skipped wp_mail(): PHP mail() is disabled on this server and SMTP is not configured.' );
+            }
+            return false;
+        }
+        return null;
+    }
+
+    /**
+     * Configure PHPMailer to send via authenticated SMTP when enabled in Theme Settings -> Security & Email.
+     */
+    public static function configure_smtp_transport( mixed $phpmailer ): void {
+        if ( ! is_object( $phpmailer ) ) {
+            return;
+        }
+        $cfg = self::get_smtp_config();
+        if ( ! $cfg['enabled'] || '' === $cfg['host'] ) {
+            return;
+        }
+
+        if ( method_exists( $phpmailer, 'isSMTP' ) ) {
+            $phpmailer->isSMTP();
+        }
+        $phpmailer->Host       = $cfg['host'];
+        $phpmailer->Port       = (int) $cfg['port'];
+        $phpmailer->SMTPSecure = ( 'none' === $cfg['encryption'] ) ? '' : $cfg['encryption'];
+        $phpmailer->SMTPAutoTLS = ( 'none' !== $cfg['encryption'] );
+
+        if ( '' !== $cfg['username'] ) {
+            $phpmailer->SMTPAuth = true;
+            $phpmailer->Username = $cfg['username'];
+            $phpmailer->Password = $cfg['password'];
+        } else {
+            $phpmailer->SMTPAuth = false;
+        }
+
+        if ( is_email( $cfg['from_email'] ) && method_exists( $phpmailer, 'setFrom' ) ) {
+            try {
+                $phpmailer->setFrom( $cfg['from_email'], $cfg['from_name'], false );
+            } catch ( \Throwable $e ) {
+                // Keep WordPress default sender on exception
+            }
+        }
     }
 
     public static function build_branded_html_email( string $title, string $message_html, string $cta_label, string $cta_url ): string {

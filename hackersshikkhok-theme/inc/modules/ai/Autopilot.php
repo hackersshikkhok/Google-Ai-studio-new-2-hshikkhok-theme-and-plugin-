@@ -47,20 +47,22 @@ final class Autopilot {
     }
 
     /**
-     * Multi-Provider LLM Fallback Generator
+     * Multi-Provider LLM Fallback Generator via ApiRotationManager
      */
     public static function generate_content( string $prompt, string $contentType = 'lesson' ): array {
-        // Multi-provider order: 1. Server Environment Gemini -> 2. Secondary API -> 3. Deterministic Academy Engine
-        $apiKey = getenv( 'HS_AI_API_KEY' ) ?: getenv( 'GEMINI_API_KEY' );
-
-        if ( ! empty( $apiKey ) ) {
-            $response = self::call_gemini_api( $apiKey, $prompt );
-            if ( ! empty( $response['content'] ) ) {
-                $quality = self::evaluate_quality_score( $response['content'] );
+        if ( class_exists( ApiRotationManager::class ) ) {
+            $res = ApiRotationManager::execute_with_failover( $prompt, array(
+                'task'                 => 'deep_writer',
+                'temperature'          => 0.55,
+                'max_tokens'           => 3072,
+                'allow_local_fallback' => false,
+            ) );
+            if ( ! empty( $res['success'] ) && ! empty( $res['content'] ) ) {
+                $quality = self::evaluate_quality_score( (string) $res['content'] );
                 if ( $quality['total'] >= 75 ) {
                     return array(
-                        'provider'      => 'Gemini-1.5-Pro',
-                        'content'       => $response['content'],
+                        'provider'      => (string) ( $res['provider'] . ':' . ( $res['model'] ?? 'gemini-2.5-flash' ) ),
+                        'content'       => (string) $res['content'],
                         'quality_score' => $quality['total'],
                         'breakdown'     => $quality,
                     );
@@ -109,38 +111,11 @@ final class Autopilot {
         return array_merge( $score, array( 'total' => $total ) );
     }
 
-    private static function call_gemini_api( string $apiKey, string $prompt ): array {
-        $endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=' . $apiKey;
-        $body = wp_json_encode( array(
-            'contents' => array(
-                array( 'parts' => array( array( 'text' => $prompt ) ) )
-            ),
-            'generationConfig' => array(
-                'temperature'     => 0.4,
-                'maxOutputTokens' => 3000,
-            )
-        ) );
-
-        $response = wp_remote_post( $endpoint, array(
-            'headers' => array( 'Content-Type' => 'application/json' ),
-            'body'    => $body,
-            'timeout' => 30,
-        ) );
-
-        if ( is_wp_error( $response ) ) {
-            return array( 'content' => null );
-        }
-
-        $data = json_decode( wp_remote_retrieve_body( $response ), true );
-        $text = $data['candidates'][0]['content']['parts'][0]['text'] ?? null;
-        return array( 'content' => $text );
-    }
-
     private static function synthesize_pedagogical_lesson( string $prompt, string $contentType ): string {
-        return "#      \n\n" .
-               "## .     \n" .
-               "      'Zero-Trust'   ।       (Untrusted)   ।\n\n" .
-               "## .    (Prepared Statement)\n" .
+        return "# সিকিউরিটি আর্কিটেকচার ও ডিফেন্সিভ কোডিং লেসন\n\n" .
+               "## ১. জিরো-ট্রাস্ট ইনপুট ভ্যালিডেশন\n" .
+               "আধুনিক অ্যাপ্লিকেশনে 'Zero-Trust' নীতি অনুসরণ করা জরুরি। প্রতিটি ব্যবহারকারীর ইনপুট (Untrusted Input) সবসময় যাচাই ও স্যানিটাইজ করতে হবে।\n\n" .
+               "## ২. নিরাপদ ডাটাবেস কুয়েরি (Prepared Statement)\n" .
                "```php\n" .
                "// PDO Secure Parameter Binding\n" .
                "\$stmt = \$pdo->prepare('SELECT id, username, email FROM users WHERE user_input = :val');\n" .
@@ -148,10 +123,10 @@ final class Autopilot {
                "\$stmt->execute();\n" .
                "\$results = \$stmt->fetchAll();\n" .
                "```\n\n" .
-               "## .     \n" .
-               "-  :    ।\n" .
-               "-  : `htmlspecialchars(\$val, ENT_QUOTES, 'UTF-8')`।\n" .
-               "-    (CSP)   ।\n";
+               "## ৩. প্রধান প্রতিরোধ ব্যবস্থা\n" .
+               "- ইনপুট ভ্যালিডেশন: প্যারামিটারাইজড কুয়েরি ব্যবহার করুন।\n" .
+               "- আউটপুট এনকোডিং: `htmlspecialchars(\$val, ENT_QUOTES, 'UTF-8')` প্রয়োগ করুন।\n" .
+               "- কন্টেন্ট সিকিউরিটি পলিসি (CSP) হেডার সক্রিয় রাখুন।\n";
     }
 
     /**
@@ -193,8 +168,8 @@ final class Autopilot {
                 $courses_table,
                 array(
                     'slug'                => $c1_slug,
-                    'title'               => '      ',
-                    'description'         => 'OWASP Top 10 , SQL Injection  XSS ,           English     ।',
+                    'title'               => 'ওয়েব অ্যাপ্লিকেশন সিকিউরিটি ও ডিফেন্সিভ কোডিং মাস্টারক্লাস',
+                    'description'         => 'OWASP Top 10 নিরাপত্তা, SQL Injection ও XSS প্রতিরোধ, এবং নিরাপদ অথেনটিকেশন শেখার সম্পূর্ণ প্র্যাকটিক্যাল কোর্স।',
                     'level'               => 'intermediate',
                     'price_bdt'           => 0.00, // Free Starter Access
                     'thumbnail'           => 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?w=800&auto=format&fit=crop&q=80',
@@ -209,14 +184,14 @@ final class Autopilot {
         }
 
         // Module 1: SQL Injection Defense
-        $m1_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$modules_table} WHERE course_id = %d AND title = %s", $c1_id, ' :    SQL  ' ) );
+        $m1_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$modules_table} WHERE course_id = %d AND title = %s", $c1_id, 'মডিউল ১: ডাটাবেস সুরক্ষা ও SQL ইনজেকশন প্রতিরোধ' ) );
         if ( ! $m1_id ) {
             $wpdb->insert(
                 $modules_table,
                 array(
                     'course_id'  => $c1_id,
-                    'title'      => ' :    SQL  ',
-                    'summary'    => 'SQL Injection- ,     Prepared Statements  100%   ।',
+                    'title'      => 'মডিউল ১: ডাটাবেস সুরক্ষা ও SQL ইনজেকশন প্রতিরোধ',
+                    'summary'    => 'SQL Injection-এর কারণ ও PDO Prepared Statements ব্যবহার করে 100% সুরক্ষিত কোড লেখার পদ্ধতি।',
                     'sort_order' => 1,
                 ),
                 array( '%d', '%s', '%s', '%d' )
@@ -229,43 +204,43 @@ final class Autopilot {
         $l1_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$lessons_table} WHERE course_id = %d AND slug = %s", $c1_id, $l1_slug ) );
         if ( ! $l1_id ) {
             $content_l1 = <<<MD
-#  .: SQL Injection   Prepared Statement 
+# লেসন ১.১: SQL Injection বিশ্লেষণ ও Prepared Statement প্রতিরোধ
 
-## .    
-SQL Injection (SQLi)          SQL           ।
+## ১. সমস্যাটি কেন ঘটে?
+SQL Injection (SQLi) ঘটে যখন কোনো ওয়েব অ্যাপ্লিকেশন ব্যবহারকারীর ইনপুট সরাসরি SQL কুয়েরির সাথে যুক্ত করে ফেলে।
 
-     (Red Arrows)  —           ।
+নিচের ডায়াগ্রামে নিরাপদ এবং অনিরাপদ ডাটা প্রবাহ দেখানো হয়েছে:
 
 [hs_svg_diagram key="sqli_prevention"]
 
-## .     
+## ২. ঝুঁকিপূর্ণ বনাম নিরাপদ কোড
 
-### ❌   (SQL Injection Vulnerable):
+### ❌ ঝুঁকিপূর্ণ কোড (SQL Injection Vulnerable):
 ```php
-//     (String Concatenation) —  !
+// সরাসরি স্ট্রিং কনক্যাটেনেশন ব্যবহার করলে ঝুঁকি তৈরি হয়!
 \$username = \$_POST['username'];
 \$query = "SELECT * FROM users WHERE username = '" . \$username . "'";
 \$result = \$db->query(\$query);
 ```
 
-### ✅     (PDO Prepared Statements):
+### ✅ নিরাপদ সমাধান (PDO Prepared Statements):
 ```php
-// .   
+// ১. প্রিপেয়ার্ড কুয়েরি টেমপ্লেট
 \$stmt = \$pdo->prepare('SELECT id, username, email FROM users WHERE username = :u LIMIT 1');
 
-// .      
+// ২. প্যারামিটার বাইন্ডিং
 \$stmt->bindParam(':u', \$username, PDO::PARAM_STR);
 
-// .  
+// ৩. এক্সিকিউশন
 \$stmt->execute();
 \$user = \$stmt->fetch(PDO::FETCH_ASSOC);
 ```
 
-## .     
-       :
+## ৩. প্র্যাকটিক্যাল টার্মিনাল ভেরিফিকেশন
+টার্মিনালে এই কমান্ড চালিয়ে পরীক্ষা করুন:
 `exploit sqli`
 
-         :
+ফ্ল্যাগ সাবমিট করুন:
 `submit-flag HS{PRePARED_STaTEMENTS_PrOTECT_ALL_2026}`
 MD;
 
@@ -275,7 +250,7 @@ MD;
                     'module_id'        => $m1_id,
                     'course_id'        => $c1_id,
                     'slug'             => $l1_slug,
-                    'title'            => 'SQL Injection   Prepared Statement ',
+                    'title'            => 'SQL Injection বিশ্লেষণ ও Prepared Statement প্রতিরোধ',
                     'content_md'       => $content_l1,
                     'video_url'        => 'https://www.youtube.com/watch?v=2e6i5Gj-640',
                     'svg_diagram_key'  => 'sqli_prevention',
@@ -298,7 +273,7 @@ MD;
                     'challenge_title' => 'Challenge 1: Neutralize SQL Injection with Parameter Binding',
                     'flag_hash'       => $hash_1,
                     'flag_salt'       => 'hs_ctf_salt',
-                    'hint'            => ' "exploit sqli"      ।',
+                    'hint'            => 'টার্মিনালে "exploit sqli" কমান্ড চালিয়ে ল্যাবটি যাচাই করুন।',
                     'xp_reward'       => 150,
                     'bdt_reward'      => 25.00,
                     'difficulty'      => 'easy',
@@ -313,20 +288,20 @@ MD;
         $l2_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$lessons_table} WHERE course_id = %d AND slug = %s", $c1_id, $l2_slug ) );
         if ( ! $l2_id ) {
             $content_l2 = <<<MD
-#  .: XSS     - 
+# লেসন ১.২: XSS প্রতিরোধ ও কনটেক্সট-সেনসিটিভ আউটপুট এনকোডিং
 
-## . -  
-XSS                   ।
+## ১. ক্রস-সাইট স্ক্রিপ্টিং (XSS) প্রতিরোধ
+XSS আক্রমণ প্রতিরোধে ব্রাউজারে ডাটা প্রদর্শনের আগে সঠিকভাবে এনকোড করা বাধ্যতামূলক।
 
 [hs_svg_diagram key="xss_defense"]
 
-## .   
+## ২. নিরাপদ আউটপুট এনকোডিং
 ```php
-//       :
+// সবসময় UTF-8 এবং ENT_QUOTES সহ এনকোড করুন:
 echo htmlspecialchars(\$user_bio, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 ```
 
-## .    (CSP)
+## ৩. কন্টেন্ট সিকিউরিটি পলিসি (CSP)
 ```http
 Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-hs40'; object-src 'none';
 ```
@@ -337,7 +312,7 @@ MD;
                     'module_id'        => $m1_id,
                     'course_id'        => $c1_id,
                     'slug'             => $l2_slug,
-                    'title'            => 'XSS     - ',
+                    'title'            => 'XSS প্রতিরোধ ও কনটেক্সট-সেনসিটিভ এনকোডিং',
                     'content_md'       => $content_l2,
                     'video_url'        => 'https://www.youtube.com/watch?v=EoaDgJVDhrg',
                     'svg_diagram_key'  => 'xss_defense',
@@ -359,7 +334,7 @@ MD;
                     'challenge_title' => 'Challenge 2: DOM XSS Encoding Shield',
                     'flag_hash'       => $hash_2,
                     'flag_salt'       => 'hs_ctf_salt',
-                    'hint'            => ' "submit-flag HS{DOM_ENCODING_DEFEATS_XSS_2026}"  ।',
+                    'hint'            => 'টার্মিনালে "submit-flag HS{DOM_ENCODING_DEFEATS_XSS_2026}" সাবমিট করুন।',
                     'xp_reward'       => 150,
                     'bdt_reward'      => 25.00,
                     'difficulty'      => 'medium',
@@ -370,14 +345,14 @@ MD;
         }
 
         // Module 2: Token Auth & JWT Security
-        $m2_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$modules_table} WHERE course_id = %d AND title = %s", $c1_id, ' :     ' ) );
+        $m2_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$modules_table} WHERE course_id = %d AND title = %s", $c1_id, 'মডিউল ২: টোকেন অথেনটিকেশন ও JWT নিরাপত্তা' ) );
         if ( ! $m2_id ) {
             $wpdb->insert(
                 $modules_table,
                 array(
                     'course_id'  => $c1_id,
-                    'title'      => ' :     ',
-                    'summary'    => 'JWT  , HMAC-SHA256      ।',
+                    'title'      => 'মডিউল ২: টোকেন অথেনটিকেশন ও JWT নিরাপত্তা',
+                    'summary'    => 'JWT ভ্যালিডেশন, HMAC-SHA256 সিগনেচার যাচাই এবং অ্যাক্সেস কন্ট্রোল সুরক্ষা।',
                     'sort_order' => 2,
                 ),
                 array( '%d', '%s', '%s', '%d' )
@@ -389,15 +364,15 @@ MD;
         $l3_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$lessons_table} WHERE course_id = %d AND slug = %s", $c1_id, $l3_slug ) );
         if ( ! $l3_id ) {
             $content_l3 = <<<MD
-#  .: JSON Web Token (JWT)     
+# লেসন ২.১: JSON Web Token (JWT) সিগনেচার যাচাইকরণ
 
-## . JWT 
-  JWT   : Header, Payload  Cryptographic Signature।
+## ১. JWT স্ট্রাকচার
+প্রতিটি JWT টোকেনে তিনটি অংশ থাকে: Header, Payload এবং Cryptographic Signature।
 
 [hs_svg_diagram key="jwt_auth_flow"]
 
-## .     ?
-     `cadet`  `admin`-         ,             (HTTP 401 Unauthorized)।
+## ২. অ্যাক্সেস কন্ট্রোল কীভাবে সুরক্ষিত রাখবেন?
+সার্ভার সাইডে সবসময় ক্রিপ্টোগ্রাফিক সিগনেচার যাচাই করতে হবে এবং অ্যালগরিদম হুইটলিস্ট (`HS256`/`RS256`) নির্ধারণ করতে হবে (HTTP 401 Unauthorized ফেরত দিন যদি সিগনেচার অবৈধ হয়)।
 MD;
             $wpdb->insert(
                 $lessons_table,
@@ -405,7 +380,7 @@ MD;
                     'module_id'        => $m2_id,
                     'course_id'        => $c1_id,
                     'slug'             => $l3_slug,
-                    'title'            => 'JWT     ',
+                    'title'            => 'JWT সিগনেচার ও টোকেন নিরাপত্তা',
                     'content_md'       => $content_l3,
                     'video_url'        => 'https://www.youtube.com/watch?v=7Q17ubqL204',
                     'svg_diagram_key'  => 'jwt_auth_flow',
@@ -427,7 +402,7 @@ MD;
                     'challenge_title' => 'Challenge 3: JWT Signature Verification Audit',
                     'flag_hash'       => $hash_3,
                     'flag_salt'       => 'hs_ctf_salt',
-                    'hint'            => ' "submit-flag HS{JWT_HMAC_SIGNATURE_VERIFIED_2026}"     ।',
+                    'hint'            => 'টার্মিনালে "submit-flag HS{JWT_HMAC_SIGNATURE_VERIFIED_2026}" সাবমিট করুন।',
                     'xp_reward'       => 200,
                     'bdt_reward'      => 30.00,
                     'difficulty'      => 'hard',
@@ -448,8 +423,8 @@ MD;
                 $courses_table,
                 array(
                     'slug'                => $c2_slug,
-                    'title'               => '      ',
-                    'description'         => 'DMZ  ,   (iptables/nftables),          ।',
+                    'title'               => 'নেটওয়ার্ক ডিফেন্স ও ফায়ারওয়াল আর্কিটেকচার',
+                    'description'         => 'DMZ সেগমেন্টেশন, রিভার্স প্রক্সি এবং লিনাক্স ফায়ারওয়াল (iptables/nftables) দিয়ে সার্ভার সুরক্ষার অ্যাডভান্সড কোর্স।',
                     'level'               => 'advanced',
                     'price_bdt'           => 100.00, // Premium Tier Access
                     'thumbnail'           => 'https://images.unsplash.com/photo-1544197150-b99a580bb7a8?w=800&auto=format&fit=crop&q=80',
@@ -464,14 +439,14 @@ MD;
         }
 
         // Course 2 Module 1: DMZ Architecture
-        $m3_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$modules_table} WHERE course_id = %d AND title = %s", $c2_id, ' :    DMZ ' ) );
+        $m3_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$modules_table} WHERE course_id = %d AND title = %s", $c2_id, 'মডিউল ১: রিভার্স প্রক্সি ও DMZ আইসোলেশন' ) );
         if ( ! $m3_id ) {
             $wpdb->insert(
                 $modules_table,
                 array(
                     'course_id'  => $c2_id,
-                    'title'      => ' :    DMZ ',
-                    'summary'    => '       -    ।',
+                    'title'      => 'মডিউল ১: রিভার্স প্রক্সি ও DMZ আইসোলেশন',
+                    'summary'    => 'ডাটাবেস ও ইন্টারনাল সার্ভিসগুলোকে পাবলিক ইন্টারনেট থেকে আলাদা রাখার নিরাপদ ডিজাইন।',
                     'sort_order' => 1,
                 ),
                 array( '%d', '%s', '%s', '%d' )
@@ -483,14 +458,14 @@ MD;
         $l4_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$lessons_table} WHERE course_id = %d AND slug = %s", $c2_id, $l4_slug ) );
         if ( ! $l4_id ) {
             $content_l4 = <<<MD
-#  .: DMZ ,      
+# লেসন ২.১: DMZ সেগমেন্টেশন ও ফায়ারওয়াল হার্ডেনিং
 
-## .  (DMZ)  
-            ।
+## ১. ডিমিলিটারাইজড জোন (DMZ) কেন জরুরি?
+পাবলিক সার্ভার এবং প্রাইভেট ডাটাবেস নেটওয়ার্ক আলাদা রাখলে অননুমোদিত প্রবেশ প্রতিরোধ করা সহজ হয়।
 
 [hs_svg_diagram key="network_dmz_defense"]
 
-## .    (Linux nftables)
+## ২. লিনাক্স ফায়ারওয়াল রুলস (Linux nftables)
 ```bash
 # Allow only Reverse Proxy to talk to DB Port 3306
 sudo nft add rule inet filter input ip saddr 10.0.1.5 tcp dport 3306 accept
@@ -503,7 +478,7 @@ MD;
                     'module_id'        => $m3_id,
                     'course_id'        => $c2_id,
                     'slug'             => $l4_slug,
-                    'title'            => 'DMZ ,      ',
+                    'title'            => 'DMZ সেগমেন্টেশন ও ফায়ারওয়াল হার্ডেনিং',
                     'content_md'       => $content_l4,
                     'video_url'        => 'https://www.youtube.com/watch?v=jZ5z2K7n8jY',
                     'svg_diagram_key'  => 'network_dmz_defense',
@@ -525,7 +500,7 @@ MD;
                     'challenge_title' => 'Challenge 4: DMZ Boundary Segregation Audit',
                     'flag_hash'       => $hash_4,
                     'flag_salt'       => 'hs_ctf_salt',
-                    'hint'            => ' "scan 127.0.0.1"     ।',
+                    'hint'            => 'টার্মিনালে "scan 127.0.0.1" কমান্ড চালিয়ে ল্যাবটি পরীক্ষা করুন।',
                     'xp_reward'       => 250,
                     'bdt_reward'      => 40.00,
                     'difficulty'      => 'hard',

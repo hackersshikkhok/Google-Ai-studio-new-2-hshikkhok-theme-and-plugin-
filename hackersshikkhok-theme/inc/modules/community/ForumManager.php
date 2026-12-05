@@ -73,6 +73,15 @@ final class ForumManager {
                     'Accepted solution for question #' . $question_id,
                     'SOL-' . $question_id . '-' . $comment_id
                 );
+                if ( class_exists( NotificationEngine::class ) ) {
+                    NotificationEngine::push( (int) $comment->user_id, array(
+                        'type'    => 'solution',
+                        'icon'    => '🏆',
+                        'title'   => 'Accepted Solution (+25 XP · ৳2.00)',
+                        'message' => 'Your answer on "' . wp_trim_words( get_the_title( $question_id ), 10, '...' ) . '" was marked as the accepted solution!',
+                        'url'     => get_permalink( $question_id ) . '#answer-' . $comment_id,
+                    ) );
+                }
             }
         }
         return true;
@@ -218,6 +227,17 @@ final class ForumManager {
             'ANS-' . $cid
         );
 
+        if ( (int) $post->post_author > 0 && (int) $post->post_author !== (int) $user->ID && class_exists( NotificationEngine::class ) ) {
+            $responder_name = $user->display_name ?: $user->user_login;
+            NotificationEngine::push( (int) $post->post_author, array(
+                'type'    => 'qa_answer',
+                'icon'    => '💡',
+                'title'   => $responder_name . ' answered your question',
+                'message' => wp_trim_words( $post->post_title, 10, '...' ),
+                'url'     => get_permalink( $qid ) . '#answer-' . $cid,
+            ) );
+        }
+
         return new WP_REST_Response( array(
             'success'    => true,
             'comment_id' => (int) $cid,
@@ -239,9 +259,10 @@ final class ForumManager {
         if ( ! is_array( $queue ) ) {
             $queue = array();
         }
+        $target_title = get_the_title( $qid ) ?: ( 'Topic #' . $qid );
         $queue[] = array(
             'post_id'      => $qid,
-            'target_label' => get_the_title( $qid ) ?: ( 'Topic #' . $qid ),
+            'target_label' => $target_title,
             'reason'       => $reason,
             'details'      => $details,
             'user_id'      => $uid,
@@ -249,6 +270,16 @@ final class ForumManager {
             'reported_at'  => current_time( 'mysql' ),
         );
         update_option( '_hs_reported_content_queue', $queue );
+
+        if ( class_exists( NotificationEngine::class ) ) {
+            NotificationEngine::notify_admins( array(
+                'type'    => 'moderation',
+                'icon'    => '🚩',
+                'title'   => 'New Q&A Report Flagged',
+                'message' => $target_title . ' (' . $reason . ')',
+                'url'     => admin_url( 'admin.php?page=hs-moderation' ),
+            ) );
+        }
 
         return new WP_REST_Response( array(
             'success' => true,

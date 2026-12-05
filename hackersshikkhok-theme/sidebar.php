@@ -1,9 +1,10 @@
 <?php
 /**
  * Master Context-Aware Cyber Sidebar Template - HackersShikkhok
- * Brand: HackersShikkhok (https://hackersshikkhok.com)
- * Respects Light/Dark Auto tokens & routes faculty links cleanly to /courses/faculty/{slug}/.
+ * Renders Categories Card (1st) and Points-Ranked Leaderboard Card (2nd) via modular sidebar-cards.php,
+ * followed by Faculties, Popular Tools, Academy Promo, YouTube & Dynamic Sidebars.
  */
+
 declare(strict_types=1);
 
 $sidebar_tools = array();
@@ -17,28 +18,37 @@ if ( hs_is_module_enabled( 'mod_tools_engine' ) && class_exists( '\HackersShikkh
 
 $faculties = array(
     array( 'slug' => 'cyber-defense',       'icon' => '🛡️', 'name' => 'Cybersecurity & Ethical Hacking' ),
-    array( 'slug' => 'fullstack-wordpress',  'icon' => '💻', 'name' => 'WordPress & Full-Stack Web' ),
-    array( 'slug' => 'python-automation',    'icon' => '⚡', 'name' => 'Python, Linux & DevSecOps' ),
-    array( 'slug' => 'ai-systems',           'icon' => '🤖', 'name' => 'Applied AI & Prompt Safety' ),
-    array( 'slug' => 'network-defense',      'icon' => '📡', 'name' => 'Networking, OSINT & Hardware' ),
-    array( 'slug' => 'cloud-sec',            'icon' => '☁️', 'name' => 'Cloud Security & Hardening' ),
+    array( 'slug' => 'fullstack-wordpress', 'icon' => '💻', 'name' => 'WordPress & Full-Stack Web' ),
+    array( 'slug' => 'python-automation',   'icon' => '⚡', 'name' => 'Python, Linux & DevSecOps' ),
+    array( 'slug' => 'ai-systems',          'icon' => '🤖', 'name' => 'Applied AI & Prompt Safety' ),
+    array( 'slug' => 'network-defense',     'icon' => '📡', 'name' => 'Networking, OSINT & Hardware' ),
+    array( 'slug' => 'cloud-sec',           'icon' => '☁️', 'name' => 'Cloud Security & Hardening' ),
 );
 
 $is_qa_ctx    = is_singular( 'hs_question' ) || is_post_type_archive( 'hs_question' );
 $is_tools_ctx = is_singular( 'tools' ) || is_post_type_archive( 'tools' ) || '' !== (string) get_query_var( 'hs_tool' );
+
+$ds_cfg      = class_exists( '\HackersShikkhok\Theme\Core\DesignSystemManager' )
+    ? \HackersShikkhok\Theme\Core\DesignSystemManager::get_active()
+    : array();
+$sb_order    = is_array( $ds_cfg['sidebar']['order'] ?? null ) ? $ds_cfg['sidebar']['order'] : array( 'sidebar_categories', 'sidebar_leaderboard' );
+$sb_vis      = is_array( $ds_cfg['sidebar']['visibility'] ?? null ) ? $ds_cfg['sidebar']['visibility'] : array( 'sidebar_categories' => 1, 'sidebar_leaderboard' => 0 );
+$leader_cnt  = max( 3, (int) ( $ds_cfg['sections']['counts']['contributors'] ?? hs_get_setting( 'top_contributors_count', 5 ) ) );
 ?>
 <aside class="hs-site-sidebar" aria-label="Platform Sidebar">
 
-    <!-- Quick Search -->
-    <div class="hs-sidebar-widget hs-cyber-card">
-        <h3 class="hs-widget-title">🔍 Quick Search</h3>
-        <form role="search" method="get" class="hs-sidebar-search-form" action="<?php echo esc_url( home_url( '/' ) ); ?>">
-            <div class="hs-search-input-group">
-                <input type="search" name="s" class="hs-sidebar-search-input" placeholder="Search tutorials, tools, Q&amp;A..." value="<?php echo esc_attr( get_search_query() ); ?>" />
-                <button type="submit" class="hs-btn-pillar" style="min-height:38px;padding:6px 14px;">Go</button>
-            </div>
-        </form>
-    </div>
+    <?php
+    // 1. Categories Card (1st) + 2. Points-Ranked Leaderboard Card (2nd)
+    get_template_part(
+        'template-parts/sidebar-cards',
+        null,
+        array(
+            'order'        => array_values( array_intersect( $sb_order, array( 'sidebar_categories', 'sidebar_leaderboard' ) ) ) ?: array( 'sidebar_categories', 'sidebar_leaderboard' ),
+            'visibility'   => $sb_vis,
+            'leader_limit' => $leader_cnt,
+        )
+    );
+    ?>
 
     <?php if ( $is_qa_ctx ) : ?>
         <div class="hs-sidebar-widget hs-cyber-card" style="border-left:3px solid var(--hs-platform-community);">
@@ -48,7 +58,7 @@ $is_tools_ctx = is_singular( 'tools' ) || is_post_type_archive( 'tools' ) || '' 
         </div>
     <?php endif; ?>
 
-    <!-- Academy Faculties (Fixed to /courses/faculty/{slug}/) -->
+    <!-- Academy Faculties -->
     <div class="hs-sidebar-widget hs-cyber-card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
             <h3 class="hs-widget-title" style="margin-bottom:0;border:none;padding:0;">🎓 Academy Faculties</h3>
@@ -88,16 +98,6 @@ $is_tools_ctx = is_singular( 'tools' ) || is_post_type_archive( 'tools' ) || '' 
             </ul>
         </div>
     <?php endif; ?>
-
-    <!-- Academy Promo Card -->
-    <div class="hs-sidebar-widget hs-cyber-card" style="border-left:3px solid var(--hs-platform-academy);">
-        <span class="hs-portal-kicker hs-portal-kicker--academy" style="margin-bottom:8px;">CYBER ACADEMY</span>
-        <h4 style="margin:6px 0;font-size:15px;font-weight:800;color:var(--hs-text-main);">Learn Hands-On Ethical Hacking</h4>
-        <p style="font-size:12.5px;color:var(--hs-text-muted);line-height:1.55;margin:0 0 12px;">Master defensive cybersecurity, Linux terminal operations, and CTF labs with verifiable certificates.</p>
-        <a href="<?php echo esc_url( home_url( '/academy/' ) ); ?>" class="hs-btn-pillar hs-btn-pillar--academy" style="width:100%;box-sizing:border-box;">
-            Explore Academy &rarr;
-        </a>
-    </div>
 
     <!-- Official YouTube Channel Card -->
     <div class="hs-sidebar-widget hs-cyber-card">

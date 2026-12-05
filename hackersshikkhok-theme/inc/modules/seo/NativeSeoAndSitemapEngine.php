@@ -46,8 +46,10 @@ final class NativeSeoAndSitemapEngine {
         if ( empty( $attr['alt'] ) && ( $attachment instanceof \WP_Post ) ) {
             $attr['alt'] = sanitize_text_field( get_the_title( $attachment->ID ) . ' — HackersShikkhok' );
         }
-        $attr['loading']  = $attr['loading'] ?? 'lazy';
-        $attr['decoding'] = 'async';
+        $attr['loading'] = $attr['loading'] ?? 'lazy';
+        if ( empty( $attr['decoding'] ) ) {
+            $attr['decoding'] = ( isset( $attr['fetchpriority'] ) && 'high' === $attr['fetchpriority'] ) ? 'sync' : 'async';
+        }
         return $attr;
     }
 

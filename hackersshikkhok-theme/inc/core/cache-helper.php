@@ -55,6 +55,7 @@ function hs_purge_all_caches(): void {
         );
     }
     wp_cache_flush();
+    do_action( 'hs_lscache_external_purge_all' );
 }
 
 // Auto-invalidate homepage & post query caches when content or comments change

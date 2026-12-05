@@ -19,12 +19,25 @@ final class CronManager {
     public const CRON_LOG_RETENTION     = 'hs_core_log_retention_cleanup';
 
     public static function register(): void {
+        add_filter( 'cron_schedules', array( self::class, 'register_custom_schedules' ) );
         add_action( 'init', array( self::class, 'ensure_scheduled_events' ), 20 );
         add_action( self::CRON_LOG_RETENTION, array( self::class, 'purge_stale_logs' ) );
     }
 
+    public static function register_custom_schedules( array $schedules ): array {
+        if ( ! isset( $schedules['hs_every_15_mins'] ) ) {
+            $schedules['hs_every_15_mins'] = array(
+                'interval' => 900,
+                'display'  => 'Every 15 Minutes (HackersShikkhok Autopilot Tick)',
+            );
+        }
+        return $schedules;
+    }
+
     public static function schedule_events(): void {
-        $autopilot_active = (bool) get_option( 'hs_enable_ai_autopilot', false ) && ! (bool) get_option( 'hs_emergency_kill_switch', false );
+        $autopilot_active = (bool) get_option( 'hs_enable_ai_autopilot', true )
+            && ! (bool) get_option( 'hs_emergency_kill_switch', false )
+            && ! (bool) get_option( 'hs_global_emergency_stop_all_automation', false );
 
         if ( ! $autopilot_active ) {
             wp_clear_scheduled_hook( self::CRON_AUTOPILOT_TICK );
@@ -38,7 +51,7 @@ final class CronManager {
         );
 
         if ( $autopilot_active ) {
-            $schedules[ self::CRON_AUTOPILOT_TICK ] = 'daily';
+            $schedules[ self::CRON_AUTOPILOT_TICK ] = 'hs_every_15_mins';
         }
 
         foreach ( $schedules as $hook => $recurrence ) {
@@ -49,13 +62,15 @@ final class CronManager {
     }
 
     public static function ensure_scheduled_events(): void {
-        if ( ! (bool) get_option( 'hs_enable_ai_autopilot', false ) || (bool) get_option( 'hs_emergency_kill_switch', false ) ) {
-            wp_clear_scheduled_hook( self::CRON_AUTOPILOT_TICK );
-            wp_clear_scheduled_hook( self::CRON_AUTOPILOT_BATCH );
-        }
-        // Fast check only during cron or admin requests to avoid frontend overhead.
+        // Fast bail on frontend requests to keep TTFB near zero.
         if ( ! wp_doing_cron() && ! is_admin() ) {
             return;
+        }
+        if ( ! (bool) get_option( 'hs_enable_ai_autopilot', true )
+            || (bool) get_option( 'hs_emergency_kill_switch', false )
+            || (bool) get_option( 'hs_global_emergency_stop_all_automation', false ) ) {
+            wp_clear_scheduled_hook( self::CRON_AUTOPILOT_TICK );
+            wp_clear_scheduled_hook( self::CRON_AUTOPILOT_BATCH );
         }
         self::schedule_events();
     }
@@ -67,6 +82,7 @@ final class CronManager {
             self::CRON_CVE_INGESTION,
             self::CRON_SECURITY_SCANS,
             self::CRON_LOG_RETENTION,
+            'hs_cf_generate_post_thumbnail',
         );
 
         foreach ( $hooks as $hook ) {

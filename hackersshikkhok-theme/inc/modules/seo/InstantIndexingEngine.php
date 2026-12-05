@@ -89,7 +89,7 @@ final class InstantIndexingEngine {
             return;
         }
 
-        $supported_cpts = array( 'post', 'tutorials', 'tools', 'hs_course', 'device_review', 'device_price', 'tech_news', 'code', 'projects', 'cyber' );
+        $supported_cpts = array( 'post', 'tutorials', 'tools', 'hs_course', 'device_review', 'device_price', 'tech_news', 'troubleshooting', 'code', 'projects', 'cyber' );
         if ( ! in_array( $post->post_type, $supported_cpts, true ) ) {
             return;
         }

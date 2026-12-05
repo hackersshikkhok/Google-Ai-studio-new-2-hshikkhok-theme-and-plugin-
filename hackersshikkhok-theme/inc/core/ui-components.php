@@ -13,6 +13,177 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
+ * Return active Desktop & Mobile card layout settings managed in Admin.
+ *
+ * @return array{desktop:string,mobile:string}
+ */
+function hs_get_card_layout_settings(): array {
+    $desktop = 'vertical_top';
+    $mobile  = 'horizontal_left';
+
+    if ( class_exists( '\\HackersShikkhok\\Theme\\Core\\DesignSystemManager' ) ) {
+        $cfg = \HackersShikkhok\Theme\Core\DesignSystemManager::get_active();
+        if ( ! empty( $cfg['cards']['desktop_layout'] ) ) {
+            $desktop = (string) $cfg['cards']['desktop_layout'];
+        }
+        if ( ! empty( $cfg['cards']['mobile_layout'] ) ) {
+            $mobile = (string) $cfg['cards']['mobile_layout'];
+        }
+    }
+
+    if ( function_exists( 'hs_get_setting' ) ) {
+        $d_opt = (string) hs_get_setting( 'card_layout_desktop', '' );
+        $m_opt = (string) hs_get_setting( 'card_layout_mobile', '' );
+        if ( '' !== $d_opt && 'vertical_top' === $desktop ) {
+            $desktop = $d_opt;
+        }
+        if ( '' !== $m_opt && 'horizontal_left' === $mobile ) {
+            $mobile = $m_opt;
+        }
+    }
+
+    $allowed = array( 'vertical_top', 'horizontal_left', 'spotlight_left', 'spotlight_right', 'compact', 'minimal', 'featured' );
+    return array(
+        'desktop' => in_array( $desktop, $allowed, true ) ? $desktop : 'vertical_top',
+        'mobile'  => in_array( $mobile, $allowed, true ) ? $mobile : 'horizontal_left',
+    );
+}
+
+/**
+ * Resolve Desktop & Mobile card layouts for a specific homepage section,
+ * falling back to global layouts when set to 'inherit'.
+ *
+ * @return array{desktop:string,mobile:string}
+ */
+function hs_get_section_card_layout_settings( string $section ): array {
+    $global  = hs_get_card_layout_settings();
+    $section = sanitize_key( $section );
+    $allowed = array( 'vertical_top', 'horizontal_left', 'spotlight_left', 'spotlight_right', 'compact', 'minimal', 'featured' );
+
+    $desktop = '';
+    $mobile  = '';
+
+    if ( class_exists( '\\HackersShikkhok\\Theme\\Core\\DesignSystemManager' ) ) {
+        $cfg     = \HackersShikkhok\Theme\Core\DesignSystemManager::get_active();
+        $desktop = (string) ( $cfg['cards'][ $section . '_desktop_layout' ] ?? '' );
+        $mobile  = (string) ( $cfg['cards'][ $section . '_mobile_layout' ] ?? '' );
+    }
+
+    if ( ( '' === $desktop || 'inherit' === $desktop ) && function_exists( 'hs_get_setting' ) ) {
+        $s_d = (string) hs_get_setting( 'card_layout_' . $section . '_desktop', '' );
+        if ( '' !== $s_d && 'inherit' !== $s_d ) {
+            $desktop = $s_d;
+        }
+    }
+    if ( ( '' === $mobile || 'inherit' === $mobile ) && function_exists( 'hs_get_setting' ) ) {
+        $s_m = (string) hs_get_setting( 'card_layout_' . $section . '_mobile', '' );
+        if ( '' !== $s_m && 'inherit' !== $s_m ) {
+            $mobile = $s_m;
+        }
+    }
+
+    return array(
+        'desktop' => ( 'inherit' !== $desktop && in_array( $desktop, $allowed, true ) ) ? $desktop : $global['desktop'],
+        'mobile'  => ( 'inherit' !== $mobile && in_array( $mobile, $allowed, true ) ) ? $mobile : $global['mobile'],
+    );
+}
+
+/**
+ * Return icon & accent color for a category or pillar slug.
+ *
+ * @return array{icon:string,color:string}
+ */
+function hs_get_category_visual( string $slug = '' ): array {
+    $slug = sanitize_key( $slug );
+    $icon = '📂';
+
+    $color_map = array(
+        'cybersecurity'      => '#DC2626',
+        'web-development'    => '#2563EB',
+        'ai-engineering'     => '#7C3AED',
+        'linux-networking'   => '#0F766E',
+        'coding-programming' => '#4F46E5',
+        'tutorials'          => '#0369A1',
+        'tech-career'        => '#92400E',
+        'notice'             => '#C2410C',
+    );
+
+    if ( class_exists( '\\HackersShikkhok\\Theme\\Modules\\Platform\\CategoryArchitecture' ) ) {
+        $defs = \HackersShikkhok\Theme\Modules\Platform\CategoryArchitecture::get_pillar_definitions();
+        if ( isset( $defs[ $slug ]['icon'] ) ) {
+            $icon = (string) $defs[ $slug ]['icon'];
+        }
+    }
+
+    return array(
+        'icon'  => $icon,
+        'color' => $color_map[ $slug ] ?? '#2563EB',
+    );
+}
+
+/**
+ * Check if current visitor/user already liked a post.
+ */
+function hs_is_post_liked_by_visitor( int $pid ): bool {
+    if ( $pid <= 0 ) {
+        return false;
+    }
+    if ( is_user_logged_in() ) {
+        $liked = get_user_meta( get_current_user_id(), '_hs_liked_posts', true );
+        if ( is_array( $liked ) && in_array( $pid, array_map( 'intval', $liked ), true ) ) {
+            return true;
+        }
+    }
+    return isset( $_COOKIE[ 'hs_liked_' . $pid ] );
+}
+
+/**
+ * UTF-8 safe word counter (handles Bengali Unicode + English words accurately).
+ */
+function hs_count_utf8_words( string $html_or_text ): int {
+    $plain = trim( wp_strip_all_tags( $html_or_text ) );
+    if ( '' === $plain ) {
+        return 0;
+    }
+    $count = preg_match_all( '/[\p{L}\p{N}\p{M}_-]+/u', $plain );
+    return is_int( $count ) ? $count : 0;
+}
+
+/**
+ * Calculate estimated reading time in minutes for both Bengali and English posts.
+ */
+function hs_calculate_reading_minutes( string $html_or_text, int $wpm = 200 ): int {
+    $words = hs_count_utf8_words( $html_or_text );
+    return max( 1, (int) ceil( $words / max( 120, $wpm ) ) );
+}
+
+/**
+ * Format compact relative time (e.g. 5m ago, 1h ago, 2d ago) so mobile cards stay single-row.
+ */
+function hs_format_compact_time_ago( int $post_ts, int $now_ts = 0, int $post_id = 0 ): string {
+    if ( $post_ts <= 0 ) {
+        return $post_id > 0 ? get_the_date( 'M j', $post_id ) : '';
+    }
+    if ( $now_ts <= 0 ) {
+        $now_ts = (int) current_time( 'timestamp' );
+    }
+    $diff = max( 0, $now_ts - $post_ts );
+    if ( $diff < 60 ) {
+        return '1m ago';
+    }
+    if ( $diff < 3600 ) {
+        return (int) floor( $diff / 60 ) . 'm ago';
+    }
+    if ( $diff < 86400 ) {
+        return (int) floor( $diff / 3600 ) . 'h ago';
+    }
+    if ( $diff < ( 30 * 86400 ) ) {
+        return (int) floor( $diff / 86400 ) . 'd ago';
+    }
+    return $post_id > 0 ? get_the_date( 'M j', $post_id ) : gmdate( 'M j', $post_ts );
+}
+
+/**
  * Normalize a WP_Post or associative array into a unified card model.
  *
  * @param int|\WP_Post|array<string,mixed> $source
@@ -21,25 +192,32 @@ if ( ! defined( 'ABSPATH' ) ) {
 function hs_normalize_card_item( int|\WP_Post|array $source ): array {
     if ( is_array( $source ) ) {
         return wp_parse_args( $source, array(
-            'id'        => 0,
-            'post_type' => 'post',
-            'pillar'    => 'editorial',
-            'title'     => '',
-            'url'       => '#',
-            'excerpt'   => '',
-            'thumb'     => '',
-            'badge'     => 'Article',
-            'type_tag'  => '',
-            'author'    => 'HackersShikkhok',
-            'author_url'=> '',
-            'avatar'    => '',
-            'date'      => '',
-            'read_min'  => 0,
-            'views'     => 0,
-            'likes'     => 0,
-            'comments'  => 0,
-            'cta_label' => 'Read →',
-            'extra'     => array(),
+            'id'         => 0,
+            'post_type'  => 'post',
+            'pillar'     => 'editorial',
+            'title'      => '',
+            'url'        => '#',
+            'excerpt'    => '',
+            'thumb'      => '',
+            'thumb_id'   => 0,
+            'badge'      => 'Article',
+            'cat_slug'   => '',
+            'cat_url'    => home_url( '/categories/' ),
+            'cat_icon'   => '📂',
+            'cat_color'  => '#2563EB',
+            'type_tag'   => '',
+            'author'     => 'HackersShikkhok',
+            'author_url' => '',
+            'avatar'     => '',
+            'date'       => '',
+            'time_ago'   => '',
+            'read_min'   => 0,
+            'views'      => 0,
+            'likes'      => 0,
+            'is_liked'   => false,
+            'comments'   => 0,
+            'cta_label'  => 'Read →',
+            'extra'      => array(),
         ) );
     }
 
@@ -89,14 +267,30 @@ function hs_normalize_card_item( int|\WP_Post|array $source ): array {
         $cats = get_the_terms( $pid, 'hs_topic' );
     }
 
-    $badge = ( ! empty( $cats ) && ! is_wp_error( $cats ) )
-        ? (string) $cats[0]->name
-        : ( $type_labels[ $post_type ] ?? 'Article' );
+    $cat_slug = '';
+    $cat_url  = (string) home_url( '/categories/' );
+    $badge    = $type_labels[ $post_type ] ?? 'Article';
 
-    $thumb = get_the_post_thumbnail_url( $pid, 'medium_large' ) ?: '';
-    $words = str_word_count( wp_strip_all_tags( (string) $post->post_content ) );
-    $uid   = (int) $post->post_author;
-    $auth  = get_userdata( $uid );
+    if ( ! empty( $cats ) && ! is_wp_error( $cats ) && isset( $cats[0] ) && $cats[0] instanceof \WP_Term ) {
+        $badge    = (string) $cats[0]->name;
+        $cat_slug = (string) $cats[0]->slug;
+        $tlink    = get_term_link( $cats[0] );
+        if ( ! is_wp_error( $tlink ) ) {
+            $cat_url = (string) $tlink;
+        }
+    }
+
+    $visual = hs_get_category_visual( $cat_slug );
+
+    $thumb_id = (int) get_post_thumbnail_id( $pid );
+    $thumb    = get_the_post_thumbnail_url( $pid, 'medium' ) ?: '';
+    $read_min = hs_calculate_reading_minutes( (string) $post->post_content );
+    $uid      = (int) $post->post_author;
+    $auth     = get_userdata( $uid );
+
+    $post_ts  = (int) get_post_time( 'U', false, $pid );
+    $now_ts   = (int) current_time( 'timestamp' );
+    $time_ago = hs_format_compact_time_ago( $post_ts, $now_ts, $pid );
 
     $extra = array();
     if ( 'device_review' === $post_type ) {
@@ -119,15 +313,22 @@ function hs_normalize_card_item( int|\WP_Post|array $source ): array {
         'url'        => (string) get_permalink( $pid ),
         'excerpt'    => wp_trim_words( wp_strip_all_tags( $post->post_excerpt ?: $post->post_content ), 16, '...' ),
         'thumb'      => $thumb,
+        'thumb_id'   => $thumb_id,
         'badge'      => $badge,
+        'cat_slug'   => $cat_slug,
+        'cat_url'    => $cat_url,
+        'cat_icon'   => $visual['icon'],
+        'cat_color'  => $visual['color'],
         'type_tag'   => $type_labels[ $post_type ] ?? '',
         'author'     => $auth ? $auth->display_name : 'HackersShikkhok',
         'author_url' => (string) get_author_posts_url( $uid ),
         'avatar'     => (string) get_avatar_url( $uid, array( 'size' => 36 ) ),
         'date'       => get_the_date( 'M j, Y', $pid ),
-        'read_min'   => max( 1, (int) ceil( $words / 200 ) ),
+        'time_ago'   => $time_ago,
+        'read_min'   => $read_min,
         'views'      => (int) get_post_meta( $pid, 'hs_views_count', true ),
         'likes'      => (int) get_post_meta( $pid, 'hs_likes_count', true ),
+        'is_liked'   => hs_is_post_liked_by_visitor( $pid ),
         'comments'   => (int) get_comments_number( $pid ),
         'cta_label'  => 'hs_course' === $post_type ? 'Start →' : ( 'tools' === $post_type ? 'Open →' : 'Read →' ),
         'extra'      => $extra,
@@ -135,7 +336,7 @@ function hs_normalize_card_item( int|\WP_Post|array $source ): array {
 }
 
 /**
- * Render any of the 7 reusable card variants cleanly.
+ * Render any reusable card cleanly with dual responsive desktop/mobile layout support.
  *
  * @param int|\WP_Post|array<string,mixed> $source
  * @param string $variant compact|standard|large|horizontal|vertical|featured|minimal
@@ -150,6 +351,29 @@ function hs_render_card( int|\WP_Post|array $source, string $variant = 'standard
     $allowed = array( 'compact', 'standard', 'large', 'horizontal', 'vertical', 'featured', 'minimal' );
     $variant = in_array( $variant, $allowed, true ) ? $variant : 'standard';
 
+    $layouts = ! empty( $opts['section_key'] )
+        ? hs_get_section_card_layout_settings( (string) $opts['section_key'] )
+        : hs_get_card_layout_settings();
+
+    $desktop_explicit = ! empty( $opts['desktop_layout'] ) ? (string) $opts['desktop_layout'] : $layouts['desktop'];
+    $mobile_explicit  = ! empty( $opts['mobile_layout'] ) ? (string) $opts['mobile_layout'] : $layouts['mobile'];
+
+    $opts['desktop_layout'] = ( 'compact' === $variant || 'minimal' === $variant ) && empty( $opts['section_key'] ) && empty( $opts['desktop_layout'] )
+        ? $variant
+        : $desktop_explicit;
+    $opts['mobile_layout']  = ( 'compact' === $variant || 'minimal' === $variant ) && empty( $opts['section_key'] ) && empty( $opts['mobile_layout'] )
+        ? $variant
+        : $mobile_explicit;
+
+    // Automatically mark the first above-the-fold card thumbnail as LCP priority (eager + fetchpriority=high)
+    $will_render_media = (bool) ( $opts['show_thumb'] ?? true )
+        && ( ( 'minimal' !== $variant && 'compact' !== $variant ) || in_array( $opts['desktop_layout'], array( 'spotlight_left', 'spotlight_right' ), true ) || in_array( $opts['mobile_layout'], array( 'spotlight_left', 'spotlight_right' ), true ) )
+        && ( ! empty( $item['thumb_id'] ) || ! empty( $item['thumb'] ) );
+    if ( $will_render_media && empty( $GLOBALS['hs_lcp_card_marked'] ) ) {
+        $opts['priority_img']          = true;
+        $GLOBALS['hs_lcp_card_marked'] = true;
+    }
+
     get_template_part(
         'template-parts/components/card',
         null,
@@ -162,9 +386,9 @@ function hs_render_card( int|\WP_Post|array $source, string $variant = 'standard
 }
 
 /**
- * Render consistent platform section header.
+ * Render consistent single-line platform section header with optional leading icon.
  */
-function hs_render_section_header( string $title, string $subtitle = '', string $link_url = '', string $link_label = 'View All →', string $pillar = 'editorial' ): void {
+function hs_render_section_header( string $title, string $subtitle = '', string $link_url = '', string $link_label = 'View All →', string $pillar = 'editorial', string $icon = '' ): void {
     get_template_part(
         'template-parts/components/section-header',
         null,
@@ -174,8 +398,119 @@ function hs_render_section_header( string $title, string $subtitle = '', string 
             'link_url'   => $link_url,
             'link_label' => $link_label,
             'pillar'     => $pillar,
+            'icon'       => $icon,
         )
     );
+}
+
+/**
+ * Resolve user level & rank badge cleanly from accumulated Scholar XP (_hs_learning_xp).
+ *
+ * @return array{level:int,title:string,badge:string,color:string}
+ */
+function hs_resolve_user_level( int $xp ): array {
+    if ( $xp >= 5000 ) {
+        return array( 'level' => 5, 'title' => 'Master Overlord', 'badge' => 'Lv.5', 'color' => '#92400E' );
+    }
+    if ( $xp >= 2500 ) {
+        return array( 'level' => 4, 'title' => 'Red Team Specialist', 'badge' => 'Lv.4', 'color' => '#DC2626' );
+    }
+    if ( $xp >= 1000 ) {
+        return array( 'level' => 3, 'title' => 'Cyber Operative', 'badge' => 'Lv.3', 'color' => '#6D28D9' );
+    }
+    if ( $xp >= 500 ) {
+        return array( 'level' => 2, 'title' => 'Junior Defender', 'badge' => 'Lv.2', 'color' => '#0369A1' );
+    }
+    return array( 'level' => 1, 'title' => 'Cyber Cadet', 'badge' => 'Lv.1', 'color' => '#047857' );
+}
+
+/**
+ * Fetch top users ranked strictly descending by Points/XP (_hs_learning_xp).
+ *
+ * @return array<int,array{rank:int,id:int,name:string,avatar:string,url:string,xp:int,posts:int,level:int,rank_title:string,level_badge:string,level_color:string}>
+ */
+function hs_get_points_leaderboard( int $limit = 5 ): array {
+    $limit = max( 1, min( 20, $limit ) );
+
+    $xp_users = get_users( array(
+        'meta_key' => '_hs_learning_xp',
+        'orderby'  => 'meta_value_num',
+        'order'    => 'DESC',
+        'number'   => $limit,
+    ) );
+
+    $collected = array();
+    $seen_ids  = array();
+
+    foreach ( $xp_users as $u ) {
+        if ( ! $u instanceof \WP_User ) {
+            continue;
+        }
+        $uid         = (int) $u->ID;
+        $seen_ids[]  = $uid;
+        $xp          = max( 0, (int) get_user_meta( $uid, '_hs_learning_xp', true ) );
+        $lv          = hs_resolve_user_level( $xp );
+        $collected[] = array(
+            'id'          => $uid,
+            'name'        => (string) $u->display_name,
+            'avatar'      => (string) get_avatar_url( $uid, array( 'size' => 64 ) ),
+            'url'         => (string) get_author_posts_url( $uid ),
+            'xp'          => $xp,
+            'posts'       => (int) count_user_posts( $uid, array( 'post', 'tutorials', 'cyber', 'device_review' ) ),
+            'level'       => $lv['level'],
+            'rank_title'  => $lv['title'],
+            'level_badge' => $lv['badge'],
+            'level_color' => $lv['color'],
+        );
+    }
+
+    if ( count( $collected ) < $limit ) {
+        $extra_users = get_users( array(
+            'exclude' => $seen_ids,
+            'orderby' => 'post_count',
+            'order'   => 'DESC',
+            'number'  => $limit - count( $collected ),
+        ) );
+        foreach ( $extra_users as $u ) {
+            if ( ! $u instanceof \WP_User ) {
+                continue;
+            }
+            $uid         = (int) $u->ID;
+            $xp          = max( 0, (int) get_user_meta( $uid, '_hs_learning_xp', true ) );
+            $lv          = hs_resolve_user_level( $xp );
+            $collected[] = array(
+                'id'          => $uid,
+                'name'        => (string) $u->display_name,
+                'avatar'      => (string) get_avatar_url( $uid, array( 'size' => 64 ) ),
+                'url'         => (string) get_author_posts_url( $uid ),
+                'xp'          => $xp,
+                'posts'       => (int) count_user_posts( $uid, array( 'post', 'tutorials', 'cyber', 'device_review' ) ),
+                'level'       => $lv['level'],
+                'rank_title'  => $lv['title'],
+                'level_badge' => $lv['badge'],
+                'level_color' => $lv['color'],
+            );
+        }
+    }
+
+    usort( $collected, static function ( array $a, array $b ): int {
+        if ( $a['xp'] !== $b['xp'] ) {
+            return $b['xp'] <=> $a['xp'];
+        }
+        if ( $a['posts'] !== $b['posts'] ) {
+            return $b['posts'] <=> $a['posts'];
+        }
+        return $a['id'] <=> $b['id'];
+    } );
+
+    $ranked = array();
+    $rank   = 1;
+    foreach ( array_slice( $collected, 0, $limit ) as $row ) {
+        $row['rank'] = $rank++;
+        $ranked[]    = $row;
+    }
+
+    return $ranked;
 }
 
 /**
@@ -196,3 +531,39 @@ function hs_render_pagination_bar( int $current, int $total, string $base_url = 
         )
     );
 }
+
+/**
+ * Balance unclosed HTML wrappers inside singular post_content so malformed
+ * AI/editor markup cannot swallow sidebar or footer elements into the article body.
+ */
+function hs_balance_singular_content_html( string $content ): string {
+    if ( is_admin() || ! is_singular() || ! in_the_loop() || ! is_main_query() || '' === trim( $content ) ) {
+        return $content;
+    }
+    if ( ! function_exists( 'force_balance_tags' ) ) {
+        return $content;
+    }
+
+    $preserved = array();
+    $masked    = preg_replace_callback(
+        '/<(pre|code|svg|script|style)\b[^>]*>.*?<\/\1>/is',
+        static function ( array $m ) use ( &$preserved ): string {
+            $token               = '%%HS_BLOCK_' . count( $preserved ) . '%%';
+            $preserved[ $token ] = $m[0];
+            return $token;
+        },
+        $content
+    );
+
+    if ( ! is_string( $masked ) ) {
+        return $content;
+    }
+
+    $balanced = force_balance_tags( $masked );
+    if ( ! empty( $preserved ) ) {
+        $balanced = strtr( $balanced, $preserved );
+    }
+    return $balanced;
+}
+add_filter( 'the_content', 'hs_balance_singular_content_html', 99 );
+

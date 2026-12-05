@@ -89,11 +89,13 @@ final class ModuleBootstrap {
             self::safe_boot( 'SecurityIntelligenceEngine', array( \HackersShikkhok\Theme\Modules\Security\SecurityIntelligenceEngine::class, 'register' ) );
         }
 
-        // 6. AI Systems & Cron Handlers (respecting Emergency Kill Switch)
+        // 6. AI Systems & Cron Handlers (Admin key setup always available; cron jobs strictly gated by Kill Switch + Enable Toggle)
+        self::safe_boot( 'ApiRotationManager', array( \HackersShikkhok\Theme\Modules\AI\ApiRotationManager::class, 'register' ) );
+        self::safe_boot( 'UniversalAutopilotEngine', array( \HackersShikkhok\Theme\Modules\AI\UniversalAutopilotEngine::class, 'register' ) );
+        self::safe_boot( 'CloudflareThumbnailEngine', array( \HackersShikkhok\Theme\Modules\AI\CloudflareThumbnailEngine::class, 'register' ) );
+        self::safe_boot( 'VisualAssetFactory', array( \HackersShikkhok\Theme\Modules\AI\VisualAssetFactory::class, 'register' ) );
+        self::safe_boot( 'BotEcosystem', array( \HackersShikkhok\Theme\Modules\AI\BotEcosystem::class, 'register' ) );
         if ( hs_is_module_enabled( 'enable_ai_autopilot' ) ) {
-            self::safe_boot( 'UniversalAutopilotEngine', array( \HackersShikkhok\Theme\Modules\AI\UniversalAutopilotEngine::class, 'register' ) );
-            self::safe_boot( 'ApiRotationManager', array( \HackersShikkhok\Theme\Modules\AI\ApiRotationManager::class, 'register' ) );
-            self::safe_boot( 'BotEcosystem', array( \HackersShikkhok\Theme\Modules\AI\BotEcosystem::class, 'register' ) );
             self::safe_boot( 'Autopilot', array( \HackersShikkhok\Theme\Modules\AI\Autopilot::class, 'register' ) );
             self::safe_boot( 'Behavioral_Analytics_Engine', array( \HackersShikkhok\Theme\Modules\AI\Behavioral_Analytics_Engine::class, 'register' ) );
             self::safe_boot( 'UltimateHackersMasterEngine', array( \HackersShikkhok\Theme\Modules\Platform\UltimateHackersMasterEngine::class, 'register' ) );
@@ -133,9 +135,7 @@ final class ModuleBootstrap {
         if ( hs_is_module_enabled( 'mod_youtube' ) ) {
             self::safe_boot( 'YouTubeManager', array( \HackersShikkhok\Theme\Modules\Platform\YouTubeManager::class, 'register' ) );
         }
-        if ( hs_is_module_enabled( 'enable_branded_email' ) ) {
-            self::safe_boot( 'NativeBrandedEmailEngine', array( \HackersShikkhok\Theme\Modules\Platform\NativeBrandedEmailEngine::class, 'register' ) );
-        }
+        self::safe_boot( 'NativeBrandedEmailEngine', array( \HackersShikkhok\Theme\Modules\Platform\NativeBrandedEmailEngine::class, 'register' ) );
         if ( hs_is_module_enabled( 'enable_branded_auth' ) ) {
             self::safe_boot( 'NativeBrandedAuthEngine', array( \HackersShikkhok\Theme\Modules\Platform\NativeBrandedAuthEngine::class, 'register' ) );
         }
@@ -146,7 +146,9 @@ final class ModuleBootstrap {
         // 9. Admin-Only Modules
         if ( is_admin() ) {
             self::safe_boot( 'ControlCenter', array( \HackersShikkhok\Theme\Admin\ControlCenter::class, 'register' ) );
+            self::safe_boot( 'HomepageModularAdmin', array( \HackersShikkhok\Theme\Admin\HomepageModularAdmin::class, 'register' ) );
             self::safe_boot( 'PostPayCounterAdmin', array( \HackersShikkhok\Theme\Admin\PostPayCounterAdmin::class, 'register' ) );
+            self::safe_boot( 'PointsRewardsAdmin', array( \HackersShikkhok\Theme\Admin\PointsRewardsAdmin::class, 'register' ) );
             self::safe_boot( 'ContentStudioMetaEngine', array( \HackersShikkhok\Theme\Admin\ContentStudioMetaEngine::class, 'register' ) );
         }
     }
