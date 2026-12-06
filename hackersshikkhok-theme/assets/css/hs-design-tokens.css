@@ -203,7 +203,7 @@ html {
    7-VARIANT REUSABLE CARD ENGINE
    Variants: compact | standard | large | horizontal | vertical | featured | minimal
    ========================================================================== */
-.hs-card {
+.hs-card:not(.hs-post-card) {
   position: relative;
   background: var(--hs-card-bg);
   border: 1px solid var(--hs-border-line);
@@ -219,15 +219,15 @@ html {
   min-width: 0;
 }
 
-.hs-card:hover {
+.hs-card:not(.hs-post-card):hover {
   transform: translateY(-2px);
   box-shadow: var(--hs-shadow-hover);
   border-color: var(--hs-accent-primary);
 }
 
-.hs-card[data-pillar="tools"]:hover { border-color: var(--hs-platform-tools); }
-.hs-card[data-pillar="academy"]:hover { border-color: var(--hs-platform-academy); }
-.hs-card[data-pillar="community"]:hover { border-color: var(--hs-platform-community); }
+.hs-card:not(.hs-post-card)[data-pillar="tools"]:hover { border-color: var(--hs-platform-tools); }
+.hs-card:not(.hs-post-card)[data-pillar="academy"]:hover { border-color: var(--hs-platform-academy); }
+.hs-card:not(.hs-post-card)[data-pillar="community"]:hover { border-color: var(--hs-platform-community); }
 
 .hs-card__media {
   display: block;
@@ -361,7 +361,7 @@ html {
 }
 
 /* Variant 1: Compact (Tight density for sidebars, pulse & mobile lists) */
-.hs-card--compact {
+.hs-card--compact:not(.hs-post-card) {
   padding: 10px 12px;
   gap: 6px;
 }
@@ -431,13 +431,13 @@ html {
 }
 
 /* Variant 6: Featured (Spotlight gradient rim + bold metadata) */
-.hs-card--featured {
+.hs-card--featured:not(.hs-post-card) {
   border-width: 1.5px;
   border-color: rgba(37, 99, 235, 0.35);
   background: linear-gradient(180deg, var(--hs-card-bg) 0%, var(--hs-bg-elevated) 100%);
   padding: 16px;
 }
-.hs-card--featured .hs-card__title {
+.hs-card--featured:not(.hs-post-card) .hs-card__title {
   font-size: 16.5px;
 }
 
@@ -461,7 +461,7 @@ html {
 .hs-ds-grid {
   display: grid;
   grid-template-columns: repeat(var(--hs-grid-mobile, 1), minmax(0, 1fr));
-  gap: 12px;
+  gap: 10px;
 }
 @media (min-width: 640px) {
   .hs-ds-grid {
@@ -1468,7 +1468,7 @@ html {
     width: 100%;
     min-height: 44px;
   }
-  .hs-card {
+  .hs-card:not(.hs-post-card) {
     padding: 10px 12px;
   }
 }

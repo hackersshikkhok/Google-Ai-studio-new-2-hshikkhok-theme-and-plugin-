@@ -553,7 +553,7 @@ function hs_render_unified_settings_page(): void {
                                     <label for="ds_card_mobile_layout">Global Mobile Card Design</label>
                                     <select id="ds_card_mobile_layout">
                                         <?php foreach ( $ds_layout_opts as $lk => $llbl ) : ?>
-                                            <option value="<?php echo esc_attr( $lk ); ?>" <?php selected( (string) ( $c['mobile_layout'] ?? 'horizontal_left' ), $lk ); ?>><?php echo esc_html( $llbl ); ?></option>
+                                            <option value="<?php echo esc_attr( $lk ); ?>" <?php selected( (string) ( $c['mobile_layout'] ?? 'spotlight_right' ), $lk ); ?>><?php echo esc_html( $llbl ); ?></option>
                                         <?php endforeach; ?>
                                     </select>
                                 </div>
@@ -563,8 +563,8 @@ function hs_render_unified_settings_page(): void {
                             <div class="hs-field-grid" style="margin-bottom:14px;">
                                 <?php
                                 $ds_sec_card_fields = array(
-                                    'popular'   => array( 'Popular Posts', 'inherit', 'spotlight_left' ),
-                                    'latest'    => array( 'Latest Posts Feed', 'inherit', 'spotlight_left' ),
+                                    'popular'   => array( 'Popular Posts', 'inherit', 'spotlight_right' ),
+                                    'latest'    => array( 'Latest Posts Feed', 'inherit', 'spotlight_right' ),
                                     'featured'  => array( 'Featured Posts', 'inherit', 'inherit' ),
                                     'tutorials' => array( 'Tutorials Grid', 'inherit', 'inherit' ),
                                     'pulse'     => array( 'Tech & Hardware Pulse', 'inherit', 'inherit' ),
@@ -865,14 +865,14 @@ function hs_render_unified_settings_page(): void {
                             <label for="hs_card_layout_mobile">Global Mobile Post Card Design</label>
                             <select id="hs_card_layout_mobile" name="<?php echo esc_attr( HS_MASTER_SETTINGS_OPTION ); ?>[card_layout_mobile]">
                                 <?php foreach ( $layout_choices as $lk => $llbl ) : ?>
-                                    <option value="<?php echo esc_attr( $lk ); ?>" <?php selected( $s['card_layout_mobile'] ?? 'horizontal_left', $lk ); ?>><?php echo esc_html( $llbl ); ?></option>
+                                    <option value="<?php echo esc_attr( $lk ); ?>" <?php selected( $s['card_layout_mobile'] ?? 'spotlight_right', $lk ); ?>><?php echo esc_html( $llbl ); ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
                         <?php
                         $gen_sec_cards = array(
-                            'popular'   => array( 'Popular Posts', 'inherit', 'spotlight_left' ),
-                            'latest'    => array( 'Latest Posts', 'inherit', 'spotlight_left' ),
+                            'popular'   => array( 'Popular Posts', 'inherit', 'spotlight_right' ),
+                            'latest'    => array( 'Latest Posts', 'inherit', 'spotlight_right' ),
                             'featured'  => array( 'Featured Posts', 'inherit', 'inherit' ),
                             'tutorials' => array( 'Tutorials Grid', 'inherit', 'inherit' ),
                             'pulse'     => array( 'Tech & Hardware Pulse', 'inherit', 'inherit' ),

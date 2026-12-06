@@ -32,7 +32,7 @@ $variant       = (string) ( $args['variant'] ?? 'standard' );
 $card_opts     = is_array( $args['card_opts'] ?? null ) ? $args['card_opts'] : array();
 $layouts       = function_exists( 'hs_get_section_card_layout_settings' )
     ? hs_get_section_card_layout_settings( 'latest' )
-    : array( 'desktop' => 'vertical_top', 'mobile' => 'spotlight_left' );
+    : array( 'desktop' => 'vertical_top', 'mobile' => 'spotlight_right' );
 
 $card_opts['section_key']    = 'latest';
 $card_opts['desktop_layout'] = $layouts['desktop'];

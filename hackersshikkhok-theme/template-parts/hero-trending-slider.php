@@ -205,7 +205,9 @@ foreach ( $slider_posts as $sp ) {
     $post_url   = (string) get_permalink( $sp_id );
     $timestamp  = (int) get_post_time( 'U', true, $sp_id );
     $rel_time   = $timestamp > 0 ? human_time_diff( $timestamp, time() ) . ' ago' : 'Recently';
-    $excerpt    = wp_trim_words( wp_strip_all_tags( $sp->post_excerpt ?: $sp->post_content ), 22, '...' );
+    $excerpt    = function_exists( 'hs_extract_clean_excerpt' )
+        ? hs_extract_clean_excerpt( (string) $sp->post_excerpt, (string) $sp->post_content, 22 )
+        : wp_trim_words( wp_strip_all_tags( $sp->post_excerpt ?: $sp->post_content ), 22, '...' );
 
     $slides[] = array(
         'id'         => $sp_id,

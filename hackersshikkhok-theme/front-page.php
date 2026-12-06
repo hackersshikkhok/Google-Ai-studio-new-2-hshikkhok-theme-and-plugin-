@@ -30,7 +30,7 @@ $card_opts = array(
     'show_author'    => (bool) ( $ds_cards['show_author'] ?? 1 ),
     'show_metrics'   => (bool) ( $ds_cards['show_metrics'] ?? 1 ),
     'desktop_layout' => (string) ( $ds_cards['desktop_layout'] ?? 'vertical_top' ),
-    'mobile_layout'  => (string) ( $ds_cards['mobile_layout'] ?? 'horizontal_left' ),
+    'mobile_layout'  => (string) ( $ds_cards['mobile_layout'] ?? 'spotlight_right' ),
 );
 
 $section_card_opts = static function ( string $sec_key ) use ( $card_opts ): array {
@@ -860,7 +860,7 @@ if ( class_exists( '\HackersShikkhok\Theme\Modules\Monetization\AdSenseAutomatio
     var perPage = parseInt(grid.getAttribute('data-per-page') || '6', 10);
     var variant = grid.getAttribute('data-variant') || 'standard';
     var desktopLayout = grid.getAttribute('data-desktop-layout') || 'vertical_top';
-    var mobileLayout = grid.getAttribute('data-mobile-layout') || 'horizontal_left';
+    var mobileLayout = grid.getAttribute('data-mobile-layout') || 'spotlight_right';
     var activeCat = 'all';
     var activeSort = grid.getAttribute('data-sort') || 'date';
     var currentPage = parseInt((loadBtn && loadBtn.getAttribute('data-page')) || '1', 10);
@@ -913,7 +913,8 @@ if ( class_exists( '\HackersShikkhok\Theme\Modules\Monetization\AdSenseAutomatio
         var pressed = p.is_liked ? 'true' : 'false';
         var dateHtml = p.date_human ? '<span class="hs-card__date hs-card__date--spotlight-only" title="Published Date"><span aria-hidden="true">📅</span><span>' + esc(p.date_human) + '</span></span>' : '';
         var timeHtml = p.time_ago ? '<span class="hs-card__time"><span class="hs-card__time-ico" aria-hidden="true">🕒</span><span>' + esc(p.time_ago) + '</span></span>' : '';
-        var ctaHtml = '<a href="' + esc(p.url) + '" class="hs-card__cta hs-card__cta--spotlight-only">' + esc(ctaLabel) + '</a>';
+        var readMinHtml = p.read_min ? '<span class="hs-card__read-time">⏱ ' + parseInt(p.read_min, 10) + ' min read</span>' : '';
+        var ctaBarHtml = '<div class="hs-card__cta-bar hs-card__cta--spotlight-only"><a href="' + esc(p.url) + '" class="hs-card__cta">' + esc(ctaLabel) + '</a>' + readMinHtml + '</div>';
 
         return '<article class="hs-card hs-post-card hs-card--' + esc(variant) + '" data-pillar="editorial" data-desktop-layout="' + esc(desktopLayout) + '" data-mobile-layout="' + esc(mobileLayout) + '" style="--hs-cat-tint:' + esc(catTint) + ';">' +
             mediaHtml +
@@ -933,8 +934,8 @@ if ( class_exists( '\HackersShikkhok\Theme\Modules\Monetization\AdSenseAutomatio
                         '<button type="button" class="hs-like-btn hs-card__like-btn' + likedCls + '" data-post-id="' + parseInt(p.id || 0, 10) + '" aria-pressed="' + pressed + '" title="Like"><span aria-hidden="true">❤️</span> <span class="hs-likes-count hs-tabular">' + parseInt(p.likes || 0, 10) + '</span></button>' +
                         '<span class="hs-card__stat hs-tabular" title="Views">👁 ' + parseInt(p.views || 0, 10) + '</span>' +
                         '<span class="hs-card__stat hs-tabular" title="Comments">💬 ' + parseInt(p.comments || 0, 10) + '</span>' +
-                        ctaHtml +
                     '</div>' +
+                    ctaBarHtml +
                 '</div>' +
             '</div>' +
         '</article>';

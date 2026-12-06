@@ -3,7 +3,7 @@
  * Plugin Name:       HackersShikkhok Core Engine
  * Plugin URI:        https://hackersshikkhok.com
  * Description:       Ultra-lightweight Core Data Layer & Native LiteSpeed-Grade Cache/Optimization Engine for HackersShikkhok.com. Registers Custom Post Types, Taxonomies, Database Tables, Roles/Capabilities, Background Cron Workers, and the full Native LiteSpeed Cache Suite.
- * Version:           6.4.1
+ * Version:           6.4.2
  * Requires at least: 6.4
  * Requires PHP:      8.2
  * Author:            HackersShikkhok
@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-define( 'HS_CORE_VERSION', '6.4.1' );
+define( 'HS_CORE_VERSION', '6.4.2' );
 define( 'HS_CORE_PATH', plugin_dir_path( __FILE__ ) );
 define( 'HS_CORE_BASENAME', plugin_basename( __FILE__ ) );
 

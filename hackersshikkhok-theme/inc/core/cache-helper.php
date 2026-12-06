@@ -74,3 +74,51 @@ add_action( 'deleted_post', static function (): void {
 add_action( 'comment_post', static function (): void {
     hs_cache_forget( 'front_popular_ids' );
 } );
+
+/**
+ * Guarantee immediate LiteSpeed + OPcache + Transient invalidation whenever the theme zip is updated,
+ * even if the user updated the theme independently of the core plugin, and prevent stale LiteSpeed
+ * caching on logged-in sessions or Design System draft preview URLs.
+ */
+add_action( 'init', static function (): void {
+    if ( ( is_user_logged_in() || isset( $_GET['hs_preview'] ) ) && ! headers_sent() ) {
+        header( 'X-LiteSpeed-Cache-Control: no-cache' );
+    }
+
+    if ( ! defined( 'HS_THEME_VERSION' ) ) {
+        return;
+    }
+    $known = (string) get_option( 'hs_theme_known_version', '' );
+    if ( $known === HS_THEME_VERSION ) {
+        return;
+    }
+
+    update_option( 'hs_theme_known_version', HS_THEME_VERSION, true );
+    if ( function_exists( 'opcache_reset' ) ) {
+        @opcache_reset();
+    }
+    hs_purge_all_caches();
+    if ( ! headers_sent() ) {
+        header( 'X-LiteSpeed-Purge: *' );
+    }
+}, 0 );
+
+add_action( 'upgrader_process_complete', static function (): void {
+    if ( function_exists( 'opcache_reset' ) ) {
+        @opcache_reset();
+    }
+    hs_purge_all_caches();
+    if ( ! headers_sent() ) {
+        header( 'X-LiteSpeed-Purge: *' );
+    }
+} );
+
+add_action( 'switch_theme', static function (): void {
+    if ( function_exists( 'opcache_reset' ) ) {
+        @opcache_reset();
+    }
+    hs_purge_all_caches();
+    if ( ! headers_sent() ) {
+        header( 'X-LiteSpeed-Purge: *' );
+    }
+} );

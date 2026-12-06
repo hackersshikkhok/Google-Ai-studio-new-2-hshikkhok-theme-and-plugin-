@@ -347,6 +347,7 @@ final class PurgeEngine {
     }
 
     public static function on_upgrade_or_switch(): void {
+        update_option( 'hs_lscache_pending_purge', '1', false );
         if ( (bool) Options::get( 'purge_on_upgrade', true ) ) {
             self::purge_all( 'Auto Purge on Upgrade / Theme Switch' );
         }

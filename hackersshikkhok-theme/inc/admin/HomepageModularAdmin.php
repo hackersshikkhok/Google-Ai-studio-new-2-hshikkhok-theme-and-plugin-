@@ -363,9 +363,9 @@ final class HomepageModularAdmin {
             $w_views = max( 0.0, (float) ( $_POST['popular_weight_views'] ?? 0.5 ) );
             $sec_opts = DesignSystemManager::get_section_card_layout_options();
             $d_layout = isset( $_POST['card_layout_desktop'] ) ? sanitize_key( (string) wp_unslash( $_POST['card_layout_desktop'] ) ) : 'inherit';
-            $m_layout = isset( $_POST['card_layout_mobile'] ) ? sanitize_key( (string) wp_unslash( $_POST['card_layout_mobile'] ) ) : 'spotlight_left';
+            $m_layout = isset( $_POST['card_layout_mobile'] ) ? sanitize_key( (string) wp_unslash( $_POST['card_layout_mobile'] ) ) : 'spotlight_right';
             $d_layout = array_key_exists( $d_layout, $sec_opts ) ? $d_layout : 'inherit';
-            $m_layout = array_key_exists( $m_layout, $sec_opts ) ? $m_layout : 'spotlight_left';
+            $m_layout = array_key_exists( $m_layout, $sec_opts ) ? $m_layout : 'spotlight_right';
 
             self::update_all_stores( static function ( array $master, array $ds ) use ( $is_on, $pos_num, $count, $w_likes, $w_comms, $w_views, $d_layout, $m_layout ): array {
                 $ds['sections']['visibility']['popular_posts'] = $is_on;
@@ -394,9 +394,9 @@ final class HomepageModularAdmin {
             $show_lb     = ! empty( $_POST['show_sidebar_leaderboard'] ) ? 1 : 0;
             $sec_opts    = DesignSystemManager::get_section_card_layout_options();
             $d_layout    = isset( $_POST['card_layout_desktop'] ) ? sanitize_key( (string) wp_unslash( $_POST['card_layout_desktop'] ) ) : 'inherit';
-            $m_layout    = isset( $_POST['card_layout_mobile'] ) ? sanitize_key( (string) wp_unslash( $_POST['card_layout_mobile'] ) ) : 'spotlight_left';
+            $m_layout    = isset( $_POST['card_layout_mobile'] ) ? sanitize_key( (string) wp_unslash( $_POST['card_layout_mobile'] ) ) : 'spotlight_right';
             $d_layout    = array_key_exists( $d_layout, $sec_opts ) ? $d_layout : 'inherit';
-            $m_layout    = array_key_exists( $m_layout, $sec_opts ) ? $m_layout : 'spotlight_left';
+            $m_layout    = array_key_exists( $m_layout, $sec_opts ) ? $m_layout : 'spotlight_right';
 
             self::update_all_stores( static function ( array $master, array $ds ) use ( $is_on, $pos_num, $count, $sort, $show_filter, $show_lb, $d_layout, $m_layout ): array {
                 $ds['sections']['visibility']['latest_split_hub']   = $is_on;
@@ -1165,10 +1165,10 @@ final class HomepageModularAdmin {
                 <?php
                 $sec_layouts = DesignSystemManager::get_section_card_layout_options();
                 $pop_d       = (string) ( $ds['cards']['popular_desktop_layout'] ?? hs_get_setting( 'card_layout_popular_desktop', 'inherit' ) );
-                $pop_m       = (string) ( $ds['cards']['popular_mobile_layout'] ?? hs_get_setting( 'card_layout_popular_mobile', 'spotlight_left' ) );
+                $pop_m       = (string) ( $ds['cards']['popular_mobile_layout'] ?? hs_get_setting( 'card_layout_popular_mobile', 'spotlight_right' ) );
                 ?>
                 <div class="hs-mod-row">
-                    <div><div class="hs-mod-label">Popular Card Design (Desktop / Mobile)</div><div class="hs-mod-help">Select Hero-Spotlight Left Thumbnail on Mobile or choose any saved card style.</div></div>
+                    <div><div class="hs-mod-label">Popular Card Design (Desktop / Mobile)</div><div class="hs-mod-help">Hero Spotlight Right Thumbnail is recommended on Mobile for rich readability &amp; visual polish.</div></div>
                     <div style="display:flex;gap:14px;flex-wrap:wrap;">
                         <label>Desktop:
                             <select name="card_layout_desktop">
@@ -1264,7 +1264,7 @@ final class HomepageModularAdmin {
                 <?php
                 $sec_layouts = DesignSystemManager::get_section_card_layout_options();
                 $lat_d       = (string) ( $ds['cards']['latest_desktop_layout'] ?? hs_get_setting( 'card_layout_latest_desktop', 'inherit' ) );
-                $lat_m       = (string) ( $ds['cards']['latest_mobile_layout'] ?? hs_get_setting( 'card_layout_latest_mobile', 'spotlight_left' ) );
+                $lat_m       = (string) ( $ds['cards']['latest_mobile_layout'] ?? hs_get_setting( 'card_layout_latest_mobile', 'spotlight_right' ) );
                 ?>
                 <div class="hs-mod-row">
                     <div><div class="hs-mod-label">Latest Card Design (Desktop / Mobile)</div><div class="hs-mod-help">Applies to initial feed cards and AJAX Load More articles.</div></div>

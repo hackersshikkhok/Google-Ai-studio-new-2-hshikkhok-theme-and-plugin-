@@ -67,11 +67,11 @@ function hs_get_default_settings(): array {
 
         // Homepage Section Toggles, Card Layouts & Ordering
         'card_layout_desktop'              => 'vertical_top',
-        'card_layout_mobile'               => 'horizontal_left',
+        'card_layout_mobile'               => 'spotlight_right',
         'card_layout_popular_desktop'      => 'inherit',
-        'card_layout_popular_mobile'       => 'spotlight_left',
+        'card_layout_popular_mobile'       => 'spotlight_right',
         'card_layout_latest_desktop'       => 'inherit',
-        'card_layout_latest_mobile'        => 'spotlight_left',
+        'card_layout_latest_mobile'        => 'spotlight_right',
         'card_layout_featured_desktop'     => 'inherit',
         'card_layout_featured_mobile'      => 'inherit',
         'card_layout_tutorials_desktop'    => 'inherit',

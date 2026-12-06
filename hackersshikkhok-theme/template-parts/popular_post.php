@@ -31,7 +31,7 @@ if ( empty( $posts ) ) {
 
 $layouts = function_exists( 'hs_get_section_card_layout_settings' )
     ? hs_get_section_card_layout_settings( 'popular' )
-    : array( 'desktop' => 'vertical_top', 'mobile' => 'spotlight_left' );
+    : array( 'desktop' => 'vertical_top', 'mobile' => 'spotlight_right' );
 
 $card_opts['section_key']    = 'popular';
 $card_opts['desktop_layout'] = $layouts['desktop'];

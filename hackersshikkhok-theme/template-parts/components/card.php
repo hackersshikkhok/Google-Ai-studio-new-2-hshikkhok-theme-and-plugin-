@@ -18,7 +18,7 @@ if ( empty( $item ) ) {
 }
 
 $desktop_layout = (string) ( $opts['desktop_layout'] ?? 'vertical_top' );
-$mobile_layout  = (string) ( $opts['mobile_layout'] ?? 'horizontal_left' );
+$mobile_layout  = (string) ( $opts['mobile_layout'] ?? 'spotlight_right' );
 
 $show_thumb   = (bool) ( $opts['show_thumb'] ?? true );
 $show_excerpt = (bool) ( $opts['show_excerpt'] ?? true );
@@ -160,8 +160,8 @@ $spotlight_media_cls = ( 'compact' === $variant || 'minimal' === $variant ) ? ' 
                 <?php endif; ?>
             </div>
 
-            <div class="hs-card__metrics">
-                <?php if ( $show_metrics ) : ?>
+            <?php if ( $show_metrics ) : ?>
+                <div class="hs-card__metrics">
                     <?php if ( $pid > 0 ) : ?>
                         <button type="button"
                                 class="hs-like-btn hs-card__like-btn <?php echo $is_liked ? 'is-liked' : ''; ?>"
@@ -177,12 +177,14 @@ $spotlight_media_cls = ( 'compact' === $variant || 'minimal' === $variant ) ? ' 
 
                     <span class="hs-card__stat hs-tabular" title="Views">👁 <?php echo (int) $views; ?></span>
                     <span class="hs-card__stat hs-tabular" title="Comments">💬 <?php echo (int) $comments; ?></span>
-                <?php endif; ?>
+                </div>
+            <?php endif; ?>
 
-                <?php if ( ! empty( $opts['show_cta'] ) ) : ?>
-                    <a href="<?php echo esc_url( $url ); ?>" class="hs-card__cta" aria-label="<?php echo esc_attr( $cta_label . ': ' . $title ); ?>"><?php echo esc_html( $cta_label ); ?></a>
-                <?php else : ?>
-                    <a href="<?php echo esc_url( $url ); ?>" class="hs-card__cta hs-card__cta--spotlight-only" aria-label="<?php echo esc_attr( $cta_label . ': ' . $title ); ?>"><?php echo esc_html( $cta_label ); ?></a>
+            <?php $cta_bar_cls = ! empty( $opts['show_cta'] ) ? 'hs-card__cta-bar' : 'hs-card__cta-bar hs-card__cta--spotlight-only'; ?>
+            <div class="<?php echo esc_attr( $cta_bar_cls ); ?>">
+                <a href="<?php echo esc_url( $url ); ?>" class="hs-card__cta" aria-label="<?php echo esc_attr( $cta_label . ': ' . $title ); ?>"><?php echo esc_html( $cta_label ); ?></a>
+                <?php if ( ! empty( $item['read_min'] ) ) : ?>
+                    <span class="hs-card__read-time">⏱ <?php echo (int) $item['read_min']; ?> min read</span>
                 <?php endif; ?>
             </div>
         </div>

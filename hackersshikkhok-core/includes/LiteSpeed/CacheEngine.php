@@ -21,6 +21,9 @@ final class CacheEngine {
     private static int $current_ttl = 604800;
 
     public static function register(): void {
+        // Auto-purge stale disk + LiteSpeed server caches whenever theme/core versions change or after an upgrade.
+        add_action( 'init', array( self::class, 'maybe_purge_on_version_change' ), 0 );
+
         if ( ! (bool) Options::get( 'enabled', true ) ) {
             return;
         }
@@ -30,6 +33,36 @@ final class CacheEngine {
 
         // Capture & cache misses on template_redirect.
         add_action( 'template_redirect', array( self::class, 'maybe_start_buffer' ), 0 );
+    }
+
+    /**
+     * Automatically purge disk cache, theme transients, and send X-LiteSpeed-Purge: *
+     * before headers are sent whenever the theme or core plugin version changes or an upgrade occurred.
+     */
+    public static function maybe_purge_on_version_change(): void {
+        $theme_ver   = defined( 'HS_THEME_VERSION' ) ? (string) HS_THEME_VERSION : '0';
+        $core_ver    = defined( 'HS_CORE_VERSION' ) ? (string) HS_CORE_VERSION : '0';
+        $current_sig = $theme_ver . '|' . $core_ver;
+
+        $known_sig = (string) get_option( 'hs_lscache_known_versions', '' );
+        $pending   = (string) get_option( 'hs_lscache_pending_purge', '' );
+
+        if ( $known_sig === $current_sig && '' === $pending ) {
+            return;
+        }
+
+        delete_option( 'hs_lscache_pending_purge' );
+        update_option( 'hs_lscache_known_versions', $current_sig, true );
+
+        if ( class_exists( __NAMESPACE__ . '\\PurgeEngine' ) ) {
+            PurgeEngine::purge_all( 'Auto Purge on Version Change (' . $current_sig . ')' );
+        } elseif ( function_exists( 'hs_purge_all_caches' ) ) {
+            hs_purge_all_caches();
+        }
+
+        if ( ! headers_sent() && self::is_litespeed_server() ) {
+            header( 'X-LiteSpeed-Purge: *' );
+        }
     }
 
     public static function get_cache_root(): string {

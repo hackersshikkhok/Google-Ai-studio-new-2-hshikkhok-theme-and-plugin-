@@ -152,7 +152,7 @@ final class DesignSystemManager {
      */
     public static function get_schema_defaults(): array {
         return array(
-            'version' => '3.0.0',
+            'version' => '3.0.4',
             'tokens'  => array(
                 'preset'           => 'cyber_pro',
                 'color_mode'       => (string) hs_get_setting( 'default_color_mode', 'system' ),
@@ -177,11 +177,11 @@ final class DesignSystemManager {
             ),
             'cards' => array(
                 'desktop_layout'             => (string) hs_get_setting( 'card_layout_desktop', 'vertical_top' ),
-                'mobile_layout'              => (string) hs_get_setting( 'card_layout_mobile', 'horizontal_left' ),
+                'mobile_layout'              => in_array( (string) hs_get_setting( 'card_layout_mobile', 'spotlight_right' ), array( '', 'horizontal_left', 'spotlight_left' ), true ) ? 'spotlight_right' : (string) hs_get_setting( 'card_layout_mobile', 'spotlight_right' ),
                 'popular_desktop_layout'     => (string) hs_get_setting( 'card_layout_popular_desktop', 'inherit' ),
-                'popular_mobile_layout'      => (string) hs_get_setting( 'card_layout_popular_mobile', 'spotlight_left' ),
+                'popular_mobile_layout'      => in_array( (string) hs_get_setting( 'card_layout_popular_mobile', 'spotlight_right' ), array( '', 'horizontal_left', 'spotlight_left', 'inherit' ), true ) ? 'spotlight_right' : (string) hs_get_setting( 'card_layout_popular_mobile', 'spotlight_right' ),
                 'latest_desktop_layout'      => (string) hs_get_setting( 'card_layout_latest_desktop', 'inherit' ),
-                'latest_mobile_layout'       => (string) hs_get_setting( 'card_layout_latest_mobile', 'spotlight_left' ),
+                'latest_mobile_layout'       => in_array( (string) hs_get_setting( 'card_layout_latest_mobile', 'spotlight_right' ), array( '', 'horizontal_left', 'spotlight_left', 'inherit' ), true ) ? 'spotlight_right' : (string) hs_get_setting( 'card_layout_latest_mobile', 'spotlight_right' ),
                 'featured_desktop_layout'    => (string) hs_get_setting( 'card_layout_featured_desktop', 'inherit' ),
                 'featured_mobile_layout'     => (string) hs_get_setting( 'card_layout_featured_mobile', 'inherit' ),
                 'tutorials_desktop_layout'   => (string) hs_get_setting( 'card_layout_tutorials_desktop', 'inherit' ),
@@ -328,11 +328,46 @@ final class DesignSystemManager {
      * @return array<string,mixed>
      */
     private static function migrate_schema_if_needed( array $saved, bool $is_draft = false ): array {
+        if ( ! $is_draft && '1' !== (string) get_option( 'hs_ds_v304_migrated', '' ) ) {
+            update_option( 'hs_ds_v304_migrated', '1', true );
+            if ( defined( 'HS_MASTER_SETTINGS_OPTION' ) && function_exists( 'hs_get_all_settings' ) ) {
+                $master = hs_get_all_settings( true );
+                if ( is_array( $master ) ) {
+                    $dirty = false;
+                    foreach ( array( 'card_layout_mobile', 'card_layout_popular_mobile', 'card_layout_latest_mobile', 'card_layout_featured_mobile' ) as $mk ) {
+                        $cur_m = (string) ( $master[ $mk ] ?? '' );
+                        if ( '' === $cur_m || 'horizontal_left' === $cur_m || 'spotlight_left' === $cur_m ) {
+                            $master[ $mk ] = ( 'card_layout_featured_mobile' === $mk ) ? 'inherit' : 'spotlight_right';
+                            $dirty = true;
+                        }
+                    }
+                    if ( $dirty ) {
+                        update_option( HS_MASTER_SETTINGS_OPTION, $master );
+                    }
+                }
+            }
+        }
         if ( empty( $saved ) ) {
             return $saved;
         }
         $ver = (string) ( $saved['version'] ?? '' );
-        if ( '3.0.0' === $ver ) {
+        if ( '3.0.4' === $ver ) {
+            return $saved;
+        }
+
+        // Non-destructive upgrade from 3.0.0/3.0.1/3.0.2/3.0.3 -> 3.0.4: preserve all section order, visibility, counts, and tokens;
+        // upgrade default mobile cards to Hero-matched spotlight_right (right thumbnail + left hero text + 5px beveled card).
+        if ( in_array( $ver, array( '3.0.0', '3.0.1', '3.0.2', '3.0.3' ), true ) ) {
+            $saved['version'] = '3.0.4';
+            if ( isset( $saved['cards'] ) && is_array( $saved['cards'] ) ) {
+                foreach ( array( 'mobile_layout', 'popular_mobile_layout', 'latest_mobile_layout', 'featured_mobile_layout' ) as $ck ) {
+                    $cur_val = (string) ( $saved['cards'][ $ck ] ?? '' );
+                    if ( '' === $cur_val || 'horizontal_left' === $cur_val || 'spotlight_left' === $cur_val ) {
+                        $saved['cards'][ $ck ] = ( 'featured_mobile_layout' === $ck ) ? 'inherit' : 'spotlight_right';
+                    }
+                }
+            }
+            update_option( $is_draft ? self::OPT_DRAFT : self::OPT_LIVE, $saved, ! $is_draft );
             return $saved;
         }
 
@@ -343,7 +378,7 @@ final class DesignSystemManager {
 
         $defaults = self::get_schema_defaults();
         $merged   = self::merge_with_defaults( $saved );
-        $merged['version']                        = '3.0.0';
+        $merged['version']                        = '3.0.4';
         $merged['sections']['order']              = $defaults['sections']['order'];
         $merged['sections']['visibility']         = $defaults['sections']['visibility'];
         $merged['sidebar']['visibility']          = $defaults['sidebar']['visibility'];
@@ -626,7 +661,7 @@ final class DesignSystemManager {
             $base['responsive']['hidden_on_mobile'] = array_values( array_unique( $hidden_clean ) );
         }
 
-        $base['version'] = '3.0.0';
+        $base['version'] = '3.0.4';
         $base['meta']    = array(
             'updated_at' => gmdate( 'c' ),
             'updated_by' => get_current_user_id(),
@@ -662,11 +697,11 @@ final class DesignSystemManager {
         $master['primary_color']                = $draft['tokens']['primary'];
         $master['secondary_color']              = $draft['tokens']['secondary'];
         $master['card_layout_desktop']           = $draft['cards']['desktop_layout'] ?? 'vertical_top';
-        $master['card_layout_mobile']            = $draft['cards']['mobile_layout'] ?? 'horizontal_left';
+        $master['card_layout_mobile']            = $draft['cards']['mobile_layout'] ?? 'spotlight_right';
         $master['card_layout_popular_desktop']   = $draft['cards']['popular_desktop_layout'] ?? 'inherit';
-        $master['card_layout_popular_mobile']    = $draft['cards']['popular_mobile_layout'] ?? 'spotlight_left';
+        $master['card_layout_popular_mobile']    = $draft['cards']['popular_mobile_layout'] ?? 'spotlight_right';
         $master['card_layout_latest_desktop']    = $draft['cards']['latest_desktop_layout'] ?? 'inherit';
-        $master['card_layout_latest_mobile']     = $draft['cards']['latest_mobile_layout'] ?? 'spotlight_left';
+        $master['card_layout_latest_mobile']     = $draft['cards']['latest_mobile_layout'] ?? 'spotlight_right';
         $master['card_layout_featured_desktop']  = $draft['cards']['featured_desktop_layout'] ?? 'inherit';
         $master['card_layout_featured_mobile']   = $draft['cards']['featured_mobile_layout'] ?? 'inherit';
         $master['card_layout_tutorials_desktop'] = $draft['cards']['tutorials_desktop_layout'] ?? 'inherit';

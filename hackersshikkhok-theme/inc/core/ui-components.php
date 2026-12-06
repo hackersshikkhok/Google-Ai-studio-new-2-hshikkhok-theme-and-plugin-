@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function hs_get_card_layout_settings(): array {
     $desktop = 'vertical_top';
-    $mobile  = 'horizontal_left';
+    $mobile  = 'spotlight_right';
 
     if ( class_exists( '\\HackersShikkhok\\Theme\\Core\\DesignSystemManager' ) ) {
         $cfg = \HackersShikkhok\Theme\Core\DesignSystemManager::get_active();
@@ -29,15 +29,13 @@ function hs_get_card_layout_settings(): array {
         if ( ! empty( $cfg['cards']['mobile_layout'] ) ) {
             $mobile = (string) $cfg['cards']['mobile_layout'];
         }
-    }
-
-    if ( function_exists( 'hs_get_setting' ) ) {
+    } elseif ( function_exists( 'hs_get_setting' ) ) {
         $d_opt = (string) hs_get_setting( 'card_layout_desktop', '' );
         $m_opt = (string) hs_get_setting( 'card_layout_mobile', '' );
-        if ( '' !== $d_opt && 'vertical_top' === $desktop ) {
+        if ( '' !== $d_opt ) {
             $desktop = $d_opt;
         }
-        if ( '' !== $m_opt && 'horizontal_left' === $mobile ) {
+        if ( '' !== $m_opt && ! in_array( $m_opt, array( 'horizontal_left', 'spotlight_left' ), true ) ) {
             $mobile = $m_opt;
         }
     }
@@ -45,7 +43,7 @@ function hs_get_card_layout_settings(): array {
     $allowed = array( 'vertical_top', 'horizontal_left', 'spotlight_left', 'spotlight_right', 'compact', 'minimal', 'featured' );
     return array(
         'desktop' => in_array( $desktop, $allowed, true ) ? $desktop : 'vertical_top',
-        'mobile'  => in_array( $mobile, $allowed, true ) ? $mobile : 'horizontal_left',
+        'mobile'  => in_array( $mobile, $allowed, true ) ? $mobile : 'spotlight_right',
     );
 }
 
@@ -184,6 +182,111 @@ function hs_format_compact_time_ago( int $post_ts, int $now_ts = 0, int $post_id
 }
 
 /**
+ * Clean a single excerpt or content candidate, stripping JSON wrappers, code fences, HTML, and Markdown artifacts.
+ */
+function hs_clean_excerpt_candidate( string $raw ): string {
+    $txt = trim( $raw );
+    if ( '' === $txt ) {
+        return '';
+    }
+
+    // Remove UTF-8 BOM, fenced markdown blocks (e.g., ```json ... ```), HTML tags, and decode entities.
+    $txt = (string) preg_replace( '/^\xEF\xBB\xBF/u', '', $txt );
+    $txt = (string) preg_replace( '/^\s*```[a-zA-Z0-9_-]*\s*/u', '', $txt );
+    $txt = (string) preg_replace( '/\s*```\s*$/u', '', $txt );
+    $txt = wp_strip_all_tags( $txt, true );
+    $txt = html_entity_decode( $txt, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+    $txt = trim( $txt );
+
+    if ( '' === $txt ) {
+        return '';
+    }
+
+    // Normalize smart quotes in case wptexturize encoded JSON quotes before storage.
+    $txt_ascii_q = str_replace( array( "\xE2\x80\x9C", "\xE2\x80\x9D", '“', '”' ), '"', $txt );
+
+    // Detect raw JSON payload (e.g., AI structured JSON accidentally saved into excerpt/content)
+    $looks_json = str_starts_with( $txt_ascii_q, '{' )
+        || str_starts_with( $txt_ascii_q, '[' )
+        || 1 === preg_match( '/[\{\[]\s*"(?:title|slug|excerpt|meta_description|summary|sections|content|body)"\s*:/iu', $txt_ascii_q );
+
+    if ( $looks_json ) {
+        $decoded = json_decode( $txt_ascii_q, true );
+        if ( is_array( $decoded ) ) {
+            $priority_keys = array(
+                'excerpt', 'meta_description', 'summary', 'description', 'subtitle',
+                'subheadline', 'lead', 'intro', 'introduction', 'post_excerpt',
+                'article_summary', 'tldr', 'content', 'post_content', 'body_html',
+                'html', 'body', 'text',
+            );
+            foreach ( $priority_keys as $k ) {
+                if ( ! empty( $decoded[ $k ] ) && is_string( $decoded[ $k ] ) ) {
+                    $cleaned = hs_clean_excerpt_candidate( $decoded[ $k ] );
+                    if ( '' !== $cleaned ) {
+                        return $cleaned;
+                    }
+                }
+            }
+            foreach ( array( 'sections', 'blocks', 'paragraphs', 'chapters' ) as $arr_key ) {
+                if ( ! empty( $decoded[ $arr_key ] ) && is_array( $decoded[ $arr_key ] ) ) {
+                    foreach ( $decoded[ $arr_key ] as $sec ) {
+                        if ( is_string( $sec ) ) {
+                            $cleaned = hs_clean_excerpt_candidate( $sec );
+                            if ( '' !== $cleaned ) {
+                                return $cleaned;
+                            }
+                        } elseif ( is_array( $sec ) ) {
+                            foreach ( array( 'content', 'body', 'text', 'summary', 'paragraph', 'description' ) as $sk ) {
+                                if ( ! empty( $sec[ $sk ] ) && is_string( $sec[ $sk ] ) ) {
+                                    $cleaned = hs_clean_excerpt_candidate( $sec[ $sk ] );
+                                    if ( '' !== $cleaned ) {
+                                        return $cleaned;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            return '';
+        }
+
+        // Truncated/malformed JSON: extract nested prose field (excluding title/slug/keywords) if present.
+        if ( preg_match( '/"(?:excerpt|meta_description|summary|description|subtitle|subheadline|lead|intro|introduction|content|body|text|paragraph)"\s*:\s*"((?:\\\\.|[^"\\\\]){18,})"/iu', $txt_ascii_q, $m ) ) {
+            $inner = stripcslashes( $m[1] );
+            return hs_clean_excerpt_candidate( $inner );
+        }
+        return '';
+    }
+
+    // Strip residual Markdown headings/emphasis/backticks & collapse whitespace.
+    $txt = (string) preg_replace( '/^#{1,6}\s+/mu', '', $txt );
+    $txt = (string) preg_replace( '/[*_`~]+/u', '', $txt );
+    $txt = (string) preg_replace( '/\s+/u', ' ', $txt );
+    $txt = trim( $txt );
+
+    // Absolute safety guard against stray JSON tokens.
+    if ( str_starts_with( $txt, '{' ) || str_starts_with( $txt, '[' ) || 1 === preg_match( '/^\s*"[a-z0-9_]+"\s*:/i', $txt ) ) {
+        return '';
+    }
+    return $txt;
+}
+
+/**
+ * Extract a clean human-readable excerpt from raw excerpt + raw post content.
+ */
+function hs_extract_clean_excerpt( string $raw_excerpt, string $raw_content, int $word_limit = 16 ): string {
+    $candidate = hs_clean_excerpt_candidate( $raw_excerpt );
+    if ( '' === $candidate ) {
+        $candidate = hs_clean_excerpt_candidate( $raw_content );
+    }
+    if ( '' === $candidate ) {
+        return '';
+    }
+    return wp_trim_words( $candidate, $word_limit, '...' );
+}
+
+/**
  * Normalize a WP_Post or associative array into a unified card model.
  *
  * @param int|\WP_Post|array<string,mixed> $source
@@ -191,7 +294,7 @@ function hs_format_compact_time_ago( int $post_ts, int $now_ts = 0, int $post_id
  */
 function hs_normalize_card_item( int|\WP_Post|array $source ): array {
     if ( is_array( $source ) ) {
-        return wp_parse_args( $source, array(
+        $parsed = wp_parse_args( $source, array(
             'id'         => 0,
             'post_type'  => 'post',
             'pillar'     => 'editorial',
@@ -219,6 +322,8 @@ function hs_normalize_card_item( int|\WP_Post|array $source ): array {
             'cta_label'  => 'Read →',
             'extra'      => array(),
         ) );
+        $parsed['excerpt'] = hs_extract_clean_excerpt( (string) ( $parsed['excerpt'] ?? '' ), '', 16 );
+        return $parsed;
     }
 
     $post = is_int( $source ) ? get_post( $source ) : $source;
@@ -311,7 +416,7 @@ function hs_normalize_card_item( int|\WP_Post|array $source ): array {
         'pillar'     => $pillar,
         'title'      => get_the_title( $pid ),
         'url'        => (string) get_permalink( $pid ),
-        'excerpt'    => wp_trim_words( wp_strip_all_tags( $post->post_excerpt ?: $post->post_content ), 16, '...' ),
+        'excerpt'    => hs_extract_clean_excerpt( (string) $post->post_excerpt, (string) $post->post_content, 16 ),
         'thumb'      => $thumb,
         'thumb_id'   => $thumb_id,
         'badge'      => $badge,
