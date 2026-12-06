@@ -58,33 +58,16 @@ $notice_raw_url = trim( (string) hs_get_setting( 'top_notice_url', '/tools/' ) )
 $notice_url     = str_starts_with( $notice_raw_url, 'http' ) ? $notice_raw_url : home_url( $notice_raw_url ?: '/tools/' );
 $notice_key     = md5( $notice_badge . '|' . $notice_text . '|' . $notice_raw_url );
 
-// Mega Menu Tool Categories & Course Counts
-$verified_tools_all = class_exists( '\HackersShikkhok\Theme\Modules\Tools\UniversalToolRegistry' )
-    ? \HackersShikkhok\Theme\Modules\Tools\UniversalToolRegistry::get_verified_tools()
-    : array();
-$verified_tools_cnt = count( $verified_tools_all );
+// Mega Menu Tool Categories & Course Counts (Cached summary avoids loading 420KB registry on every page)
+$tools_summary      = function_exists( 'hs_get_tools_catalog_summary_cached' )
+    ? hs_get_tools_catalog_summary_cached()
+    : array( 'verified_count' => 0, 'pillar_counts' => array(), 'mega_quick_tools' => array() );
+$verified_tools_cnt = (int) ( $tools_summary['verified_count'] ?? 0 );
 $tool_cat_defs      = class_exists( '\HackersShikkhok\Theme\Modules\Platform\CategoryArchitecture' )
     ? \HackersShikkhok\Theme\Modules\Platform\CategoryArchitecture::get_tool_category_definitions()
     : array();
-$tool_pillar_counts = array();
-$mega_quick_tools   = array();
-
-foreach ( $verified_tools_all as $vt ) {
-    $vt_id = (string) ( $vt['id'] ?? '' );
-    if ( '' === $vt_id ) {
-        continue;
-    }
-    $pillar = (string) ( $vt['pillar'] ?? '' );
-    if ( '' === $pillar && class_exists( '\HackersShikkhok\Theme\Modules\Tools\VerifiedToolsCatalog' ) ) {
-        $pillar = \HackersShikkhok\Theme\Modules\Tools\VerifiedToolsCatalog::resolve_pillar_slug( $vt_id, (string) ( $vt['category'] ?? '' ) );
-    }
-    if ( '' !== $pillar ) {
-        $tool_pillar_counts[ $pillar ] = ( $tool_pillar_counts[ $pillar ] ?? 0 ) + 1;
-    }
-    if ( count( $mega_quick_tools ) < 4 ) {
-        $mega_quick_tools[] = $vt;
-    }
-}
+$tool_pillar_counts = is_array( $tools_summary['pillar_counts'] ?? null ) ? $tools_summary['pillar_counts'] : array();
+$mega_quick_tools   = is_array( $tools_summary['mega_quick_tools'] ?? null ) ? $tools_summary['mega_quick_tools'] : array();
 
 $courses_published = (int) ( wp_count_posts( 'hs_course' )->publish ?? 0 );
 if ( $courses_published <= 0 && class_exists( '\HackersShikkhok\Theme\Modules\LMS\VerifiedCoursesSeed' ) ) {
@@ -129,6 +112,11 @@ $search_fallback_url    = home_url( '/?s=' );
             document.documentElement.setAttribute('data-theme', mode);
             document.documentElement.classList.remove('dark', 'light');
             document.documentElement.classList.add(mode);
+            if (window.location.search && window.location.search.indexOf('_auth=') !== -1 && window.history && window.history.replaceState) {
+                var cleanUrl = new URL(window.location.href);
+                cleanUrl.searchParams.delete('_auth');
+                window.history.replaceState(null, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+            }
         } catch(e) {}
     })();
     </script>
@@ -604,8 +592,10 @@ $search_fallback_url    = home_url( '/?s=' );
             ? home_url( '/' )
             : home_url( $req_uri );
         ?>
+        <div id="hs-auth-status-msg" class="hs-auth-status-msg" role="alert" style="display:none;margin-bottom:12px;padding:10px 12px;border-radius:9px;font-size:12.5px;font-weight:700;line-height:1.45;"></div>
+
         <div class="hs-auth-pane active" id="hs-auth-pane-login">
-            <form method="post" action="<?php echo esc_url( wp_login_url() ); ?>">
+            <form id="hs-modal-login-form" method="post" action="<?php echo esc_url( wp_login_url() ); ?>">
                 <input type="hidden" name="redirect_to" id="hs-auth-redirect-to" value="<?php echo esc_url( $auth_return_url ); ?>" />
                 <div class="hs-auth-field">
                     <label for="hs-login-user">Username or Email:</label>
@@ -616,17 +606,17 @@ $search_fallback_url    = home_url( '/?s=' );
                     <input type="password" id="hs-login-pass" name="pwd" required autocomplete="current-password" />
                 </div>
                 <div class="hs-auth-meta-row">
-                    <label class="hs-auth-remember"><input type="checkbox" name="rememberme" value="forever" /> Remember me</label>
+                    <label class="hs-auth-remember"><input type="checkbox" id="hs-login-remember" name="rememberme" value="forever" checked /> Remember me</label>
                     <a href="<?php echo esc_url( wp_lostpassword_url() ); ?>" class="hs-auth-forgot">Forgot password?</a>
                 </div>
-                <button type="submit" class="hs-auth-submit hs-auth-submit--cyan hs-tap-red">
+                <button type="submit" id="hs-login-submit-btn" class="hs-auth-submit hs-auth-submit--cyan hs-tap-red">
                     Sign In &rarr;
                 </button>
             </form>
         </div>
 
         <div class="hs-auth-pane" id="hs-auth-pane-register">
-            <form method="post" action="<?php echo esc_url( wp_registration_url() ); ?>">
+            <form id="hs-modal-register-form" method="post" action="<?php echo esc_url( wp_registration_url() ); ?>">
                 <input type="hidden" name="redirect_to" id="hs-auth-reg-redirect-to" value="<?php echo esc_url( $auth_return_url ); ?>" />
                 <div class="hs-auth-field">
                     <label for="hs-reg-user">Username:</label>
@@ -636,10 +626,14 @@ $search_fallback_url    = home_url( '/?s=' );
                     <label for="hs-reg-email">Valid Email Address:</label>
                     <input type="email" id="hs-reg-email" name="user_email" required autocomplete="email" />
                 </div>
+                <div class="hs-auth-field">
+                    <label for="hs-reg-pass">Password (min 6 characters):</label>
+                    <input type="password" id="hs-reg-pass" name="user_pass" required minlength="6" autocomplete="new-password" />
+                </div>
                 <p class="hs-auth-bonus-note">
                     Create a free account to track course progress, save tools, and participate in Q&amp;A discussions.
                 </p>
-                <button type="submit" class="hs-auth-submit hs-auth-submit--magenta hs-tap-red">
+                <button type="submit" id="hs-reg-submit-btn" class="hs-auth-submit hs-auth-submit--magenta hs-tap-red">
                     Create Account &rarr;
                 </button>
             </form>
@@ -1241,6 +1235,21 @@ document.addEventListener('keydown', function(e) {
     }
 });
 
+function setHsAuthMessage(msg, isError) {
+    var box = document.getElementById('hs-auth-status-msg');
+    if (!box) return;
+    if (!msg) {
+        box.style.display = 'none';
+        box.textContent = '';
+        return;
+    }
+    box.style.display = 'block';
+    box.textContent = msg;
+    box.style.background = isError ? 'rgba(220, 38, 38, 0.14)' : 'rgba(16, 185, 129, 0.14)';
+    box.style.color = isError ? '#FCA5A5' : '#6EE7B7';
+    box.style.border = isError ? '1px solid rgba(220, 38, 38, 0.45)' : '1px solid rgba(16, 185, 129, 0.45)';
+}
+
 function openHsAuthModal(tab) {
     var toolsDd = document.getElementById('header-tools-dropdown');
     var authDd = document.getElementById('header-auth-dropdown');
@@ -1253,6 +1262,7 @@ function openHsAuthModal(tab) {
     var rReg = document.getElementById('hs-auth-reg-redirect-to');
     if (rLogin && curUrl.indexOf('wp-login') === -1) rLogin.value = curUrl;
     if (rReg && curUrl.indexOf('wp-login') === -1) rReg.value = curUrl;
+    setHsAuthMessage('', false);
     var modal = document.getElementById('hs-auth-modal-backdrop');
     if (modal) {
         modal.style.display = 'flex';
@@ -1279,5 +1289,110 @@ function switchHsAuthTab(tab) {
     if (tReg) tReg.classList.toggle('active', !isLogin);
     if (pLogin) pLogin.classList.toggle('active', isLogin);
     if (pReg) pReg.classList.toggle('active', !isLogin);
+    setHsAuthMessage('', false);
 }
+
+(function() {
+    var loginRestUrl = '<?php echo esc_url_raw( rest_url( 'hackersshikkhok/v1/auth/login' ) ); ?>';
+    var regRestUrl = '<?php echo esc_url_raw( rest_url( 'hackersshikkhok/v1/auth/register' ) ); ?>';
+
+    function redirectAfterAuth(targetUrl) {
+        try {
+            var u = new URL(targetUrl || window.location.href, window.location.origin);
+            u.searchParams.set('_auth', String(Date.now()));
+            window.location.replace(u.toString());
+        } catch (err) {
+            window.location.reload();
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        var loginForm = document.getElementById('hs-modal-login-form');
+        var regForm = document.getElementById('hs-modal-register-form');
+
+        if (loginForm) {
+            loginForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                var userEl = document.getElementById('hs-login-user');
+                var passEl = document.getElementById('hs-login-pass');
+                var remEl = document.getElementById('hs-login-remember');
+                var redirEl = document.getElementById('hs-auth-redirect-to');
+                var btn = document.getElementById('hs-login-submit-btn');
+                var origTxt = btn ? btn.textContent : 'Sign In';
+
+                setHsAuthMessage('', false);
+                if (btn) { btn.disabled = true; btn.textContent = 'Signing in...'; }
+
+                fetch(loginRestUrl, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    cache: 'no-store',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: userEl ? userEl.value.trim() : '',
+                        password: passEl ? passEl.value : '',
+                        remember: remEl ? !!remEl.checked : true,
+                        redirect_to: redirEl ? redirEl.value : window.location.href
+                    })
+                })
+                .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+                .then(function(res) {
+                    if (res.data && res.data.success) {
+                        setHsAuthMessage('Signed in as ' + (res.data.display_name || 'Member') + '. Loading your session...', false);
+                        redirectAfterAuth(res.data.redirect_url);
+                        return;
+                    }
+                    if (btn) { btn.disabled = false; btn.textContent = origTxt; }
+                    setHsAuthMessage((res.data && res.data.message) ? res.data.message : 'Invalid username or password.', true);
+                })
+                .catch(function() {
+                    if (btn) { btn.disabled = false; btn.textContent = origTxt; }
+                    loginForm.submit();
+                });
+            });
+        }
+
+        if (regForm) {
+            regForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                var userEl = document.getElementById('hs-reg-user');
+                var emailEl = document.getElementById('hs-reg-email');
+                var passEl = document.getElementById('hs-reg-pass');
+                var redirEl = document.getElementById('hs-auth-reg-redirect-to');
+                var btn = document.getElementById('hs-reg-submit-btn');
+                var origTxt = btn ? btn.textContent : 'Create Account';
+
+                setHsAuthMessage('', false);
+                if (btn) { btn.disabled = true; btn.textContent = 'Creating account...'; }
+
+                fetch(regRestUrl, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    cache: 'no-store',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: userEl ? userEl.value.trim() : '',
+                        email: emailEl ? emailEl.value.trim() : '',
+                        password: passEl ? passEl.value : '',
+                        redirect_to: redirEl ? redirEl.value : window.location.href
+                    })
+                })
+                .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+                .then(function(res) {
+                    if (res.data && res.data.success) {
+                        setHsAuthMessage('Account created! Signing you in...', false);
+                        redirectAfterAuth(res.data.redirect_url);
+                        return;
+                    }
+                    if (btn) { btn.disabled = false; btn.textContent = origTxt; }
+                    setHsAuthMessage((res.data && res.data.message) ? res.data.message : 'Could not create account. Please check your details.', true);
+                })
+                .catch(function() {
+                    if (btn) { btn.disabled = false; btn.textContent = origTxt; }
+                    regForm.submit();
+                });
+            });
+        }
+    });
+})();
 </script>

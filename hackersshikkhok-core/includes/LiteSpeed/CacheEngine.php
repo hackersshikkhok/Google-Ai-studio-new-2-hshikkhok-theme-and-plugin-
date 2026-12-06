@@ -237,10 +237,23 @@ final class CacheEngine {
             }
         }
 
-        // Exclude cookies
+        if ( isset( $_GET['_auth'] ) || isset( $_GET['loggedout'] ) ) {
+            $reason = 'auth-transition';
+            return false;
+        }
+
+        // Fast cookie check before user state so logged-in sessions never receive guest HTML
         if ( ! empty( $_COOKIE ) ) {
+            $cache_logged_in = (bool) Options::get( 'cache_logged_in', false );
+            foreach ( array_keys( $_COOKIE ) as $ck ) {
+                $ck_str = (string) $ck;
+                if ( ! $cache_logged_in && ( str_starts_with( $ck_str, 'wordpress_logged_in_' ) || str_starts_with( $ck_str, 'wordpress_sec_' ) || 'hs_logged_in' === $ck_str ) ) {
+                    $reason = 'logged-in-cookie';
+                    return false;
+                }
+            }
             foreach ( Options::get_lines( 'exclude_cookies' ) as $cookie_prefix ) {
-                if ( 'wordpress_logged_in_' === $cookie_prefix && (bool) Options::get( 'cache_logged_in', false ) ) {
+                if ( 'wordpress_logged_in_' === $cookie_prefix && $cache_logged_in ) {
                     continue;
                 }
                 if ( str_starts_with( $cookie_prefix, 'comment_author_' ) && (bool) Options::get( 'cache_commenters', true ) ) {
@@ -277,6 +290,14 @@ final class CacheEngine {
 
         $reason = '';
         if ( ! self::is_request_cacheable( $reason ) ) {
+            if ( ! headers_sent() && str_contains( $reason, 'logged-in' ) ) {
+                nocache_headers();
+                header( 'Cache-Control: no-store, no-cache, must-revalidate, max-age=0, private' );
+                header( 'Vary: Cookie' );
+                if ( self::is_litespeed_server() ) {
+                    header( 'X-LiteSpeed-Cache-Control: no-cache' );
+                }
+            }
             return;
         }
 
@@ -315,9 +336,9 @@ final class CacheEngine {
                 header( 'X-HS-Cache-Key: ' . $key );
                 header( 'X-HS-Cache-Age: ' . max( 0, $now - (int) ( $meta['created_at'] ?? $now ) ) );
             }
-            if ( (bool) Options::get( 'browser_cache_enabled', true ) ) {
-                header( 'Cache-Control: public, max-age=120, stale-while-revalidate=60' );
-            }
+            // HTML documents must revalidate via origin so login/session changes take effect immediately
+            header( 'Cache-Control: private, no-cache, must-revalidate, max-age=0' );
+            header( 'Vary: Cookie, Accept-Encoding' );
         }
 
         readfile( $html_file );
@@ -331,11 +352,18 @@ final class CacheEngine {
 
         $reason = '';
         if ( ! self::is_request_cacheable( $reason ) ) {
-            if ( (bool) Options::get( 'debug_headers', true ) && ! headers_sent() ) {
-                header( 'X-HS-Cache: BYPASS (' . $reason . ')' );
-            }
-            if ( ! headers_sent() && self::is_litespeed_server() ) {
-                header( 'X-LiteSpeed-Cache-Control: no-cache' );
+            if ( ! headers_sent() ) {
+                if ( (bool) Options::get( 'debug_headers', true ) ) {
+                    header( 'X-HS-Cache: BYPASS (' . $reason . ')' );
+                }
+                if ( str_contains( $reason, 'logged-in' ) || 'auth-transition' === $reason || 'excluded-role' === $reason ) {
+                    nocache_headers();
+                    header( 'Cache-Control: no-store, no-cache, must-revalidate, max-age=0, private' );
+                    header( 'Vary: Cookie' );
+                }
+                if ( self::is_litespeed_server() ) {
+                    header( 'X-LiteSpeed-Cache-Control: no-cache' );
+                }
             }
             return;
         }

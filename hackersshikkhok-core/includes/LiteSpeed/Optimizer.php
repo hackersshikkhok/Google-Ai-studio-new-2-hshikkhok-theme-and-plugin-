@@ -22,6 +22,7 @@ final class Optimizer {
         // Heartbeat control applies in admin, post editor, and frontend
         add_filter( 'heartbeat_settings', array( self::class, 'filter_heartbeat_settings' ), 99 );
         add_action( 'init', array( self::class, 'maybe_disable_heartbeat' ), 99 );
+        add_action( 'admin_init', array( self::class, 'maybe_sync_outdated_htaccess' ), 20 );
 
         if ( ! (bool) Options::get( 'enabled', true ) || is_admin() ) {
             return;
@@ -396,29 +397,36 @@ final class Optimizer {
 
         $lines   = array();
         $lines[] = '# BEGIN HS_LSCACHE';
+        $lines[] = '# HS_LSCACHE_V3';
         $lines[] = '<IfModule LiteSpeed>';
         $lines[] = '    CacheLookup on';
+        $lines[] = '    RewriteEngine On';
+        $lines[] = '    RewriteCond %{HTTP_COOKIE} (wordpress_logged_in_|wordpress_sec_|hs_logged_in|wp-postpass_|hs_design_preview=draft) [NC]';
+        $lines[] = '    RewriteRule .* - [E=Cache-Control:no-cache]';
         $lines[] = '</IfModule>';
         if ( (bool) Options::get( 'browser_cache_enabled', true ) ) {
             $lines[] = '<IfModule mod_expires.c>';
             $lines[] = '    ExpiresActive On';
             $lines[] = '    ExpiresByType text/css "access plus ' . $ttl . ' seconds"';
             $lines[] = '    ExpiresByType application/javascript "access plus ' . $ttl . ' seconds"';
+            $lines[] = '    ExpiresByType text/javascript "access plus ' . $ttl . ' seconds"';
             $lines[] = '    ExpiresByType image/webp "access plus ' . $ttl . ' seconds"';
+            $lines[] = '    ExpiresByType image/avif "access plus ' . $ttl . ' seconds"';
             $lines[] = '    ExpiresByType image/jpeg "access plus ' . $ttl . ' seconds"';
             $lines[] = '    ExpiresByType image/png "access plus ' . $ttl . ' seconds"';
             $lines[] = '    ExpiresByType image/svg+xml "access plus ' . $ttl . ' seconds"';
             $lines[] = '    ExpiresByType font/woff2 "access plus ' . $ttl . ' seconds"';
+            $lines[] = '    ExpiresByType application/font-woff2 "access plus ' . $ttl . ' seconds"';
             $lines[] = '</IfModule>';
             $lines[] = '<IfModule mod_headers.c>';
-            $lines[] = '    <FilesMatch "\.(css|js|webp|jpg|jpeg|png|gif|svg|woff|woff2|ico)$">';
+            $lines[] = '    <FilesMatch "\.(css|js|webp|avif|jpg|jpeg|png|gif|svg|woff|woff2|ttf|otf|ico)$">';
             $lines[] = '        Header set Cache-Control "public, max-age=' . $ttl . ', immutable"';
             $lines[] = '    </FilesMatch>';
             $lines[] = '</IfModule>';
         }
         if ( $gzip ) {
             $lines[] = '<IfModule mod_deflate.c>';
-            $lines[] = '    AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css application/javascript application/json image/svg+xml';
+            $lines[] = '    AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css application/javascript text/javascript application/json image/svg+xml font/woff2 application/font-woff2';
             $lines[] = '</IfModule>';
         }
         $lines[] = '<FilesMatch "^(wp-config\.php|wp-config\.php\.hs-bak.*|debug\.log|\.htaccess)">';
@@ -432,6 +440,20 @@ final class Optimizer {
         $lines[] = '</FilesMatch>';
         $lines[] = '# END HS_LSCACHE';
         return implode( "\n", $lines );
+    }
+
+    public static function maybe_sync_outdated_htaccess(): void {
+        if ( ! (bool) Options::get( 'htaccess_managed', 0 ) ) {
+            return;
+        }
+        $p = self::get_htaccess_path();
+        if ( ! file_exists( $p ) || ! is_writable( $p ) ) {
+            return;
+        }
+        $current = @file_get_contents( $p );
+        if ( is_string( $current ) && str_contains( $current, '# BEGIN HS_LSCACHE' ) && ! str_contains( $current, '# HS_LSCACHE_V3' ) ) {
+            self::write_htaccess_rules();
+        }
     }
 
     public static function get_htaccess_path(): string {

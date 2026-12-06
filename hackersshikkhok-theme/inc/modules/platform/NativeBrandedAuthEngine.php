@@ -38,8 +38,83 @@ final class NativeBrandedAuthEngine {
         // Register secure REST API auth routes for in-page popups
         add_action( 'rest_api_init', array( self::class, 'register_auth_endpoints' ) );
 
+        // Keep edge/LiteSpeed & browser caches strictly bypassed while logged in
+        add_action( 'wp_login', array( self::class, 'on_user_login' ), 10, 2 );
+        add_action( 'wp_logout', array( self::class, 'on_user_logout' ) );
+        add_action( 'send_headers', array( self::class, 'send_authenticated_nocache_headers' ), 1 );
+        add_action( 'template_redirect', array( self::class, 'send_authenticated_nocache_headers' ), 0 );
+
         // Fallback safety check for /wp-admin URL access
         add_action( 'init', array( self::class, 'handle_wp_admin_fallback' ), 1 );
+    }
+
+    public static function set_logged_in_flag_cookie( bool $remember = true ): void {
+        if ( headers_sent() ) {
+            return;
+        }
+        $exp = $remember ? ( time() + 14 * DAY_IN_SECONDS ) : 0;
+        setcookie( 'hs_logged_in', '1', array(
+            'expires'  => $exp,
+            'path'     => defined( 'COOKIEPATH' ) && COOKIEPATH ? COOKIEPATH : '/',
+            'domain'   => defined( 'COOKIE_DOMAIN' ) ? COOKIE_DOMAIN : '',
+            'secure'   => is_ssl(),
+            'httponly' => false,
+            'samesite' => 'Lax',
+        ) );
+    }
+
+    public static function clear_logged_in_flag_cookie(): void {
+        if ( headers_sent() ) {
+            return;
+        }
+        setcookie( 'hs_logged_in', '', array(
+            'expires'  => time() - YEAR_IN_SECONDS,
+            'path'     => defined( 'COOKIEPATH' ) && COOKIEPATH ? COOKIEPATH : '/',
+            'domain'   => defined( 'COOKIE_DOMAIN' ) ? COOKIE_DOMAIN : '',
+            'secure'   => is_ssl(),
+            'httponly' => false,
+            'samesite' => 'Lax',
+        ) );
+    }
+
+    public static function on_user_login( string $user_login, mixed $user = null ): void {
+        self::set_logged_in_flag_cookie( true );
+        if ( ! headers_sent() ) {
+            nocache_headers();
+            header( 'X-LiteSpeed-Cache-Control: no-cache' );
+        }
+    }
+
+    public static function on_user_logout(): void {
+        self::clear_logged_in_flag_cookie();
+        if ( ! headers_sent() ) {
+            nocache_headers();
+            header( 'X-LiteSpeed-Cache-Control: no-cache' );
+        }
+    }
+
+    public static function send_authenticated_nocache_headers(): void {
+        if ( is_admin() || headers_sent() ) {
+            return;
+        }
+        $has_cookie = ! empty( $_COOKIE['hs_logged_in'] );
+        if ( ! $has_cookie && ! empty( $_COOKIE ) ) {
+            foreach ( array_keys( $_COOKIE ) as $ck ) {
+                $ck_s = (string) $ck;
+                if ( str_starts_with( $ck_s, 'wordpress_logged_in_' ) || str_starts_with( $ck_s, 'wordpress_sec_' ) ) {
+                    $has_cookie = true;
+                    break;
+                }
+            }
+        }
+        if ( is_user_logged_in() || $has_cookie ) {
+            nocache_headers();
+            header( 'Cache-Control: no-store, no-cache, must-revalidate, max-age=0, private' );
+            header( 'Pragma: no-cache' );
+            header( 'Expires: Wed, 11 Jan 1984 05:00:00 GMT' );
+            header( 'X-LiteSpeed-Cache-Control: no-cache' );
+            header( 'Vary: Cookie' );
+        }
     }
 
     /**
@@ -264,20 +339,49 @@ final class NativeBrandedAuthEngine {
     }
 
     public static function rest_handle_login( \WP_REST_Request $request ): \WP_REST_Response {
+        $raw_ident = trim( (string) $request->get_param( 'username' ) );
+        $password  = (string) $request->get_param( 'password' );
+        $remember  = (bool) $request->get_param( 'remember' );
+
+        if ( '' === $raw_ident || '' === $password ) {
+            $err = new \WP_REST_Response( array(
+                'success' => false,
+                'message' => 'Please enter both your username/email and password.',
+            ), 400 );
+            $err->header( 'Cache-Control', 'no-store, no-cache, must-revalidate, private' );
+            return $err;
+        }
+
+        $login_name = $raw_ident;
+        if ( is_email( $raw_ident ) ) {
+            $by_email = get_user_by( 'email', sanitize_email( $raw_ident ) );
+            if ( $by_email instanceof \WP_User ) {
+                $login_name = $by_email->user_login;
+            }
+        } else {
+            $login_name = sanitize_user( $raw_ident, true );
+        }
+
         $creds = array(
-            'user_login'    => sanitize_user( (string) $request->get_param( 'username' ) ),
-            'user_password' => (string) $request->get_param( 'password' ),
-            'remember'      => (bool) $request->get_param( 'remember' ),
+            'user_login'    => $login_name,
+            'user_password' => $password,
+            'remember'      => $remember,
         );
 
         $user = wp_signon( $creds, is_ssl() );
 
         if ( is_wp_error( $user ) ) {
-            return new \WP_REST_Response( array(
+            $err = new \WP_REST_Response( array(
                 'success' => false,
-                'message' => $user->get_error_message(),
-            ), 400 );
+                'message' => wp_strip_all_tags( $user->get_error_message() ),
+            ), 401 );
+            $err->header( 'Cache-Control', 'no-store, no-cache, must-revalidate, private' );
+            return $err;
         }
+
+        wp_set_current_user( $user->ID );
+        wp_set_auth_cookie( $user->ID, $remember, is_ssl() );
+        self::set_logged_in_flag_cookie( $remember );
 
         $wallet = class_exists( '\HackersShikkhok\Theme\Modules\LMS\Wallet_Economy' )
             ? \HackersShikkhok\Theme\Modules\LMS\Wallet_Economy::get_wallet( $user->ID )
@@ -288,62 +392,72 @@ final class NativeBrandedAuthEngine {
             ? wp_validate_redirect( $requested, home_url( '/' ) )
             : home_url( '/' );
 
-        return new \WP_REST_Response( array(
+        $res = new \WP_REST_Response( array(
             'success'      => true,
             'message'      => 'Authentication successful. Welcome operative!',
             'user_id'      => $user->ID,
             'display_name' => $user->display_name ?: $user->user_login,
             'redirect_url' => $redirect_target,
             'wallet'       => $wallet,
+            'rest_nonce'   => wp_create_nonce( 'wp_rest' ),
         ), 200 );
+        $res->header( 'Cache-Control', 'no-store, no-cache, must-revalidate, private' );
+        $res->header( 'X-LiteSpeed-Cache-Control', 'no-cache' );
+        return $res;
     }
 
     public static function rest_handle_register( \WP_REST_Request $request ): \WP_REST_Response {
-        $username = sanitize_user( (string) $request->get_param( 'username' ) );
-        $email    = sanitize_email( (string) $request->get_param( 'email' ) );
+        $username = sanitize_user( trim( (string) $request->get_param( 'username' ) ) );
+        $email    = sanitize_email( trim( (string) $request->get_param( 'email' ) ) );
         $password = (string) $request->get_param( 'password' );
 
-        if ( empty( $username ) || empty( $email ) || empty( $password ) ) {
-            return new \WP_REST_Response( array(
+        if ( '' === $username || ! is_email( $email ) || strlen( $password ) < 6 ) {
+            $err = new \WP_REST_Response( array(
                 'success' => false,
-                'message' => 'Please provide username, valid email, and password.',
+                'message' => 'Please provide a valid username, email address, and password (at least 6 characters).',
             ), 400 );
+            $err->header( 'Cache-Control', 'no-store, no-cache, must-revalidate, private' );
+            return $err;
         }
 
         if ( username_exists( $username ) ) {
-            return new \WP_REST_Response( array(
+            $err = new \WP_REST_Response( array(
                 'success' => false,
-                'message' => 'This operative username is already registered. Please choose another.',
+                'message' => 'This username is already registered. Please choose another.',
             ), 400 );
+            $err->header( 'Cache-Control', 'no-store, no-cache, must-revalidate, private' );
+            return $err;
         }
 
         if ( email_exists( $email ) ) {
-            return new \WP_REST_Response( array(
+            $err = new \WP_REST_Response( array(
                 'success' => false,
                 'message' => 'This email is already registered. Please sign in.',
             ), 400 );
+            $err->header( 'Cache-Control', 'no-store, no-cache, must-revalidate, private' );
+            return $err;
         }
 
         $user_id = wp_create_user( $username, $password, $email );
 
         if ( is_wp_error( $user_id ) ) {
-            return new \WP_REST_Response( array(
+            $err = new \WP_REST_Response( array(
                 'success' => false,
-                'message' => $user_id->get_error_message(),
+                'message' => wp_strip_all_tags( $user_id->get_error_message() ),
             ), 400 );
+            $err->header( 'Cache-Control', 'no-store, no-cache, must-revalidate, private' );
+            return $err;
         }
 
-        // Set role to contributor
         $new_user = get_user_by( 'id', $user_id );
         if ( $new_user ) {
             $new_user->set_role( 'contributor' );
         }
 
-        // Auto sign on new operative
         wp_set_current_user( $user_id );
-        wp_set_auth_cookie( $user_id, true );
+        wp_set_auth_cookie( $user_id, true, is_ssl() );
+        self::set_logged_in_flag_cookie( true );
 
-        // Seed initial wallet balance (BDT 50.00 & 200 XP welcome bonus)
         if ( class_exists( '\HackersShikkhok\Theme\Modules\LMS\Wallet_Economy' ) ) {
             \HackersShikkhok\Theme\Modules\LMS\Wallet_Economy::get_wallet( $user_id );
         }
@@ -353,11 +467,16 @@ final class NativeBrandedAuthEngine {
             ? wp_validate_redirect( $requested, home_url( '/' ) )
             : home_url( '/' );
 
-        return new \WP_REST_Response( array(
+        $res = new \WP_REST_Response( array(
             'success'      => true,
             'message'      => 'Account created successfully! Welcome bonus credited.',
             'user_id'      => $user_id,
+            'display_name' => $new_user ? ( $new_user->display_name ?: $new_user->user_login ) : $username,
             'redirect_url' => $redirect_target,
+            'rest_nonce'   => wp_create_nonce( 'wp_rest' ),
         ), 200 );
+        $res->header( 'Cache-Control', 'no-store, no-cache, must-revalidate, private' );
+        $res->header( 'X-LiteSpeed-Cache-Control', 'no-cache' );
+        return $res;
     }
 }

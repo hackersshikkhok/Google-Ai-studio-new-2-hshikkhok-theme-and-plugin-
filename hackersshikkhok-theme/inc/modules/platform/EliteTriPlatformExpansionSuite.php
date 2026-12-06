@@ -44,7 +44,7 @@ final class EliteTriPlatformExpansionSuite {
     }
 
     public static function enqueue_assets(): void {
-        if ( is_singular() || get_query_var( 'hs_elite_center' ) || is_page() ) {
+        if ( ! empty( get_query_var( 'hs_elite_center' ) ) ) {
             wp_enqueue_style( 'dashicons' );
         }
     }

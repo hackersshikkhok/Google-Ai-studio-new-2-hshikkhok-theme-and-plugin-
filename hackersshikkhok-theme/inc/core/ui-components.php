@@ -672,3 +672,89 @@ function hs_balance_singular_content_html( string $content ): string {
 }
 add_filter( 'the_content', 'hs_balance_singular_content_html', 99 );
 
+/**
+ * Cached lightweight Tools Catalog summary (avoids loading 420KB UniversalToolRegistry on homepage/articles/header/footer).
+ *
+ * @return array{verified_count:int,pillar_counts:array<string,int>,mega_quick_tools:array<int,array<string,mixed>>,home_pool_by_pillar:array<string,array<int,array<string,mixed>>>}
+ */
+function hs_get_tools_catalog_summary_cached(): array {
+    $cache_key = 'tools_summary_v2';
+    if ( function_exists( 'hs_cache_remember' ) ) {
+        return hs_cache_remember(
+            $cache_key,
+            static function (): array {
+                return hs_build_tools_catalog_summary();
+            },
+            6 * HOUR_IN_SECONDS
+        );
+    }
+    return hs_build_tools_catalog_summary();
+}
+
+/**
+ * Build lightweight Tools Catalog summary cleanly from UniversalToolRegistry (runs once per 6 hours).
+ *
+ * @return array{verified_count:int,pillar_counts:array<string,int>,mega_quick_tools:array<int,array<string,mixed>>,home_pool_by_pillar:array<string,array<int,array<string,mixed>>>}
+ */
+function hs_build_tools_catalog_summary(): array {
+    $verified = class_exists( '\HackersShikkhok\Theme\Modules\Tools\UniversalToolRegistry' )
+        ? \HackersShikkhok\Theme\Modules\Tools\UniversalToolRegistry::get_verified_tools()
+        : array();
+
+    $tool_cat_defs = class_exists( '\HackersShikkhok\Theme\Modules\Platform\CategoryArchitecture' )
+        ? \HackersShikkhok\Theme\Modules\Platform\CategoryArchitecture::get_tool_category_definitions()
+        : array();
+
+    $pillar_counts      = array();
+    $mega_quick_tools   = array();
+    $home_pool_by_pillar = array();
+
+    foreach ( array_keys( $tool_cat_defs ) as $cat_slug ) {
+        $pillar_counts[ (string) $cat_slug ]      = 0;
+        $home_pool_by_pillar[ (string) $cat_slug ] = array();
+    }
+
+    foreach ( $verified as $vt ) {
+        $vt_id = (string) ( $vt['id'] ?? '' );
+        if ( '' === $vt_id ) {
+            continue;
+        }
+        $pillar = (string) ( $vt['pillar'] ?? '' );
+        if ( '' === $pillar && class_exists( '\HackersShikkhok\Theme\Modules\Tools\VerifiedToolsCatalog' ) ) {
+            $pillar = \HackersShikkhok\Theme\Modules\Tools\VerifiedToolsCatalog::resolve_pillar_slug( $vt_id, (string) ( $vt['category'] ?? '' ) );
+        }
+        if ( '' === $pillar ) {
+            $pillar = 'generators-utils';
+        }
+        $pillar_counts[ $pillar ] = ( $pillar_counts[ $pillar ] ?? 0 ) + 1;
+
+        $lite = array(
+            'id'               => $vt_id,
+            'name'             => (string) ( $vt['name'] ?? $vt_id ),
+            'short_desc'       => (string) ( $vt['short_desc'] ?? '' ),
+            'category'         => (string) ( $vt['category'] ?? '' ),
+            'pillar'           => $pillar,
+            '_resolved_pillar' => $pillar,
+            'icon'             => (string) ( $vt['icon'] ?? '⚡' ),
+        );
+
+        if ( count( $mega_quick_tools ) < 4 ) {
+            $mega_quick_tools[] = $lite;
+        }
+        if ( ! isset( $home_pool_by_pillar[ $pillar ] ) ) {
+            $home_pool_by_pillar[ $pillar ] = array();
+        }
+        if ( count( $home_pool_by_pillar[ $pillar ] ) < 12 ) {
+            $home_pool_by_pillar[ $pillar ][] = $lite;
+        }
+    }
+
+    return array(
+        'verified_count'      => count( $verified ),
+        'pillar_counts'       => $pillar_counts,
+        'mega_quick_tools'    => $mega_quick_tools,
+        'home_pool_by_pillar' => $home_pool_by_pillar,
+    );
+}
+
+

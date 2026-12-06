@@ -299,37 +299,23 @@ if ( $show_forum || ! empty( $sb_vis['sidebar_qa'] ) ) {
     $qa_questions = $qa_query->posts;
 }
 
-// 5. Verified Tools Pool
+// 5. Verified Tools Pool (cached lightweight summary avoids loading 420KB registry on homepage)
 $tool_cat_defs       = class_exists( '\HackersShikkhok\Theme\Modules\Platform\CategoryArchitecture' )
     ? \HackersShikkhok\Theme\Modules\Platform\CategoryArchitecture::get_tool_category_definitions()
     : array();
-$verified_tools      = class_exists( '\HackersShikkhok\Theme\Modules\Tools\UniversalToolRegistry' )
-    ? \HackersShikkhok\Theme\Modules\Tools\UniversalToolRegistry::get_verified_tools()
-    : array();
-$verified_tool_count = count( $verified_tools );
+$tools_summary       = function_exists( 'hs_get_tools_catalog_summary_cached' )
+    ? hs_get_tools_catalog_summary_cached()
+    : array( 'verified_count' => 0, 'home_pool_by_pillar' => array() );
+$verified_tool_count = (int) ( $tools_summary['verified_count'] ?? 0 );
+$cached_buckets      = is_array( $tools_summary['home_pool_by_pillar'] ?? null ) ? $tools_summary['home_pool_by_pillar'] : array();
 
 $tools_buckets = array();
 foreach ( array_keys( $tool_cat_defs ) as $cat_slug ) {
-    $tools_buckets[ $cat_slug ] = array();
+    $tools_buckets[ $cat_slug ] = array_slice( (array) ( $cached_buckets[ $cat_slug ] ?? array() ), 0, $tools_cnt );
 }
-foreach ( $verified_tools as $vt ) {
-    $vt_id = (string) ( $vt['id'] ?? '' );
-    if ( '' === $vt_id ) {
-        continue;
-    }
-    $pillar = (string) ( $vt['pillar'] ?? '' );
-    if ( '' === $pillar && class_exists( '\HackersShikkhok\Theme\Modules\Tools\VerifiedToolsCatalog' ) ) {
-        $pillar = \HackersShikkhok\Theme\Modules\Tools\VerifiedToolsCatalog::resolve_pillar_slug( $vt_id, (string) ( $vt['category'] ?? '' ) );
-    }
-    if ( '' === $pillar ) {
-        $pillar = 'generators-utils';
-    }
-    $vt['_resolved_pillar'] = $pillar;
-    if ( ! isset( $tools_buckets[ $pillar ] ) ) {
-        $tools_buckets[ $pillar ] = array();
-    }
-    if ( count( $tools_buckets[ $pillar ] ) < $tools_cnt ) {
-        $tools_buckets[ $pillar ][] = $vt;
+foreach ( $cached_buckets as $cat_slug => $bucket_items ) {
+    if ( ! isset( $tools_buckets[ $cat_slug ] ) && is_array( $bucket_items ) ) {
+        $tools_buckets[ $cat_slug ] = array_slice( $bucket_items, 0, $tools_cnt );
     }
 }
 $tools_pool = array();
@@ -423,6 +409,7 @@ $home_posts_rest = rest_url( 'hackersshikkhok/v1/home-posts' );
 ?>
 
 <main id="primary" class="site-main hs-front-page">
+<h1 class="screen-reader-text">HackersShikkhok — Cybersecurity Research, Free Courses, Community Q&amp;A &amp; Browser Developer Tools</h1>
 
 <?php
 $hs_sections = array();

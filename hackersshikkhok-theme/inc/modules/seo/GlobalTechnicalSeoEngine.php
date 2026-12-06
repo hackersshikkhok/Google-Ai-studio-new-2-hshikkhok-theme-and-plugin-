@@ -94,11 +94,10 @@ final class GlobalTechnicalSeoEngine {
             $requested_slug = sanitize_key( (string) get_post_field( 'post_name', get_the_ID() ) );
         }
 
-        $verified = class_exists( UniversalToolRegistry::class )
-            ? UniversalToolRegistry::get_verified_tools()
-            : array();
-
         if ( '' !== $requested_slug ) {
+            $verified = class_exists( UniversalToolRegistry::class )
+                ? UniversalToolRegistry::get_verified_tools()
+                : array();
             if ( isset( $verified[ $requested_slug ] ) ) {
                 $ctx['is_single_tool'] = true;
                 $ctx['slug']           = $requested_slug;
@@ -1181,9 +1180,13 @@ final class GlobalTechnicalSeoEngine {
             return;
         }
 
-        $tool_count = class_exists( UniversalToolRegistry::class )
-            ? max( 1, count( UniversalToolRegistry::get_verified_tools() ) )
-            : 118;
+        $tool_count = 118;
+        if ( function_exists( 'hs_get_tools_catalog_summary_cached' ) ) {
+            $summary    = hs_get_tools_catalog_summary_cached();
+            $tool_count = max( 1, (int) ( $summary['verified_count'] ?? 118 ) );
+        } elseif ( class_exists( UniversalToolRegistry::class ) && ( '' !== get_query_var( 'hs_tool' ) || str_starts_with( ltrim( (string) ( $GLOBALS['wp']->request ?? '' ), '/' ), 'tools' ) ) ) {
+            $tool_count = max( 1, count( UniversalToolRegistry::get_verified_tools() ) );
+        }
 
         $tool_ctx    = self::resolve_active_tool_context();
         $post_id     = is_singular() ? (int) get_the_ID() : 0;

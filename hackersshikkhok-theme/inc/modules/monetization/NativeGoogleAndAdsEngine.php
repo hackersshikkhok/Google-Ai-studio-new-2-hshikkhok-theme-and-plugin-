@@ -30,12 +30,30 @@ final class NativeGoogleAndAdsEngine {
         }
         self::$ga_printed = true;
         ?>
-        <script async src="https://www.googletagmanager.com/gtag/js?id=<?php echo esc_attr( $measurement_id ); ?>"></script>
         <script>
           window.dataLayer = window.dataLayer || [];
           function gtag(){dataLayer.push(arguments);}
           gtag('js', new Date());
           gtag('config', '<?php echo esc_js( $measurement_id ); ?>', { anonymize_ip: true });
+          (function(){
+            var loaded = false;
+            var mid = '<?php echo esc_js( $measurement_id ); ?>';
+            function loadGtag(){
+              if (loaded) return;
+              loaded = true;
+              var s = document.createElement('script');
+              s.async = true;
+              s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(mid);
+              document.head.appendChild(s);
+              ['pointerdown','touchstart','scroll','keydown','mousemove'].forEach(function(evt){
+                window.removeEventListener(evt, loadGtag);
+              });
+            }
+            ['pointerdown','touchstart','scroll','keydown','mousemove'].forEach(function(evt){
+              window.addEventListener(evt, loadGtag, { passive: true, once: true });
+            });
+            setTimeout(loadGtag, 4500);
+          })();
         </script>
         <?php
     }

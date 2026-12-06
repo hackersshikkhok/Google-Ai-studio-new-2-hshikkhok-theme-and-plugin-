@@ -6,10 +6,10 @@
 declare(strict_types=1);
 
 $hs_verified_tools_count = 35;
-if ( class_exists( '\HackersShikkhok\Theme\Modules\Tools\UniversalToolRegistry' ) ) {
-    $hs_tool_stats = \HackersShikkhok\Theme\Modules\Tools\UniversalToolRegistry::get_quarantine_stats();
-    if ( ! empty( $hs_tool_stats['verified_active'] ) ) {
-        $hs_verified_tools_count = (int) $hs_tool_stats['verified_active'];
+if ( function_exists( 'hs_get_tools_catalog_summary_cached' ) ) {
+    $hs_tools_summary = hs_get_tools_catalog_summary_cached();
+    if ( ! empty( $hs_tools_summary['verified_count'] ) ) {
+        $hs_verified_tools_count = (int) $hs_tools_summary['verified_count'];
     }
 }
 ?>
@@ -93,8 +93,14 @@ if ( class_exists( '\HackersShikkhok\Theme\Modules\Tools\UniversalToolRegistry' 
     </div>
 </footer>
 
-<!-- Cyber AI Chatbot Drawer / Modal -->
-<?php get_template_part( 'template-parts/ai-chatbot-modal' ); ?>
+<!-- Cyber AI Chatbot Drawer / Modal (Lazy-rendered on logged-in / academy / assistant routes) -->
+<?php
+if ( hs_is_module_enabled( 'enable_ai_tutor' )
+    && ( is_user_logged_in() || is_singular( array( 'hs_course', 'hs_cyber_lab' ) ) || is_page( array( 'academy', 'dashboard', 'ai-assistant' ) ) )
+) {
+    get_template_part( 'template-parts/ai-chatbot-modal' );
+}
+?>
 
 <!-- Unified Mobile App Bottom Navigation Dock -->
 <?php get_template_part( 'template-parts/mobile-nav' ); ?>

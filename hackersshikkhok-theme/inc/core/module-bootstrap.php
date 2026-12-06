@@ -22,6 +22,13 @@ final class ModuleBootstrap {
         }
         self::$booted = true;
 
+        $req_uri         = isset( $_SERVER['REQUEST_URI'] ) ? (string) $_SERVER['REQUEST_URI'] : '';
+        $is_api_or_admin = is_admin()
+            || wp_doing_ajax()
+            || wp_doing_cron()
+            || ( defined( 'REST_REQUEST' ) && REST_REQUEST )
+            || str_contains( $req_uri, '/wp-json/' );
+
         // 1. Core Diagnostics, Cache & Taxonomy Governance (always lightweight)
         DiagnosticInspector::register();
         CacheCompatibilityManager::register();
@@ -58,14 +65,16 @@ final class ModuleBootstrap {
         if ( hs_is_module_enabled( 'mod_academy_lms' ) ) {
             self::safe_boot( 'VerifiedCoursesSeed', array( \HackersShikkhok\Theme\Modules\LMS\VerifiedCoursesSeed::class, 'register' ) );
             self::safe_boot( 'CyberAcademyLmsEngine', array( \HackersShikkhok\Theme\Modules\LMS\CyberAcademyLmsEngine::class, 'register' ) );
-            self::safe_boot( 'CourseContentImporter', array( \HackersShikkhok\Theme\Modules\LMS\CourseContentImporter::class, 'register' ) );
             self::safe_boot( 'Course_Manager', array( \HackersShikkhok\Theme\Modules\LMS\Course_Manager::class, 'register' ) );
             self::safe_boot( 'SVG_Annotator', array( \HackersShikkhok\Theme\Modules\LMS\SVG_Annotator::class, 'register' ) );
-            self::safe_boot( 'Bulk_Course_Importer', array( \HackersShikkhok\Theme\Modules\LMS\Bulk_Course_Importer::class, 'register' ) );
             self::safe_boot( 'Theming_Engine', array( \HackersShikkhok\Theme\Modules\LMS\Theming_Engine::class, 'register' ) );
-            self::safe_boot( 'Certificate_Engine', array( \HackersShikkhok\Theme\Modules\LMS\Certificate_Engine::class, 'register' ) );
+            if ( $is_api_or_admin ) {
+                self::safe_boot( 'CourseContentImporter', array( \HackersShikkhok\Theme\Modules\LMS\CourseContentImporter::class, 'register' ) );
+                self::safe_boot( 'Bulk_Course_Importer', array( \HackersShikkhok\Theme\Modules\LMS\Bulk_Course_Importer::class, 'register' ) );
+                self::safe_boot( 'Certificate_Engine', array( \HackersShikkhok\Theme\Modules\LMS\Certificate_Engine::class, 'register' ) );
+            }
         }
-        if ( hs_is_module_enabled( 'mod_ctf_engine' ) ) {
+        if ( $is_api_or_admin && hs_is_module_enabled( 'mod_ctf_engine' ) ) {
             self::safe_boot( 'CTF_Engine', array( \HackersShikkhok\Theme\Modules\LMS\CTF_Engine::class, 'register' ) );
         }
         if ( hs_is_module_enabled( 'mod_wallet_economy' ) ) {
@@ -80,7 +89,7 @@ final class ModuleBootstrap {
         if ( hs_is_module_enabled( 'enable_content_lock' ) ) {
             self::safe_boot( 'Content_Protection_Lock', array( \HackersShikkhok\Theme\Modules\Security\Content_Protection_Lock::class, 'register' ) );
         }
-        if ( hs_is_module_enabled( 'enable_video_shield' ) ) {
+        if ( $is_api_or_admin && hs_is_module_enabled( 'enable_video_shield' ) ) {
             self::safe_boot( 'Video_Stream_Shield', array( \HackersShikkhok\Theme\Modules\LMS\Video_Stream_Shield::class, 'register' ) );
         }
         if ( hs_is_module_enabled( 'mod_security_saas' ) ) {
@@ -127,8 +136,10 @@ final class ModuleBootstrap {
             self::safe_boot( 'EcosystemControlCenter', array( \HackersShikkhok\Theme\Modules\Platform\EcosystemControlCenter::class, 'register' ) );
         }
         if ( hs_is_module_enabled( 'mod_device_games_lab' ) ) {
-            self::safe_boot( 'HardwareAndIotEngine', array( \HackersShikkhok\Theme\Modules\Platform\HardwareAndIotEngine::class, 'register' ) );
-            self::safe_boot( 'EngineeringAndCncLab', array( \HackersShikkhok\Theme\Modules\Platform\EngineeringAndCncLab::class, 'register' ) );
+            if ( $is_api_or_admin ) {
+                self::safe_boot( 'HardwareAndIotEngine', array( \HackersShikkhok\Theme\Modules\Platform\HardwareAndIotEngine::class, 'register' ) );
+                self::safe_boot( 'EngineeringAndCncLab', array( \HackersShikkhok\Theme\Modules\Platform\EngineeringAndCncLab::class, 'register' ) );
+            }
             self::safe_boot( 'EliteTriPlatformExpansionSuite', array( \HackersShikkhok\Theme\Modules\Platform\EliteTriPlatformExpansionSuite::class, 'register' ) );
             self::safe_boot( 'LabPeaksControllerStore', array( \HackersShikkhok\Theme\Modules\Platform\LabPeaksControllerStore::class, 'register' ) );
         }

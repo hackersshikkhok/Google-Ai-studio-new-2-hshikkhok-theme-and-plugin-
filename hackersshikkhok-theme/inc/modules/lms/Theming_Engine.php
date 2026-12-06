@@ -177,7 +177,10 @@ final class Theming_Engine {
     }
 
     public static function enqueue_theming_assets(): void {
-        wp_localize_script( 'hs-cyber-lms', 'HS_THEMING_DATA', array(
+        if ( ! wp_script_is( 'hs-theming-engine', 'enqueued' ) ) {
+            return;
+        }
+        wp_localize_script( 'hs-theming-engine', 'HS_THEMING_DATA', array(
             'categories'   => self::THEME_CONFIGS,
             'powerLevels'  => self::POWER_LEVELS,
             'restUrl'      => esc_url_raw( rest_url( 'lms/v1/theming/' ) ),

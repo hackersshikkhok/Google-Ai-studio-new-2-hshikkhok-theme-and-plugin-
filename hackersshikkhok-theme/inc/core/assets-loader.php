@@ -57,10 +57,25 @@ add_action( 'wp_enqueue_scripts', static function (): void {
         wp_dequeue_style( 'global-styles' );
     }
 
-    // Inject dynamic theme & Design System variables (Draft when Preview active, otherwise Live)
+    // Strip unused WordPress frontend JS overhead (wp-embed, comment-reply off single posts, jquery-migrate)
+    wp_deregister_script( 'wp-embed' );
+    if ( ! is_singular() ) {
+        wp_dequeue_script( 'comment-reply' );
+    }
+    if ( ! is_customize_preview() ) {
+        $wp_scripts = wp_scripts();
+        if ( isset( $wp_scripts->registered['jquery'] ) && is_array( $wp_scripts->registered['jquery']->deps ) ) {
+            $wp_scripts->registered['jquery']->deps = array_diff(
+                $wp_scripts->registered['jquery']->deps,
+                array( 'jquery-migrate' )
+            );
+        }
+    }
+
+    // Inject dynamic theme & Design System variables onto critical hs-hub-2040 handle (so hs-design-tokens can load async on homepage)
     if ( class_exists( '\HackersShikkhok\Theme\Core\DesignSystemManager' ) ) {
         wp_add_inline_style(
-            'hs-design-tokens',
+            'hs-hub-2040',
             \HackersShikkhok\Theme\Core\DesignSystemManager::get_inline_css_variables()
         );
     } else {
@@ -68,7 +83,7 @@ add_action( 'wp_enqueue_scripts', static function (): void {
         $secondary = sanitize_hex_color( (string) hs_get_setting( 'secondary_color', '#4F46E5' ) ) ?: '#4F46E5';
         $accent    = sanitize_hex_color( (string) hs_get_setting( 'accent_color', '#0F766E' ) ) ?: '#0F766E';
         wp_add_inline_style(
-            'hs-design-tokens',
+            'hs-hub-2040',
             ":root{--hs-neon:{$primary};--hs-secondary:{$secondary};--hs-neon-blue:{$accent};}"
         );
     }
@@ -198,9 +213,50 @@ add_action( 'admin_enqueue_scripts', static function ( string $hook ): void {
     }
 } );
 
-// Preload singular LCP featured image early in <head> for instant FCP/LCP
+// Preload homepage hero & singular LCP featured image early in <head> for instant FCP/LCP
 add_action( 'wp_head', static function (): void {
-    if ( is_admin() || is_feed() || ! is_singular() ) {
+    if ( is_admin() || is_feed() ) {
+        return;
+    }
+    if ( is_front_page() ) {
+        $lcp_url = function_exists( 'hs_cache_remember' )
+            ? hs_cache_remember(
+                'home_lcp_thumb_v1',
+                static function (): string {
+                    $post_types = array( 'post', 'tutorials', 'cyber', 'device_review', 'tech_news' );
+                    $sticky     = array_values( array_filter( array_map( 'intval', (array) get_option( 'sticky_posts', array() ) ) ) );
+                    $pids       = ! empty( $sticky ) ? get_posts( array(
+                        'post__in'       => $sticky,
+                        'orderby'        => 'post__in',
+                        'post_type'      => $post_types,
+                        'post_status'    => 'publish',
+                        'posts_per_page' => 1,
+                        'fields'         => 'ids',
+                        'no_found_rows'  => true,
+                    ) ) : array();
+                    if ( empty( $pids ) ) {
+                        $pids = get_posts( array(
+                            'post_type'      => $post_types,
+                            'post_status'    => 'publish',
+                            'posts_per_page' => 1,
+                            'orderby'        => 'date',
+                            'order'          => 'DESC',
+                            'fields'         => 'ids',
+                            'no_found_rows'  => true,
+                        ) );
+                    }
+                    $first_id = ! empty( $pids ) ? (int) $pids[0] : 0;
+                    return $first_id > 0 ? (string) get_the_post_thumbnail_url( $first_id, 'medium_large' ) : '';
+                },
+                600
+            )
+            : '';
+        if ( is_string( $lcp_url ) && '' !== $lcp_url ) {
+            echo '<link rel="preload" as="image" href="' . esc_url( $lcp_url ) . '" fetchpriority="high" />' . "\n";
+        }
+        return;
+    }
+    if ( ! is_singular() ) {
         return;
     }
     $pid      = (int) get_the_ID();
@@ -213,12 +269,15 @@ add_action( 'wp_head', static function (): void {
     }
 }, 3 );
 
-// Make Google Fonts + legacy theme stylesheets non-render-blocking (zero FOUC because hs-2040-hub.css + hs-design-tokens.css cover critical shell)
+// Make Google Fonts + legacy theme stylesheets non-render-blocking (on homepage hs-design-tokens also loads async since hs-hub-2040 covers shell tokens)
 add_filter( 'style_loader_tag', static function ( string $tag, string $handle, string $href ): string {
     if ( is_admin() ) {
         return $tag;
     }
     $async_handles = array( 'hs-google-fonts', 'hs-theme-style', 'hs-theme-layout', 'hs-cyber-lms' );
+    if ( is_front_page() ) {
+        $async_handles[] = 'hs-design-tokens';
+    }
     if ( in_array( $handle, $async_handles, true ) || str_contains( $href, 'fonts.googleapis.com' ) ) {
         if ( str_contains( $tag, 'onload=' ) ) {
             return $tag;
