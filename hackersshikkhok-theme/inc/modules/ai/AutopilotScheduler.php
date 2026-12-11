@@ -35,7 +35,7 @@ final class AutopilotScheduler {
     public static function get_global_guard(): array {
         $defaults = array(
             'adsense_pre_approval_mode' => true,
-            'global_daily_cap'          => 10,
+            'global_daily_cap'          => 4,
             'jitter_minutes'            => 5,
             'enforce_thumbnail'         => true,
             'enforce_internal_links'    => true,
@@ -64,12 +64,23 @@ final class AutopilotScheduler {
             'bot_cybersecurity',
             'bot_web_dev',
             'bot_ai_auto',
+            'bot_linux_net',
+            'bot_coding',
+            'bot_software',
+            'bot_career',
+            'bot_device_review',
+            'bot_device_price',
             'bot_tech_news',
             'bot_troubleshooting',
             'bot_code_library',
             'bot_projects',
             'bot_cyber_guides',
             'bot_qa_forum',
+            'bot_cloud_devops',
+            'bot_mobile_hardware',
+            'bot_resources',
+            'bot_video_briefing',
+            'bot_cyber_lab',
         );
     }
 
@@ -81,14 +92,18 @@ final class AutopilotScheduler {
             $saved = array();
         }
 
-        $merged = array();
+        $guard           = self::get_global_guard();
+        $pre_approval    = ! empty( $guard['adsense_pre_approval_mode'] );
+        $merged          = array();
         foreach ( $profiles as $bot_id => $p ) {
-            $cfg = isset( $saved[ $bot_id ] ) && is_array( $saved[ $bot_id ] ) ? $saved[ $bot_id ] : array();
+            $cfg          = isset( $saved[ $bot_id ] ) && is_array( $saved[ $bot_id ] ) ? $saved[ $bot_id ] : array();
+            $fallback_mod = $pre_approval ? 'pending' : (string) ( $p['default_mode'] ?? 'pending' );
+            $raw_mode     = (string) ( $cfg['publish_mode'] ?? $fallback_mod );
             $merged[ $bot_id ] = array(
                 'enabled'            => array_key_exists( 'enabled', $cfg ) ? (bool) $cfg['enabled'] : in_array( $bot_id, $default_enabled, true ),
                 'interval_minutes'   => max( 15, (int) ( $cfg['interval_minutes'] ?? $p['default_interval'] ) ),
                 'daily_cap'          => max( 1, min( 20, (int) ( $cfg['daily_cap'] ?? $p['default_cap'] ) ) ),
-                'publish_mode'       => in_array( (string) ( $cfg['publish_mode'] ?? $p['default_mode'] ), array( 'draft', 'pending', 'schedule', 'auto_publish' ), true ) ? (string) ( $cfg['publish_mode'] ?? $p['default_mode'] ) : 'auto_publish',
+                'publish_mode'       => in_array( $raw_mode, array( 'draft', 'pending', 'schedule', 'auto_publish' ), true ) ? $raw_mode : 'pending',
                 'language'           => in_array( (string) ( $cfg['language'] ?? $p['default_lang'] ), array( 'bn', 'en', 'bilingual' ), true ) ? (string) ( $cfg['language'] ?? $p['default_lang'] ) : 'bilingual',
                 'min_score'          => max( 70, min( 99, (int) ( $cfg['min_score'] ?? $p['min_score'] ) ) ),
                 'search_grounding'   => array_key_exists( 'search_grounding', $cfg ) ? (bool) $cfg['search_grounding'] : (bool) $p['search_grounding'],

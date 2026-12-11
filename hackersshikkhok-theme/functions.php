@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-define( 'HS_THEME_VERSION', '7.9.8' );
+define( 'HS_THEME_VERSION', '7.9.16' );
 define( 'HS_THEME_DIR', get_template_directory() );
 define( 'HS_THEME_URI', get_template_directory_uri() );
 

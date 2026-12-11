@@ -54,18 +54,19 @@ $vis = static function ( string $key, string $legacy_setting = '' ) use ( $ds_vi
     return true;
 };
 
-$show_stories   = $vis( 'stories_bar', 'enable_stories_bar' );
-$show_hero      = $vis( 'hero_trending', 'home_show_trending_slider' );
-$show_search    = $vis( 'search_bar', 'home_show_search_bar' );
-$show_notices   = $vis( 'notice_bar' );
-$show_spotlight = $vis( 'featured_spotlight' );
-$show_popular   = $vis( 'popular_posts', 'home_show_popular_posts' );
-$show_latest    = $vis( 'latest_split_hub', 'home_show_latest_feed' );
-$show_tools     = $vis( 'tools_showcase', 'home_show_featured_tools' );
-$show_courses   = $vis( 'academy_showcase', 'home_show_academy_courses' );
-$show_forum     = $vis( 'community_forum', 'home_show_qa_showcase' );
-$show_pillars   = $vis( 'pillars_directory', 'home_show_categories' );
-$show_pulse     = $vis( 'tech_hardware_pulse' );
+$show_hero_cmd    = $vis( 'hero_search_command' );
+$show_stories     = $vis( 'stories_bar', 'enable_stories_bar' );
+$show_hero        = $vis( 'hero_trending', 'home_show_trending_slider' );
+$show_search      = $vis( 'search_bar', 'home_show_search_bar' );
+$show_notices     = $vis( 'notice_bar' );
+$show_spotlight   = $vis( 'featured_spotlight' );
+$show_popular     = $vis( 'popular_posts', 'home_show_popular_posts' );
+$show_latest      = $vis( 'latest_split_hub', 'home_show_latest_feed' );
+$show_tools       = $vis( 'tools_showcase', 'home_show_featured_tools' );
+$show_courses     = $vis( 'academy_showcase', 'home_show_academy_courses' );
+$show_forum       = $vis( 'community_forum', 'home_show_qa_showcase' );
+$show_pillars     = $vis( 'pillars_directory', 'home_show_categories' );
+$show_pulse       = $vis( 'tech_hardware_pulse' );
 $show_tutorials   = $vis( 'tutorials_grid', 'home_show_tutorials' );
 $show_video       = $vis( 'video_hub', 'home_show_video_hub' );
 $show_leaderboard = $vis( 'community_leaderboard', 'home_show_leaderboard_section' );
@@ -124,6 +125,7 @@ $v_tutorials = (string) ( $ds_cards['tutorials_variant'] ?? 'standard' );
 $sticky_sidebar = ! isset( $ds_resp['sticky_sidebar'] ) || (bool) $ds_resp['sticky_sidebar'];
 
 $default_order = array(
+    'hero_search_command',
     'featured_spotlight',
     'popular_posts',
     'latest_split_hub',
@@ -131,13 +133,13 @@ $default_order = array(
     'community_forum',
     'tools_showcase',
     'academy_showcase',
+    'tech_hardware_pulse',
+    'tutorials_grid',
     'community_leaderboard',
     'stories_bar',
     'hero_trending',
     'search_bar',
     'notice_bar',
-    'tech_hardware_pulse',
-    'tutorials_grid',
     'video_hub',
     'author_cta',
 );
@@ -150,6 +152,9 @@ foreach ( $default_order as $dsec ) {
         $section_order[] = $dsec;
     }
 }
+
+// Track all rendered editorial IDs across homepage sections so zero posts repeat across sections
+$hs_rendered_post_ids = array();
 
 // 1. Featured Spotlight Posts (Honors Selected Category + Pinned Post IDs from Admin)
 $spotlight_posts  = array();
@@ -210,17 +215,21 @@ if ( $show_spotlight ) {
         ) );
         $spotlight_posts = array_merge( $spotlight_posts, $extra );
     }
+
+    foreach ( $spotlight_posts as $sp ) {
+        $hs_rendered_post_ids[] = (int) $sp->ID;
+    }
 }
 
-// 2. Popular Articles Pool
+// 2. Popular Articles Pool (deduplicated against Spotlight)
 $popular_posts = array();
 if ( $show_popular || ! empty( $sb_vis['sidebar_popular'] ) ) {
-    $popular_ids = hs_cache_remember(
-        'front_popular_ids_' . $pop_cnt,
-        static function () use ( $w_likes, $w_comms, $w_views, $pop_cnt ): array {
+    $popular_pool_ids = hs_cache_remember(
+        'front_popular_pool_v2',
+        static function () use ( $w_likes, $w_comms, $w_views ): array {
             $candidate_ids = get_posts( array(
                 'post_type'              => array( 'post', 'tutorials', 'cyber', 'device_review', 'tech_news' ),
-                'posts_per_page'         => 35,
+                'posts_per_page'         => 40,
                 'post_status'            => 'publish',
                 'fields'                 => 'ids',
                 'no_found_rows'          => true,
@@ -238,9 +247,11 @@ if ( $show_popular || ! empty( $sb_vis['sidebar_popular'] ) ) {
                     + ( (int) get_post_meta( $pid, 'hs_views_count', true ) * $w_views );
             }
             arsort( $scores );
-            return array_slice( array_keys( $scores ), 0, $pop_cnt );
+            return array_slice( array_keys( $scores ), 0, 20 );
         }
     );
+    $deduped_pop_ids = array_values( array_diff( array_map( 'intval', (array) $popular_pool_ids ), $hs_rendered_post_ids ) );
+    $popular_ids     = array_slice( ! empty( $deduped_pop_ids ) ? $deduped_pop_ids : (array) $popular_pool_ids, 0, $pop_cnt );
     if ( ! empty( $popular_ids ) ) {
         $popular_posts = get_posts( array(
             'post__in'       => $popular_ids,
@@ -250,10 +261,13 @@ if ( $show_popular || ! empty( $sb_vis['sidebar_popular'] ) ) {
             'post_status'    => 'publish',
             'no_found_rows'  => true,
         ) );
+        foreach ( $popular_posts as $pp_item ) {
+            $hs_rendered_post_ids[] = (int) $pp_item->ID;
+        }
     }
 }
 
-// 3. Latest Editorial Feed
+// 3. Latest Editorial Feed (deduplicated against Spotlight & Popular)
 $latest_paged = max( 1, (int) ( $_GET['latest_page'] ?? 1 ) );
 $default_sort = sanitize_key( (string) ( $ds_sections['latest_sort'] ?? 'date' ) );
 $active_sort  = isset( $_GET['latest_sort'] ) ? sanitize_key( (string) wp_unslash( $_GET['latest_sort'] ) ) : $default_sort;
@@ -268,6 +282,9 @@ $latest_args = array(
     'paged'               => $latest_paged,
     'ignore_sticky_posts' => true,
 );
+if ( ! empty( $hs_rendered_post_ids ) ) {
+    $latest_args['post__not_in'] = array_values( array_unique( $hs_rendered_post_ids ) );
+}
 if ( 'views' === $active_sort ) {
     $latest_args['meta_key'] = 'hs_views_count';
     $latest_args['orderby']  = 'meta_value_num';
@@ -284,6 +301,11 @@ if ( 'views' === $active_sort ) {
     $latest_args['order']   = 'DESC';
 }
 $latest_query = new \WP_Query( $latest_args );
+foreach ( (array) $latest_query->posts as $lp_item ) {
+    if ( $lp_item instanceof \WP_Post ) {
+        $hs_rendered_post_ids[] = (int) $lp_item->ID;
+    }
+}
 
 // 4. Community Q&A Highlights
 $qa_questions = array();
@@ -382,37 +404,91 @@ if ( $show_courses ) {
     }
 }
 
-// 7. Tech & Hardware Pulse + Tutorials Queries
+// 7. Tech & Hardware Pulse + Tutorials Queries (deduplicated)
 $pulse_posts = array();
 if ( $show_pulse ) {
-    $pulse_posts = get_posts( array(
+    $pulse_args = array(
         'post_type'      => array( 'tech_news', 'device_review', 'device_price' ),
         'post_status'    => 'publish',
         'posts_per_page' => max( 8, $pulse_cnt * 2 ),
         'orderby'        => 'date',
         'order'          => 'DESC',
         'no_found_rows'  => true,
-    ) );
+    );
+    if ( ! empty( $hs_rendered_post_ids ) ) {
+        $pulse_args['post__not_in'] = array_values( array_unique( $hs_rendered_post_ids ) );
+    }
+    $pulse_posts = get_posts( $pulse_args );
+    foreach ( $pulse_posts as $p_item ) {
+        $hs_rendered_post_ids[] = (int) $p_item->ID;
+    }
 }
 
 $tutorials_query = null;
 if ( $show_tutorials ) {
-    $tutorials_query = new \WP_Query( array(
+    $tut_args = array(
         'post_type'      => array( 'tutorials', 'post' ),
         'posts_per_page' => $tutorials_cnt,
         'post_status'    => 'publish',
         'no_found_rows'  => true,
-    ) );
+    );
+    if ( ! empty( $hs_rendered_post_ids ) ) {
+        $tut_args['post__not_in'] = array_values( array_unique( $hs_rendered_post_ids ) );
+    }
+    $tutorials_query = new \WP_Query( $tut_args );
 }
 
-$home_posts_rest = rest_url( 'hackersshikkhok/v1/home-posts' );
+$home_posts_rest   = rest_url( 'hackersshikkhok/v1/home-posts' );
+$courses_published = count( $academy_courses );
+$hero_kicker       = (string) hs_get_setting( 'home_hero_kicker', 'CYBERSECURITY · DEV TOOLS · ACADEMY' );
+$hero_title        = (string) hs_get_setting( 'home_hero_title', 'Cybersecurity Research, Verified Browser Tools & Free Courses' );
+$hero_subtitle     = (string) hs_get_setting( 'home_hero_subtitle', 'Practical engineering articles, free interactive courses, peer Q&A, and 100% browser-private developer utilities.' );
 ?>
 
 <main id="primary" class="site-main hs-front-page">
-<h1 class="screen-reader-text">HackersShikkhok — Cybersecurity Research, Free Courses, Community Q&amp;A &amp; Browser Developer Tools</h1>
+<?php if ( ! $show_hero_cmd ) : ?>
+    <h1 class="screen-reader-text">HackersShikkhok — Cybersecurity Research, Free Courses, Community Q&amp;A &amp; Browser Developer Tools</h1>
+<?php endif; ?>
 
 <?php
 $hs_sections = array();
+
+$hs_sections['hero_search_command'] = static function () use ( $show_hero_cmd, $hero_kicker, $hero_title, $hero_subtitle, $verified_tool_count, $courses_published ): void {
+    if ( ! $show_hero_cmd ) {
+        return;
+    }
+    $tools_display = $verified_tool_count > 0 ? number_format( $verified_tool_count ) . '+ Tools' : 'Verified Tools';
+    $courses_disp  = $courses_published > 0 ? number_format( $courses_published ) . '+ Free Courses' : 'Free Courses';
+    ?>
+    <section id="hs-hero-command-sec" class="hs-hub-section hs-sec-hero_search_command" aria-label="Platform Authority Hero and Live Search">
+        <div class="hs-hero-authority">
+            <div class="hs-hero-auth-head">
+                <div class="hs-hero-auth-copy">
+                    <div class="hs-hero-auth-kicker"><?php echo esc_html( $hero_kicker ); ?></div>
+                    <h1 class="hs-hero-auth-title"><?php echo esc_html( $hero_title ); ?></h1>
+                    <p class="hs-hero-auth-sub"><?php echo esc_html( $hero_subtitle ); ?></p>
+                </div>
+                <div class="hs-hero-auth-stats" aria-label="Platform Trust Metrics">
+                    <span class="hs-hero-stat-chip">⚡ <?php echo esc_html( $tools_display ); ?> · Zero Server Upload</span>
+                    <span class="hs-hero-stat-chip">🎓 <?php echo esc_html( $courses_disp ); ?></span>
+                    <span class="hs-hero-stat-chip">💬 Verified Q&amp;A</span>
+                </div>
+            </div>
+
+            <div class="hs-hero-auth-search">
+                <?php get_template_part( 'template-parts/search-box', null, array( 'mode' => 'home_card' ) ); ?>
+            </div>
+
+            <nav class="hs-hero-quick-links" aria-label="Quick Platform Hubs">
+                <a href="<?php echo esc_url( home_url( '/tools/' ) ); ?>" class="hs-hero-qlink hs-hero-qlink--tools">⚡ Explore Tools</a>
+                <a href="<?php echo esc_url( home_url( '/courses/' ) ); ?>" class="hs-hero-qlink hs-hero-qlink--academy">🎓 Free Courses</a>
+                <a href="<?php echo esc_url( home_url( '/categories/' ) ); ?>" class="hs-hero-qlink hs-hero-qlink--editorial">📘 Knowledge Pillars</a>
+                <a href="<?php echo esc_url( home_url( '/forum/' ) ); ?>" class="hs-hero-qlink hs-hero-qlink--community">💬 Community Q&amp;A</a>
+            </nav>
+        </div>
+    </section>
+    <?php
+};
 
 $hs_sections['stories_bar'] = static function () use ( $show_stories ): void {
     if ( $show_stories && is_user_logged_in() ) {
@@ -901,7 +977,7 @@ if ( class_exists( '\HackersShikkhok\Theme\Modules\Monetization\AdSenseAutomatio
         var dateHtml = p.date_human ? '<span class="hs-card__date hs-card__date--spotlight-only" title="Published Date"><span aria-hidden="true">📅</span><span>' + esc(p.date_human) + '</span></span>' : '';
         var timeHtml = p.time_ago ? '<span class="hs-card__time"><span class="hs-card__time-ico" aria-hidden="true">🕒</span><span>' + esc(p.time_ago) + '</span></span>' : '';
         var readMinHtml = p.read_min ? '<span class="hs-card__read-time">⏱ ' + parseInt(p.read_min, 10) + ' min read</span>' : '';
-        var ctaBarHtml = '<div class="hs-card__cta-bar hs-card__cta--spotlight-only"><a href="' + esc(p.url) + '" class="hs-card__cta">' + esc(ctaLabel) + '</a>' + readMinHtml + '</div>';
+        var ctaBarHtml = '<div class="hs-card__cta-bar hs-card__cta--spotlight-only"><a href="' + esc(p.url) + '" class="hs-card__cta" aria-label="' + esc(ctaLabel + ': ' + (p.title || 'article')) + '">' + esc(ctaLabel) + '</a>' + readMinHtml + '</div>';
 
         return '<article class="hs-card hs-post-card hs-card--' + esc(variant) + '" data-pillar="editorial" data-desktop-layout="' + esc(desktopLayout) + '" data-mobile-layout="' + esc(mobileLayout) + '" style="--hs-cat-tint:' + esc(catTint) + ';">' +
             mediaHtml +
@@ -918,7 +994,7 @@ if ( class_exists( '\HackersShikkhok\Theme\Modules\Monetization\AdSenseAutomatio
                         timeHtml +
                     '</div>' +
                     '<div class="hs-card__metrics">' +
-                        '<button type="button" class="hs-like-btn hs-card__like-btn' + likedCls + '" data-post-id="' + parseInt(p.id || 0, 10) + '" aria-pressed="' + pressed + '" title="Like"><span aria-hidden="true">❤️</span> <span class="hs-likes-count hs-tabular">' + parseInt(p.likes || 0, 10) + '</span></button>' +
+                        '<button type="button" class="hs-like-btn hs-card__like-btn' + likedCls + '" data-post-id="' + parseInt(p.id || 0, 10) + '" aria-pressed="' + pressed + '" aria-label="Like ' + esc(p.title || 'article') + ' (' + parseInt(p.likes || 0, 10) + ')" title="Like"><span aria-hidden="true">❤️</span> <span class="hs-likes-count hs-tabular">' + parseInt(p.likes || 0, 10) + '</span></button>' +
                         '<span class="hs-card__stat hs-tabular" title="Views">👁 ' + parseInt(p.views || 0, 10) + '</span>' +
                         '<span class="hs-card__stat hs-tabular" title="Comments">💬 ' + parseInt(p.comments || 0, 10) + '</span>' +
                     '</div>' +

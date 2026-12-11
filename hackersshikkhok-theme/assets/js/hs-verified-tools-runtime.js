@@ -98,6 +98,65 @@
         });
     }
 
+    function parseKvText(str) {
+        const map = {};
+        const bodyLines = [];
+        String(str || '').split(/\r?\n/).forEach(line => {
+            const chunks = (line.includes('=') && line.includes(',') && !line.includes('http')) ? line.split(',') : [line];
+            let matched = false;
+            chunks.forEach(ch => {
+                const m = ch.trim().match(/^([a-zA-Z0-9_.-]{1,32})\s*[:=]\s*(.+)$/);
+                if (m) {
+                    map[m[1].trim().toLowerCase().replace(/-/g, '_')] = m[2].trim().replace(/^["']|["']$/g, '');
+                    matched = true;
+                }
+            });
+            if (!matched) bodyLines.push(line);
+        });
+        return { map, body: bodyLines.join('\n').trim() || String(str || '') };
+    }
+
+    function base32Codec(input) {
+        const alpha = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+        const bytes = new TextEncoder().encode(input);
+        let bits = 0, value = 0, encoded = '';
+        for (let i = 0; i < bytes.length; i++) {
+            value = (value << 8) | bytes[i];
+            bits += 8;
+            while (bits >= 5) {
+                encoded += alpha[(value >>> (bits - 5)) & 31];
+                bits -= 5;
+            }
+        }
+        if (bits > 0) encoded += alpha[(value << (5 - bits)) & 31];
+        while (encoded.length % 8 !== 0) encoded += '=';
+
+        let decodedStr = '';
+        const clean = String(input).trim().toUpperCase().replace(/\s+/g, '').replace(/=+$/, '');
+        if (clean.length >= 2 && /^[A-Z2-7]+$/.test(clean)) {
+            let dbits = 0, dval = 0;
+            const outBytes = [];
+            for (let i = 0; i < clean.length; i++) {
+                const idx = alpha.indexOf(clean[i]);
+                if (idx === -1) break;
+                dval = (dval << 5) | idx;
+                dbits += 5;
+                if (dbits >= 8) {
+                    outBytes.push((dval >>> (dbits - 8)) & 255);
+                    dbits -= 8;
+                }
+            }
+            if (outBytes.length) {
+                try {
+                    decodedStr = new TextDecoder('utf-8', { fatal: false }).decode(new Uint8Array(outBytes));
+                } catch (_) {
+                    decodedStr = '';
+                }
+            }
+        }
+        return decodedStr ? `RFC 4648 Base32 Encoded:\n${encoded}\n\nDecoded UTF-8 String:\n${decodedStr}` : `RFC 4648 Base32 Encoded:\n${encoded}`;
+    }
+
     async function executeClientNative(toolId, rawInput) {
         const id = String(toolId || '').toLowerCase();
         const val = String(rawInput || '');
@@ -246,11 +305,36 @@
             };
         }
 
+        if (id === 'base32-encoder-decoder') {
+            return { handled: true, mode: 'Client RFC 4648 Base32', output: base32Codec(val) };
+        }
         if (id === 'rot13-encoder-decoder') {
             return { handled: true, mode: 'Client Cipher', output: rot13(val) };
         }
         if (id === 'atbash-cipher-tool') {
             return { handled: true, mode: 'Client Cipher', output: atbash(val) };
+        }
+        if (id === 'caesar-cipher-tool') {
+            const parsed = parseKvText(val);
+            const shift = parsed.map.shift !== undefined ? parseInt(parsed.map.shift, 10) || 3 : 3;
+            const src = parsed.map.text || parsed.body;
+            const res = src.replace(/[a-zA-Z]/g, c => {
+                const base = c <= 'Z' ? 65 : 97;
+                return String.fromCharCode((((c.charCodeAt(0) - base + shift) % 26) + 26) % 26 + base);
+            });
+            return { handled: true, mode: 'Client Caesar (shift=' + shift + ')', output: `Shift: ${shift}\nResult:\n${res}` };
+        }
+        if (id === 'vigenere-cipher-tool') {
+            const parsed = parseKvText(val);
+            const key = (parsed.map.key || 'CYBER').toUpperCase().replace(/[^A-Z]/g, '') || 'KEY';
+            const src = parsed.map.text || parsed.body;
+            let ki = 0;
+            const res = src.replace(/[a-zA-Z]/g, c => {
+                const base = c <= 'Z' ? 65 : 97;
+                const shift = key.charCodeAt(ki++ % key.length) - 65;
+                return String.fromCharCode(((c.charCodeAt(0) - base + shift) % 26) + base);
+            });
+            return { handled: true, mode: 'Client Vigenère (key=' + key + ')', output: `Key: ${key}\nResult:\n${res}` };
         }
         if (id === 'text-to-binary-converter') {
             return { handled: true, mode: 'Client Binary', output: Array.from(val).map(ch => ch.charCodeAt(0).toString(2).padStart(8, '0')).join(' ') };
@@ -484,12 +568,65 @@
             const pretty = ohms >= 1e6 ? (ohms / 1e6) + ' MΩ' : ohms >= 1000 ? (ohms / 1000) + ' kΩ' : ohms + ' Ω';
             return { handled: true, mode: 'Client Resistor Decoder', output: `Resistance: ${pretty} (${ohms.toLocaleString()} Ω)\nBands parsed: ${bands.join(' - ')}` };
         }
+        if (id === 'css-clamp-calculator') {
+            const p = parseKvText(val).map;
+            const minPx = parseFloat(p.min_px || '16') || 16;
+            const maxPx = parseFloat(p.max_px || '24') || 24;
+            const minVw = parseFloat(p.min_vw || '320') || 320;
+            const maxVw = Math.max(minVw + 100, parseFloat(p.max_vw || '1200') || 1200);
+            const slope = (maxPx - minPx) / (maxVw - minVw);
+            const yInt = -minVw * slope + minPx;
+            const css = `font-size: clamp(${(minPx / 16).toFixed(4).replace(/\.?0+$/, '')}rem, ${(yInt / 16).toFixed(4)}rem + ${(slope * 100).toFixed(4)}vw, ${(maxPx / 16).toFixed(4).replace(/\.?0+$/, '')}rem);`;
+            return { handled: true, mode: 'Client CSS Clamp', output: `${css}\n\nViewport Range: ${minVw}px -> ${maxVw}px\nFont Range:     ${minPx}px -> ${maxPx}px` };
+        }
+        if (id === 'web-vitals-calculator') {
+            const p = parseKvText(val).map;
+            const lcp = parseFloat(p.lcp || '1.8');
+            const inp = parseFloat(p.inp || p.fid || '45');
+            const cls = parseFloat(p.cls || '0.04');
+            const lcpVerdict = lcp <= 2.5 ? 'GOOD (<= 2.5s)' : lcp <= 4.0 ? 'NEEDS IMPROVEMENT' : 'POOR (> 4.0s)';
+            const inpVerdict = inp <= 200 ? 'GOOD (<= 200ms)' : inp <= 500 ? 'NEEDS IMPROVEMENT' : 'POOR (> 500ms)';
+            const clsVerdict = cls <= 0.1 ? 'GOOD (<= 0.1)' : cls <= 0.25 ? 'NEEDS IMPROVEMENT' : 'POOR (> 0.25)';
+            const pass = lcp <= 2.5 && inp <= 200 && cls <= 0.1;
+            return {
+                handled: true,
+                mode: 'Client Core Web Vitals',
+                output: [
+                    `LCP (${lcp}s):    ${lcpVerdict}`,
+                    `INP (${inp}ms):  ${inpVerdict}`,
+                    `CLS (${cls}):    ${clsVerdict}`,
+                    `Overall CWV: ${pass ? 'PASS (Eligible for Ranking Signal Boost)' : 'FAIL (Optimize flagged metric)'}`
+                ].join('\n')
+            };
+        }
         if (id === 'gcode-stats') {
             const lines = val.split(/\r\n|\r|\n/).map(l => l.trim().toUpperCase()).filter(Boolean);
             const g0 = lines.filter(l => l.startsWith('G0')).length;
             const g1 = lines.filter(l => l.startsWith('G1')).length;
             const g23 = lines.filter(l => l.startsWith('G2') || l.startsWith('G3')).length;
             return { handled: true, mode: 'Client G-Code Parser', output: `Total Lines: ${lines.length}\nRapid (G0): ${g0}\nLinear (G1): ${g1}\nArcs (G2/G3): ${g23}` };
+        }
+
+        // Intelligent client-side support for dynamically drip-published Extra / NextGen / Master1000 slugs
+        if (id.includes('jwt')) {
+            const parts = val.trim().split('.');
+            if (parts.length === 3) {
+                const header = decodeJwtPart(parts[0]);
+                const payload = decodeJwtPart(parts[1]);
+                return { handled: true, mode: 'Client JWT Inspector', output: `HEADER:\n${JSON.stringify(header, null, 2)}\n\nPAYLOAD:\n${JSON.stringify(payload, null, 2)}` };
+            }
+        }
+        if (id.includes('uuid')) {
+            const out = [];
+            for (let i = 0; i < 5; i++) {
+                out.push(window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => ((c === 'x' ? Math.random() * 16 | 0 : (Math.random() * 16 | 0) & 0x3 | 0x8)).toString(16)));
+            }
+            return { handled: true, mode: 'Client WebCrypto UUID', output: out.join('\n') };
+        }
+        if (id.includes('sha256') || id.includes('sha-256') || id.includes('hasher') || id.includes('checksum')) {
+            const s256 = await webCryptoHash('SHA-256', val);
+            const s512 = await webCryptoHash('SHA-512', val);
+            return { handled: true, mode: 'Client WebCrypto Hash', output: `SHA-256:\n${s256}\n\nSHA-512:\n${s512}` };
         }
 
         return { handled: false };
@@ -535,7 +672,7 @@
                 }
                 return {
                     success: true,
-                    mode: 'Server Engine (' + (json.execution_time_ms || 1) + 'ms)',
+                    mode: 'Server Engine (' + (json.duration_ms ?? json.execution_time_ms ?? 1) + 'ms)',
                     output: formatServerResult(json.data || json)
                 };
             } catch (netErr) {

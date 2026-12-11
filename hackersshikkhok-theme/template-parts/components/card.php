@@ -167,6 +167,7 @@ $spotlight_media_cls = ( 'compact' === $variant || 'minimal' === $variant ) ? ' 
                                 class="hs-like-btn hs-card__like-btn <?php echo $is_liked ? 'is-liked' : ''; ?>"
                                 data-post-id="<?php echo (int) $pid; ?>"
                                 aria-pressed="<?php echo $is_liked ? 'true' : 'false'; ?>"
+                                aria-label="Like <?php echo esc_attr( $title ); ?> (<?php echo (int) $likes; ?>)"
                                 title="Like">
                             <span class="hs-like-heart" aria-hidden="true">❤️</span>
                             <span class="hs-likes-count hs-tabular"><?php echo (int) $likes; ?></span>

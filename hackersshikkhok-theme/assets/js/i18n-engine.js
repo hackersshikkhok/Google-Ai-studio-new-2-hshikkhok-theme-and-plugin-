@@ -48,14 +48,22 @@
     return 'en';
   }
 
-  function applyLanguage() {
+  function applyLanguage(_requestedLang, force) {
+    const html = document.documentElement;
+    const isAlreadyEnglish = html.getAttribute('lang') === 'en'
+      && !html.hasAttribute('dir')
+      && !document.body.classList.contains('hs-rtl');
+
+    if (!force && isAlreadyEnglish) {
+      return;
+    }
+
     const lang = 'en';
     try {
       localStorage.setItem('hs_user_lang', 'en');
       document.cookie = 'hs_lang=en;path=/;max-age=31536000';
     } catch (e) {}
 
-    const html = document.documentElement;
     html.setAttribute('lang', lang);
     html.removeAttribute('dir');
     document.body.classList.remove('hs-rtl');
@@ -75,14 +83,14 @@
   }
 
   window.HS_I18N = {
-    setLanguage: applyLanguage,
+    setLanguage: function (lang) { applyLanguage(lang, true); },
     getLanguage: getSavedLang,
     getTranslations: () => translations
   };
 
   document.addEventListener('DOMContentLoaded', () => {
     const current = getSavedLang();
-    applyLanguage(current);
+    applyLanguage(current, false);
 
     // Listen to clicks on language switcher buttons
     document.addEventListener('click', (e) => {
@@ -91,7 +99,7 @@
         e.preventDefault();
         const targetLang = btn.getAttribute('data-lang');
         if (targetLang) {
-          applyLanguage(targetLang);
+          applyLanguage(targetLang, true);
         }
       }
     });

@@ -7116,70 +7116,72 @@ final class UniversalToolRegistry {
             'version' => '1.0.0'
         );
 
-        // Merge any dynamic tools stored in database ($wpdb->prefix . 'custom_tools')
-        // Merge 500 Extra Pro Tools Suite
-        if ( class_exists( '\HackersShikkhok\Theme\Modules\Tools\UniversalToolRegistryExtra' ) ) {
-            $extra_tools = UniversalToolRegistryExtra::get_extra_tools();
-            foreach ( $extra_tools as $xt ) {
-                $xt_slug = $xt['slug'] ?? ( $xt['id'] ?? '' );
-                if ( ! empty( $xt_slug ) ) {
-                    $tools[ $xt_slug ] = array(
-                        'id'             => $xt_slug,
-                        'name'           => $xt['name'] ?? '',
-                        'name_bn'        => $xt['name_bn'] ?? '',
-                        'center'         => 'universal-lab',
-                        'category'       => $xt['category'] ?? 'Developer',
-                        'icon'           => 'Wrench',
-                        'short_desc'     => $xt['description'] ?? '',
-                        'processor_type' => 'client',
-                        'keywords'       => array( $xt_slug, strtolower( $xt['name'] ?? '' ), strtolower( $xt['category'] ?? '' ) ),
-                        'schema_type'    => 'WebApplication',
-                        'version'        => '2.0.0',
-                    );
+        // Legacy unverified clone suites are disconnected by default for AdSense/SEO thin-content safety.
+        if ( apply_filters( 'hs_enable_legacy_unverified_tool_packs', false ) ) {
+            // Merge 500 Extra Pro Tools Suite
+            if ( class_exists( '\HackersShikkhok\Theme\Modules\Tools\UniversalToolRegistryExtra' ) ) {
+                $extra_tools = UniversalToolRegistryExtra::get_extra_tools();
+                foreach ( $extra_tools as $xt ) {
+                    $xt_slug = $xt['slug'] ?? ( $xt['id'] ?? '' );
+                    if ( ! empty( $xt_slug ) ) {
+                        $tools[ $xt_slug ] = array(
+                            'id'             => $xt_slug,
+                            'name'           => $xt['name'] ?? '',
+                            'name_bn'        => $xt['name_bn'] ?? '',
+                            'center'         => 'universal-lab',
+                            'category'       => $xt['category'] ?? 'Developer',
+                            'icon'           => 'Wrench',
+                            'short_desc'     => $xt['description'] ?? '',
+                            'processor_type' => 'client',
+                            'keywords'       => array( $xt_slug, strtolower( $xt['name'] ?? '' ), strtolower( $xt['category'] ?? '' ) ),
+                            'schema_type'    => 'WebApplication',
+                            'version'        => '2.0.0',
+                        );
+                    }
                 }
             }
-        }
 
-        // Merge 1,000 Ultra-Pro Universal Tools Suite
-        if ( class_exists( '\HackersShikkhok\Theme\Modules\Tools\Master1000ToolsRegistry' ) ) {
-            $m_tools = Master1000ToolsRegistry::get_1000_tools();
-            foreach ( $m_tools as $mt ) {
-                $mt_slug = $mt['slug'] ?? ( $mt['id'] ?? '' );
-                if ( ! empty( $mt_slug ) ) {
-                    $tools[ $mt_slug ] = array(
-                        'id'             => $mt_slug,
-                        'name'           => $mt['name'] ?? '',
-                        'name_bn'        => $mt['name_bn'] ?? '',
-                        'center'         => 'universal-lab',
-                        'category'       => $mt['category'] ?? 'Cyber Defensive',
-                        'icon'           => 'Wrench',
-                        'short_desc'     => $mt['description'] ?? '',
-                        'processor_type' => 'client',
-                        'keywords'       => array( $mt_slug, strtolower( $mt['name'] ?? '' ), strtolower( $mt['category'] ?? '' ) ),
-                        'schema_type'    => 'WebApplication',
-                        'version'        => '2.5.0',
-                    );
+            // Merge 1,000 Ultra-Pro Universal Tools Suite
+            if ( class_exists( '\HackersShikkhok\Theme\Modules\Tools\Master1000ToolsRegistry' ) ) {
+                $m_tools = Master1000ToolsRegistry::get_1000_tools();
+                foreach ( $m_tools as $mt ) {
+                    $mt_slug = $mt['slug'] ?? ( $mt['id'] ?? '' );
+                    if ( ! empty( $mt_slug ) ) {
+                        $tools[ $mt_slug ] = array(
+                            'id'             => $mt_slug,
+                            'name'           => $mt['name'] ?? '',
+                            'name_bn'        => $mt['name_bn'] ?? '',
+                            'center'         => 'universal-lab',
+                            'category'       => $mt['category'] ?? 'Cyber Defensive',
+                            'icon'           => 'Wrench',
+                            'short_desc'     => $mt['description'] ?? '',
+                            'processor_type' => 'client',
+                            'keywords'       => array( $mt_slug, strtolower( $mt['name'] ?? '' ), strtolower( $mt['category'] ?? '' ) ),
+                            'schema_type'    => 'WebApplication',
+                            'version'        => '2.5.0',
+                        );
+                    }
                 }
             }
-        }
 
-        // Merge Next-Gen 498 Ultra-Pro Tools Suite (Completing 2,024 Total Tools)
-        if ( class_exists( '\HackersShikkhok\Theme\Modules\Tools\NextGen498ToolsRegistry' ) ) {
-            $ng_tools = NextGen498ToolsRegistry::get_tools();
-            foreach ( $ng_tools as $ng_key => $ng_val ) {
-                $tools[ $ng_key ] = array(
-                    'id'             => $ng_key,
-                    'name'           => $ng_val['name'] ?? '',
-                    'name_bn'        => $ng_val['name_bn'] ?? '',
-                    'center'         => 'universal-lab',
-                    'category'       => $ng_val['category'] ?? 'Developer',
-                    'icon'           => 'ShieldCheck',
-                    'short_desc'     => $ng_val['description'] ?? '',
-                    'processor_type' => 'client',
-                    'keywords'       => array( $ng_key, strtolower( $ng_val['name'] ?? '' ), strtolower( $ng_val['category'] ?? '' ) ),
-                    'schema_type'    => 'WebApplication',
-                    'version'        => '3.0.0',
-                );
+            // Merge Next-Gen 498 Ultra-Pro Tools Suite
+            if ( class_exists( '\HackersShikkhok\Theme\Modules\Tools\NextGen498ToolsRegistry' ) ) {
+                $ng_tools = NextGen498ToolsRegistry::get_tools();
+                foreach ( $ng_tools as $ng_key => $ng_val ) {
+                    $tools[ $ng_key ] = array(
+                        'id'             => $ng_key,
+                        'name'           => $ng_val['name'] ?? '',
+                        'name_bn'        => $ng_val['name_bn'] ?? '',
+                        'center'         => 'universal-lab',
+                        'category'       => $ng_val['category'] ?? 'Developer',
+                        'icon'           => 'ShieldCheck',
+                        'short_desc'     => $ng_val['description'] ?? '',
+                        'processor_type' => 'client',
+                        'keywords'       => array( $ng_key, strtolower( $ng_val['name'] ?? '' ), strtolower( $ng_val['category'] ?? '' ) ),
+                        'schema_type'    => 'WebApplication',
+                        'version'        => '3.0.0',
+                    );
+                }
             }
         }
 
@@ -7200,11 +7202,22 @@ final class UniversalToolRegistry {
      * Homepage, Search, and XML Sitemaps (prevents AdSense Thin/Doorway Content issues).
      */
     public static function get_verified_tools(): array {
-        $all      = self::get_all_tools();
-        $verified = array();
-        $db_tools = self::get_database_custom_tools();
+        $all         = self::get_all_tools();
+        $verified    = array();
+        $db_tools    = self::get_database_custom_tools();
+        $quarantined = get_option( 'hs_quarantined_tool_ids', array() );
+        $quar_map    = is_array( $quarantined ) ? array_flip( array_map( 'sanitize_key', $quarantined ) ) : array();
 
-        foreach ( VerifiedToolsCatalog::get_verified_ids() as $vid ) {
+        $extra_pub = get_option( 'hs_published_extra_tools', array() );
+        $active_ids = array_values( array_unique( array_merge(
+            VerifiedToolsCatalog::get_verified_ids(),
+            is_array( $extra_pub ) ? array_map( 'sanitize_key', $extra_pub ) : array()
+        ) ) );
+
+        foreach ( $active_ids as $vid ) {
+            if ( '' === $vid || isset( $quar_map[ $vid ] ) ) {
+                continue;
+            }
             if ( isset( $all[ $vid ] ) ) {
                 $t              = $all[ $vid ];
                 $t['pillar']    = VerifiedToolsCatalog::resolve_pillar_slug( $vid, (string) ( $t['category'] ?? '' ) );
@@ -7215,20 +7228,24 @@ final class UniversalToolRegistry {
         }
 
         foreach ( $db_tools as $slug => $dbt ) {
-            $dbt['pillar']       = VerifiedToolsCatalog::resolve_pillar_slug( (string) $slug, (string) ( $dbt['category'] ?? '' ) );
-            $dbt['verified']     = true;
-            $verified[ $slug ]   = $dbt;
+            $slug_key = sanitize_key( (string) $slug );
+            if ( isset( $quar_map[ $slug_key ] ) ) {
+                continue;
+            }
+            $dbt['pillar']          = VerifiedToolsCatalog::resolve_pillar_slug( (string) $slug, (string) ( $dbt['category'] ?? '' ) );
+            $dbt['verified']        = true;
+            $verified[ $slug ]      = $dbt;
         }
 
         // Include manually published `tools` CPT posts
         $cpt_posts = get_posts( array(
             'post_type'      => 'tools',
             'post_status'    => 'publish',
-            'posts_per_page' => 100,
+            'posts_per_page' => 200,
         ) );
         foreach ( $cpt_posts as $cp ) {
             $cslug = $cp->post_name;
-            if ( '' === $cslug || isset( $verified[ $cslug ] ) ) {
+            if ( '' === $cslug || isset( $verified[ $cslug ] ) || isset( $quar_map[ sanitize_key( $cslug ) ] ) ) {
                 continue;
             }
             $raw_cat            = (string) ( get_post_meta( $cp->ID, '_hs_tool_category', true ) ?: 'Developer Utilities' );
@@ -7372,7 +7389,7 @@ final class UniversalToolRegistry {
         if ( ! $wpdb ) {
             return;
         }
-        $table = $wpdb->prefix . 'search_analytics';
+        $table = $wpdb->prefix . 'hs_search_analytics';
         $wpdb->insert(
             $table,
             array(

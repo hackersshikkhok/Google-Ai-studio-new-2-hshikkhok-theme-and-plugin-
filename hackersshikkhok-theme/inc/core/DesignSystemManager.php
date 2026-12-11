@@ -83,20 +83,21 @@ final class DesignSystemManager {
      */
     public static function get_section_registry(): array {
         return array(
-            'featured_spotlight'  => array( 'label' => 'Featured Posts', 'pillar' => 'editorial' ),
-            'popular_posts'       => array( 'label' => 'Popular Posts', 'pillar' => 'editorial' ),
-            'latest_split_hub'    => array( 'label' => 'Latest Posts', 'pillar' => 'editorial' ),
-            'pillars_directory'   => array( 'label' => 'Categories Grid', 'pillar' => 'editorial' ),
-            'community_forum'     => array( 'label' => 'Community Q&A Forum', 'pillar' => 'community' ),
+            'hero_search_command'   => array( 'label' => 'Authority Hero & Live Search', 'pillar' => 'editorial' ),
+            'featured_spotlight'    => array( 'label' => 'Featured Posts', 'pillar' => 'editorial' ),
+            'popular_posts'         => array( 'label' => 'Popular Posts', 'pillar' => 'editorial' ),
+            'latest_split_hub'      => array( 'label' => 'Latest Posts', 'pillar' => 'editorial' ),
+            'pillars_directory'     => array( 'label' => 'Categories Grid', 'pillar' => 'editorial' ),
+            'community_forum'       => array( 'label' => 'Community Q&A Forum', 'pillar' => 'community' ),
             'tools_showcase'        => array( 'label' => 'Tools Center', 'pillar' => 'tools' ),
             'academy_showcase'      => array( 'label' => 'Courses', 'pillar' => 'academy' ),
+            'tech_hardware_pulse'   => array( 'label' => 'Tech & Hardware Pulse', 'pillar' => 'editorial' ),
+            'tutorials_grid'        => array( 'label' => 'Step-by-Step Tutorials', 'pillar' => 'editorial' ),
             'community_leaderboard' => array( 'label' => 'Points & Level Leaderboard', 'pillar' => 'community' ),
             'stories_bar'           => array( 'label' => 'Member Stories Strip (Optional)', 'pillar' => 'community' ),
             'hero_trending'         => array( 'label' => 'Hero Trending Slider (Optional)', 'pillar' => 'editorial' ),
             'search_bar'            => array( 'label' => 'Search Bar Card (Optional)', 'pillar' => 'editorial' ),
             'notice_bar'            => array( 'label' => 'Platform Notice Strip (Optional)', 'pillar' => 'editorial' ),
-            'tech_hardware_pulse'   => array( 'label' => 'Tech & Hardware Pulse (Optional)', 'pillar' => 'editorial' ),
-            'tutorials_grid'        => array( 'label' => 'Step-by-Step Tutorials (Optional)', 'pillar' => 'editorial' ),
             'video_hub'             => array( 'label' => 'Video Learning Center (Optional)', 'pillar' => 'academy' ),
             'author_cta'            => array( 'label' => 'Contributor CTA Banner (Optional)', 'pillar' => 'community' ),
         );
@@ -152,7 +153,7 @@ final class DesignSystemManager {
      */
     public static function get_schema_defaults(): array {
         return array(
-            'version' => '3.0.4',
+            'version' => '3.1.0',
             'tokens'  => array(
                 'preset'           => 'cyber_pro',
                 'color_mode'       => (string) hs_get_setting( 'default_color_mode', 'system' ),
@@ -202,20 +203,21 @@ final class DesignSystemManager {
             'sections' => array(
                 'order' => array_keys( self::get_section_registry() ),
                 'visibility' => array(
-                    'featured_spotlight'  => 1,
-                    'popular_posts'       => 1,
-                    'latest_split_hub'    => 1,
-                    'pillars_directory'   => 1,
-                    'community_forum'     => 1,
+                    'hero_search_command'   => 1,
+                    'featured_spotlight'    => 1,
+                    'popular_posts'         => 1,
+                    'latest_split_hub'      => 1,
+                    'pillars_directory'     => 1,
+                    'community_forum'       => 1,
                     'tools_showcase'        => 1,
                     'academy_showcase'      => 1,
-                    'community_leaderboard' => 1,
+                    'tech_hardware_pulse'   => 1,
+                    'tutorials_grid'        => 1,
+                    'community_leaderboard' => 0,
                     'stories_bar'           => 0,
                     'hero_trending'         => 0,
                     'search_bar'            => 0,
                     'notice_bar'            => 0,
-                    'tech_hardware_pulse'   => 0,
-                    'tutorials_grid'        => 0,
                     'video_hub'             => 0,
                     'author_cta'            => 0,
                 ),
@@ -351,14 +353,14 @@ final class DesignSystemManager {
             return $saved;
         }
         $ver = (string) ( $saved['version'] ?? '' );
-        if ( '3.0.4' === $ver ) {
+        if ( '3.1.0' === $ver ) {
             return $saved;
         }
 
-        // Non-destructive upgrade from 3.0.0/3.0.1/3.0.2/3.0.3 -> 3.0.4: preserve all section order, visibility, counts, and tokens;
-        // upgrade default mobile cards to Hero-matched spotlight_right (right thumbnail + left hero text + 5px beveled card).
-        if ( in_array( $ver, array( '3.0.0', '3.0.1', '3.0.2', '3.0.3' ), true ) ) {
-            $saved['version'] = '3.0.4';
+        // Non-destructive upgrade from 3.0.x -> 3.1.0: preserve user order, counts, curated IDs, and tokens,
+        // and prepend Authority Hero & Live Search cleanly.
+        if ( in_array( $ver, array( '3.0.0', '3.0.1', '3.0.2', '3.0.3', '3.0.4' ), true ) ) {
+            $saved['version'] = '3.1.0';
             if ( isset( $saved['cards'] ) && is_array( $saved['cards'] ) ) {
                 foreach ( array( 'mobile_layout', 'popular_mobile_layout', 'latest_mobile_layout', 'featured_mobile_layout' ) as $ck ) {
                     $cur_val = (string) ( $saved['cards'][ $ck ] ?? '' );
@@ -367,6 +369,20 @@ final class DesignSystemManager {
                     }
                 }
             }
+            if ( ! isset( $saved['sections'] ) || ! is_array( $saved['sections'] ) ) {
+                $saved['sections'] = array();
+            }
+            $curr_order = is_array( $saved['sections']['order'] ?? null ) ? $saved['sections']['order'] : array_keys( self::get_section_registry() );
+            if ( ! in_array( 'hero_search_command', $curr_order, true ) ) {
+                array_unshift( $curr_order, 'hero_search_command' );
+            }
+            $saved['sections']['order'] = $curr_order;
+            if ( ! isset( $saved['sections']['visibility'] ) || ! is_array( $saved['sections']['visibility'] ) ) {
+                $saved['sections']['visibility'] = array();
+            }
+            $saved['sections']['visibility']['hero_search_command'] = 1;
+            $saved['sections']['visibility']['search_bar']          = 0;
+
             update_option( $is_draft ? self::OPT_DRAFT : self::OPT_LIVE, $saved, ! $is_draft );
             return $saved;
         }
@@ -378,7 +394,7 @@ final class DesignSystemManager {
 
         $defaults = self::get_schema_defaults();
         $merged   = self::merge_with_defaults( $saved );
-        $merged['version']                        = '3.0.4';
+        $merged['version']                        = '3.1.0';
         $merged['sections']['order']              = $defaults['sections']['order'];
         $merged['sections']['visibility']         = $defaults['sections']['visibility'];
         $merged['sidebar']['visibility']          = $defaults['sidebar']['visibility'];
@@ -661,7 +677,7 @@ final class DesignSystemManager {
             $base['responsive']['hidden_on_mobile'] = array_values( array_unique( $hidden_clean ) );
         }
 
-        $base['version'] = '3.0.4';
+        $base['version'] = '3.1.0';
         $base['meta']    = array(
             'updated_at' => gmdate( 'c' ),
             'updated_by' => get_current_user_id(),

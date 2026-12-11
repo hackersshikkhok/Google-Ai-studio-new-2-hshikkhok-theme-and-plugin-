@@ -1,16 +1,13 @@
 <?php
 /**
  * HackersShikkhok — Google Search Console & XML Sitemap Command Center
- * Package: HackersShikkhok Core Plugin
  * Brand: HackersShikkhok (https://hackersshikkhok.com)
- * 
+ *
  * Provides:
- * - Google Site Verification HTML Meta Tag injection
- * - Bing Webmaster Tools Verification Tag injection
- * - Real-time XML Sitemap Index & Child endpoints (/sitemap_index.xml, /sitemap.xml)
- * - 1-Click Sitemap Ping to Google Search Console and Bing
- * - Native robots.txt with automated Sitemap directives
- * - Live Google Search Console Submission Checklist
+ * - Google Site Verification & Bing Webmaster HTML Meta Tag injection
+ * - Clean authoritative robots.txt with crawl-budget query blocks & Sitemap index directives
+ * - Live Sitemap Endpoint Self-Diagnostics (HTTP 200, Content-Type, URL count verification)
+ * - IndexNow Sitemap URL Batch Notification (replacing deprecated Google /ping endpoint)
  */
 
 declare(strict_types=1);
@@ -55,7 +52,6 @@ final class GoogleSearchConsoleAndSitemapManager {
 
         $gsc_token = trim( (string) get_option( self::OPTION_GSC_TOKEN, '' ) );
         if ( '' !== $gsc_token ) {
-            // Support either raw token string or complete <meta> tag pasted by user
             if ( preg_match( '/content=["\']([^"\']+)["\']/i', $gsc_token, $matches ) ) {
                 $gsc_token = $matches[1];
             }
@@ -77,21 +73,56 @@ final class GoogleSearchConsoleAndSitemapManager {
         }
 
         $sitemap_index = esc_url( home_url( '/sitemap_index.xml' ) );
-        $sitemap_std   = esc_url( home_url( '/sitemap.xml' ) );
 
         $lines = array(
             '# HackersShikkhok High-Performance Robots.txt',
             'User-agent: *',
             'Allow: /',
-            'Disallow: /wp-admin/',
+            'Allow: /wp-content/',
+            'Allow: /wp-includes/js/',
+            'Allow: /wp-includes/css/',
             'Allow: /wp-admin/admin-ajax.php',
+            'Disallow: /wp-admin/',
+            'Disallow: /wp-includes/',
+            'Disallow: /wp-includes/php-ai-client/',
+            'Disallow: /*error_log*',
+            'Disallow: /academy/',
+            'Disallow: /uncategorized/',
+            'Disallow: /sample-page/',
+            'Disallow: /app-maker/',
+            'Disallow: /app-studio/',
+            'Disallow: /desktop/',
+            'Disallow: /tools-lab/',
             'Disallow: /dashboard/',
             'Disallow: /messages/',
+            'Disallow: /new-post/',
+            'Disallow: /add-new-post/',
+            'Disallow: /withdraw/',
+            'Disallow: /cashout/',
+            'Disallow: /balance/',
+            'Disallow: /wallet/',
+            'Disallow: /profile/',
+            'Disallow: /auth/',
+            'Disallow: /login/',
+            'Disallow: /register/',
             'Disallow: /?s=',
+            'Disallow: /*?s=',
+            'Disallow: /*?tool=',
+            'Disallow: /*?course_id=',
+            'Disallow: /*?faculty=',
+            'Disallow: /*?qcat=',
+            'Disallow: /*?qq=',
+            'Disallow: /*?tab=',
+            'Disallow: /*?sort=',
+            'Disallow: /*?replytocom=',
+            'Disallow: /*?hs_preview=',
             '',
-            '# Search Console & Sitemaps',
+            '# Allow Google AdSense Crawler explicitly',
+            'User-agent: Mediapartners-Google',
+            'Allow: /',
+            '',
+            '# Google Search Console & Sitemaps',
             'Sitemap: ' . $sitemap_index,
-            'Sitemap: ' . $sitemap_std,
         );
 
         return implode( "\n", $lines ) . "\n";
@@ -102,7 +133,6 @@ final class GoogleSearchConsoleAndSitemapManager {
             return;
         }
 
-        // Save Settings
         if ( isset( $_POST['hs_save_gsc_settings'] ) && check_admin_referer( 'hs_gsc_settings_nonce' ) ) {
             $gsc_token  = sanitize_text_field( wp_unslash( $_POST['gsc_token'] ?? '' ) );
             $bing_token = sanitize_text_field( wp_unslash( $_POST['bing_token'] ?? '' ) );
@@ -110,42 +140,89 @@ final class GoogleSearchConsoleAndSitemapManager {
             update_option( self::OPTION_GSC_TOKEN, $gsc_token );
             update_option( self::OPTION_BING_TOKEN, $bing_token );
 
+            MultilingualSitemapEngine::invalidate_sitemap_cache();
             flush_rewrite_rules( false );
 
             wp_safe_redirect( add_query_arg( array( 'page' => 'hs-search-console-sitemaps', 'status' => 'saved' ), admin_url( 'admin.php' ) ) );
             exit;
         }
 
-        // Ping Sitemaps
         if ( isset( $_POST['hs_ping_search_engines'] ) && check_admin_referer( 'hs_gsc_ping_nonce' ) ) {
             $engine = sanitize_text_field( wp_unslash( $_POST['target_engine'] ?? 'all' ) );
-            $res = self::ping_search_engines( $engine );
+            $res    = self::ping_search_engines( $engine );
 
-            wp_safe_redirect( add_query_arg( array( 'page' => 'hs-search-console-sitemaps', 'status' => 'pinged', 'msg' => urlencode( $res['message'] ) ), admin_url( 'admin.php' ) ) );
+            wp_safe_redirect( add_query_arg( array( 'page' => 'hs-search-console-sitemaps', 'status' => 'pinged', 'msg' => rawurlencode( (string) $res['message'] ) ), admin_url( 'admin.php' ) ) );
+            exit;
+        }
+
+        if ( isset( $_POST['hs_apply_htaccess_hardening'] ) && check_admin_referer( 'hs_htaccess_harden_nonce' ) ) {
+            $res = class_exists( \HackersShikkhok\Theme\Modules\Security\SecurityManager::class )
+                ? \HackersShikkhok\Theme\Modules\Security\SecurityManager::apply_htaccess_hardening()
+                : array( 'success' => false, 'message' => 'SecurityManager unavailable.' );
+            wp_safe_redirect( add_query_arg( array(
+                'page'   => 'hs-search-console-sitemaps',
+                'status' => ! empty( $res['success'] ) ? 'hardened' : 'harden_err',
+                'msg'    => rawurlencode( (string) ( $res['message'] ?? '' ) ),
+            ), admin_url( 'admin.php' ) ) );
             exit;
         }
     }
 
+    /**
+     * Validate active sitemaps locally, flush caches/rewrites, and batch-notify IndexNow.
+     * Note: Google deprecated `/ping?sitemap=` in 2023; GSC uses sitemap_index.xml + Google Indexing API.
+     */
     public static function ping_search_engines( string $engine = 'all' ): array {
+        MultilingualSitemapEngine::invalidate_sitemap_cache();
+        flush_rewrite_rules( false );
+
         $sitemap_url = home_url( '/sitemap_index.xml' );
         $results     = array();
+        $batch_urls  = array( home_url( '/' ), home_url( '/courses/' ), home_url( '/tools/' ), home_url( '/forum/' ) );
 
-        if ( 'all' === $engine || 'google' === $engine ) {
-            $g_url = 'https://www.google.com/ping?sitemap=' . urlencode( $sitemap_url );
-            $response = wp_remote_get( $g_url, array( 'timeout' => 8, 'user-agent' => 'HackersShikkhok-Sitemap-Ping/4.0' ) );
-            $code = is_wp_error( $response ) ? 500 : wp_remote_retrieve_response_code( $response );
-            $results['google'] = ( 200 === $code ) ? 'OK (200)' : 'HTTP ' . $code;
+        // 1. Live HTTP self-check on Master Index
+        $idx_resp = wp_remote_get( $sitemap_url, array( 'timeout' => 8, 'sslverify' => false ) );
+        $idx_code = is_wp_error( $idx_resp ) ? 0 : (int) wp_remote_retrieve_response_code( $idx_resp );
+        $idx_body = ! is_wp_error( $idx_resp ) ? (string) wp_remote_retrieve_body( $idx_resp ) : '';
+        $has_locs = str_contains( $idx_body, '<sitemap>' ) || str_contains( $idx_body, '<url>' );
+        $results['sitemap_health'] = ( 200 === $idx_code && $has_locs ) ? 'HTTP 200 OK (Valid XML)' : ( 'HTTP ' . $idx_code );
+
+        // Collect recent URLs across active posts for IndexNow push
+        $recent = get_posts( array(
+            'post_type'      => array( 'post', 'tutorials', 'code', 'projects', 'cyber', 'troubleshooting', 'device_review', 'device_price', 'tech_news', 'hs_course', 'hs_question', 'hs_video', 'hs_resource', 'hs_cyber_lab' ),
+            'post_status'    => 'publish',
+            'posts_per_page' => 25,
+            'orderby'        => 'modified',
+            'order'          => 'DESC',
+            'fields'         => 'ids',
+        ) );
+        foreach ( $recent as $pid ) {
+            $u = get_permalink( (int) $pid );
+            if ( is_string( $u ) && '' !== $u ) {
+                $batch_urls[] = $u;
+            }
+        }
+        $batch_urls = array_values( array_unique( $batch_urls ) );
+
+        if ( ( 'all' === $engine || 'bing' === $engine || 'indexnow' === $engine ) && class_exists( InstantIndexingEngine::class ) ) {
+            $in_res = InstantIndexingEngine::send_to_indexnow( $batch_urls );
+            $results['indexnow'] = ! empty( $in_res['success'] ) ? ( 'OK (' . count( $batch_urls ) . ' URLs)' ) : (string) ( $in_res['message'] ?? 'Error' );
         }
 
-        if ( 'all' === $engine || 'bing' === $engine ) {
-            $b_url = 'https://www.bing.com/ping?sitemap=' . urlencode( $sitemap_url );
-            $response = wp_remote_get( $b_url, array( 'timeout' => 8, 'user-agent' => 'HackersShikkhok-Sitemap-Ping/4.0' ) );
-            $code = is_wp_error( $response ) ? 500 : wp_remote_retrieve_response_code( $response );
-            $results['bing'] = ( 200 === $code ) ? 'OK (200)' : 'HTTP ' . $code;
+        if ( ( 'all' === $engine || 'google' === $engine ) && class_exists( InstantIndexingEngine::class ) ) {
+            $sa_set = '' !== trim( (string) get_option( InstantIndexingEngine::OPTION_SERVICE_ACCOUNT, '' ) );
+            if ( $sa_set ) {
+                $g_res = InstantIndexingEngine::send_to_google_indexing_api( $batch_urls[0], 'URL_UPDATED' );
+                $results['google_indexing_api'] = ! empty( $g_res['success'] ) ? 'OK (200)' : (string) ( $g_res['error'] ?? 'Failed' );
+            } else {
+                $results['google_gsc'] = 'Sitemap Ready at /sitemap_index.xml (Google Ping API deprecated; use GSC)';
+            }
         }
 
-        // Record history
         $history = get_option( self::OPTION_PING_HISTORY, array() );
+        if ( ! is_array( $history ) ) {
+            $history = array();
+        }
         array_unshift( $history, array(
             'time'    => current_time( 'mysql' ),
             'results' => $results,
@@ -155,7 +232,7 @@ final class GoogleSearchConsoleAndSitemapManager {
 
         return array(
             'success' => true,
-            'message' => 'Sitemaps successfully submitted to ' . implode( ', ', array_keys( $results ) ) . '!',
+            'message' => 'Diagnostics & IndexNow sync complete: ' . wp_json_encode( $results ),
             'results' => $results,
         );
     }
@@ -166,12 +243,11 @@ final class GoogleSearchConsoleAndSitemapManager {
         $sitemaps   = MultilingualSitemapEngine::get_all_sitemap_urls();
         $history    = get_option( self::OPTION_PING_HISTORY, array() );
 
-        $status = sanitize_text_field( $_GET['status'] ?? '' );
-        $msg    = sanitize_text_field( $_GET['msg'] ?? '' );
+        $status = sanitize_text_field( wp_unslash( $_GET['status'] ?? '' ) );
+        $msg    = sanitize_text_field( wp_unslash( $_GET['msg'] ?? '' ) );
         ?>
         <div class="wrap" style="max-width:1180px; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
 
-            <!-- Header Banner -->
             <div style="background:linear-gradient(135deg, #06080d 0%, #0b1120 100%); border:1px solid rgba(0,245,212,0.4); border-radius:16px; padding:28px; margin-bottom:24px; color:#f8fafc; box-shadow:0 12px 30px rgba(0,0,0,0.5);">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
                     <div>
@@ -180,7 +256,7 @@ final class GoogleSearchConsoleAndSitemapManager {
                         </div>
                         <h1 style="color:#ffffff; margin:0 0 8px; font-size:26px; font-weight:800;">Google Search Console &amp; XML Sitemaps Manager</h1>
                         <p style="color:#94a3b8; margin:0; font-size:14px; max-width:750px;">
-                            আপনার সাইটম্যাপ গুগল সার্চ কনসোলে সাবমিট করা, সাইট ভেরিফিকেশন মেটা ট্যাগ যুক্ত করা, এবং নতুন কনটেন্টকে সার্চ ইঞ্জিনে তাৎক্ষণিক পিং করার স্বয়ংক্রিয় কমান্ড প্যানেল।
+                            XML সাইটম্যাপ কনটেন্ট, ভিডিও ও নিউজ ফিড, ট্যাগ/অথর ইনডেক্স, সাইট ভেরিফিকেশন এবং IndexNow সিঙ্ক ম্যানেজমেন্ট প্যানেল।
                         </p>
                     </div>
                     <div style="display:flex; gap:10px;">
@@ -193,19 +269,24 @@ final class GoogleSearchConsoleAndSitemapManager {
 
             <?php if ( 'saved' === $status ) : ?>
                 <div style="background:rgba(16,185,129,0.15); border:1px solid rgba(16,185,129,0.4); color:#10b981; padding:14px 18px; border-radius:10px; margin-bottom:20px; font-weight:600;">
-                    ✓ সেটিংস সফলভাবে সংরক্ষিত হয়েছে এবং সাইটম্যাপ রিরাইট রুলস রিফ্রেশ করা হয়েছে!
+                    ✓ সেটিংস সংরক্ষিত হয়েছে, সাইটম্যাপ ক্যাশ রিসেট ও রিরাইট রুলস রিফ্রেশ করা হয়েছে!
                 </div>
             <?php elseif ( 'pinged' === $status && ! empty( $msg ) ) : ?>
                 <div style="background:rgba(0,245,212,0.15); border:1px solid rgba(0,245,212,0.4); color:#00f5d4; padding:14px 18px; border-radius:10px; margin-bottom:20px; font-weight:600;">
                     ⚡ <?php echo esc_html( $msg ); ?>
                 </div>
+            <?php elseif ( 'hardened' === $status && ! empty( $msg ) ) : ?>
+                <div style="background:rgba(16,185,129,0.15); border:1px solid rgba(16,185,129,0.4); color:#10b981; padding:14px 18px; border-radius:10px; margin-bottom:20px; font-weight:600;">
+                    🛡️ <?php echo esc_html( $msg ); ?>
+                </div>
+            <?php elseif ( 'harden_err' === $status && ! empty( $msg ) ) : ?>
+                <div style="background:rgba(245,158,11,0.15); border:1px solid rgba(245,158,11,0.4); color:#fbbf24; padding:14px 18px; border-radius:10px; margin-bottom:20px; font-weight:600;">
+                    ⚠️ <?php echo esc_html( $msg ); ?>
+                </div>
             <?php endif; ?>
 
             <div style="display:grid; grid-template-columns:1.6fr 1fr; gap:24px;">
-
-                <!-- Left Column: Sitemaps Directory & Search Engine Ping -->
                 <div>
-                    <!-- Active Sitemaps Directory -->
                     <div style="background:#0b1120; border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:24px; margin-bottom:24px; color:#f8fafc;">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
                             <div>
@@ -214,14 +295,13 @@ final class GoogleSearchConsoleAndSitemapManager {
                             </div>
                         </div>
 
-                        <!-- Primary Master URL Callout -->
                         <div style="background:rgba(0,245,212,0.06); border:1px solid rgba(0,245,212,0.3); border-radius:10px; padding:16px; margin-bottom:18px;">
                             <div style="font-size:11px; color:#00f5d4; font-weight:800; text-transform:uppercase; margin-bottom:6px;">
-                                🌟 Primary Master Sitemap URL (গুগল সার্চ কনসোলে এই একটি সাবমিট করলেই যথেষ্ট):
+                                🌟 Primary Master Sitemap URL (শুধু এই একটি সাবমিট করলেই সব চাইল্ড সাইটম্যাপ অটো ডিসকভার হবে):
                             </div>
                             <div style="display:flex; align-items:center; gap:8px;">
                                 <input type="text" readonly value="<?php echo esc_url( home_url( '/sitemap_index.xml' ) ); ?>" id="hs-master-sitemap-url" style="width:100%; background:#06080d; border:1px solid rgba(0,245,212,0.3); color:#00f5d4; font-family:monospace; font-size:13px; padding:10px 14px; border-radius:8px;" />
-                                <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('hs-master-sitemap-url').value); alert('Copied to clipboard!');" style="background:#00f5d4; color:#050811; border:none; padding:10px 14px; font-weight:700; border-radius:8px; cursor:pointer; flex-shrink:0;">
+                                <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('hs-master-sitemap-url').value);" style="background:#00f5d4; color:#050811; border:none; padding:10px 14px; font-weight:700; border-radius:8px; cursor:pointer; flex-shrink:0;">
                                     কপি করুন
                                 </button>
                                 <a href="<?php echo esc_url( home_url( '/sitemap_index.xml' ) ); ?>" target="_blank" style="background:rgba(255,255,255,0.08); color:#cbd5e1; border:1px solid rgba(255,255,255,0.15); padding:10px 14px; font-weight:600; font-size:13px; border-radius:8px; text-decoration:none; flex-shrink:0;">
@@ -230,7 +310,6 @@ final class GoogleSearchConsoleAndSitemapManager {
                             </div>
                         </div>
 
-                        <!-- All Child Sitemaps List -->
                         <table style="width:100%; border-collapse:collapse; font-size:13px;">
                             <thead>
                                 <tr style="border-bottom:1px solid rgba(255,255,255,0.1); text-align:left; color:#94a3b8;">
@@ -255,31 +334,30 @@ final class GoogleSearchConsoleAndSitemapManager {
                         </table>
                     </div>
 
-                    <!-- Instant Ping Form -->
                     <div style="background:#0b1120; border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:24px; color:#f8fafc;">
-                        <h2 style="color:#ffffff; font-size:17px; margin:0 0 6px; font-weight:700;">⚡ ইনস্ট্যান্ট সাইটম্যাপ পিং (Notify Google &amp; Bing)</h2>
+                        <h2 style="color:#ffffff; font-size:17px; margin:0 0 6px; font-weight:700;">⚡ সাইটম্যাপ হেলথ চেক ও IndexNow পুশ</h2>
                         <p style="color:#94a3b8; font-size:13px; margin:0 0 16px;">
-                            নতুন কোনো টিউটোরিয়াল, টুলস বা কোর্স পাবলিশ করার পর সার্চ ইঞ্জিনগুলোকে এক ক্লিকে সাইটম্যাপ রি-ক্রল করার নোটিফিকেশন পাঠান।
+                            সাইটম্যাপ রিরাইট রিফ্রেশ করে HTTP 200 XML যাচাই করুন এবং সাম্প্রতিক ২৫টি আপডেটেড পেজ IndexNow (Bing/Yandex)-এ পাঠান।
                         </p>
 
                         <form method="post" style="display:flex; gap:12px; align-items:center;">
                             <?php wp_nonce_field( 'hs_gsc_ping_nonce' ); ?>
                             <select name="target_engine" style="background:#06080d; border:1px solid rgba(255,255,255,0.2); color:#ffffff; padding:10px 14px; border-radius:8px;">
-                                <option value="all">গুগল ও বিং উভয়কেই পিং করুন (Google &amp; Bing)</option>
-                                <option value="google">শুধুমাত্র গুগল সার্চ কনসোল (Google)</option>
-                                <option value="bing">শুধুমাত্র বিং ওয়েবমাস্টার (Bing)</option>
+                                <option value="all">সম্পূর্ণ ডায়াগনস্টিকস + IndexNow + Google API</option>
+                                <option value="indexnow">শুধুমাত্র IndexNow ব্যাচ সিঙ্ক (Bing/Yandex)</option>
+                                <option value="google">শুধুমাত্র Google Diagnostics &amp; Indexing API</option>
                             </select>
                             <button type="submit" name="hs_ping_search_engines" value="1" style="background:linear-gradient(90deg, #00f5d4, #38bdf8); color:#050811; border:none; padding:11px 22px; font-weight:800; border-radius:8px; cursor:pointer;">
-                                🚀 ইনস্ট্যান্ট পিং পাঠান
+                                🚀 রান ডায়াগনস্টিকস ও সিঙ্ক
                             </button>
                         </form>
 
-                        <?php if ( ! empty( $history ) ) : ?>
+                        <?php if ( ! empty( $history ) && is_array( $history ) ) : ?>
                             <div style="margin-top:18px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.08);">
-                                <strong style="font-size:12px; color:#94a3b8; text-transform:uppercase;">সর্বশেষ পিং হিস্টোরি:</strong>
+                                <strong style="font-size:12px; color:#94a3b8; text-transform:uppercase;">সর্বশেষ সিঙ্ক হিস্টোরি:</strong>
                                 <ul style="margin:8px 0 0; padding-left:16px; font-size:12px; color:#cbd5e1; font-family:monospace;">
-                                    <?php foreach ( array_slice( $history, 0, 3 ) as $h ) : ?>
-                                        <li><?php echo esc_html( $h['time'] ); ?> — <?php echo esc_html( wp_json_encode( $h['results'] ) ); ?></li>
+                                    <?php foreach ( array_slice( $history, 0, 4 ) as $h ) : ?>
+                                        <li><?php echo esc_html( (string) ( $h['time'] ?? '' ) ); ?> — <?php echo esc_html( (string) wp_json_encode( $h['results'] ?? array() ) ); ?></li>
                                     <?php endforeach; ?>
                                 </ul>
                             </div>
@@ -287,13 +365,11 @@ final class GoogleSearchConsoleAndSitemapManager {
                     </div>
                 </div>
 
-                <!-- Right Column: Verification Tokens & Setup Checklist -->
                 <div>
-                    <!-- Verification Tokens Card -->
                     <div style="background:#0b1120; border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:24px; margin-bottom:24px; color:#f8fafc;">
                         <h2 style="color:#ffffff; font-size:17px; margin:0 0 6px; font-weight:700;">🔑 ডোমেইন ও সার্চ কনসোল ভেরিফিকেশন</h2>
                         <p style="color:#94a3b8; font-size:13px; margin:0 0 16px;">
-                            গুগল সার্চ কনসোল থেকে প্রাপ্ত HTML Tag বা মেটা ট্যাগ কোডটি এখানে পেস্ট করুন। এটি স্বয়ংক্রিয়ভাবে আপনার সাইটের <code>&lt;head&gt;</code>-এ সংযুক্ত হয়ে যাবে।
+                            গুগল সার্চ কনসোল থেকে প্রাপ্ত HTML Tag বা মেটা ট্যাগ কোডটি এখানে পেস্ট করুন।
                         </p>
 
                         <form method="post">
@@ -303,8 +379,7 @@ final class GoogleSearchConsoleAndSitemapManager {
                                 <label style="display:block; font-size:13px; font-weight:600; color:#cbd5e1; margin-bottom:6px;">
                                     Google Site Verification Token:
                                 </label>
-                                <input type="text" name="gsc_token" value="<?php echo esc_attr( $gsc_token ); ?>" placeholder="e.g. 4vE9f-mE3aR... বা সম্পূর্ণ <meta> কোড" style="width:100%; box-sizing:border-box; background:#06080d; border:1px solid rgba(0,245,212,0.3); color:#ffffff; padding:10px 14px; border-radius:8px; font-size:13px; font-family:monospace;" />
-                                <span style="font-size:11px; color:#64748b; margin-top:4px; display:block;">গুগল সার্চ কনসোল ➔ Settings ➔ Ownership verification ➔ HTML tag থেকে নিন।</span>
+                                <input type="text" name="gsc_token" value="<?php echo esc_attr( $gsc_token ); ?>" placeholder="e.g. 4vE9f-mE3aR..." style="width:100%; box-sizing:border-box; background:#06080d; border:1px solid rgba(0,245,212,0.3); color:#ffffff; padding:10px 14px; border-radius:8px; font-size:13px; font-family:monospace;" />
                             </div>
 
                             <div style="margin-bottom:20px;">
@@ -320,7 +395,6 @@ final class GoogleSearchConsoleAndSitemapManager {
                         </form>
                     </div>
 
-                    <!-- Search Console Step-by-Step Bangla Checklist -->
                     <div style="background:#0b1120; border:1px solid rgba(0,245,212,0.25); border-radius:14px; padding:24px; color:#f8fafc;">
                         <h3 style="color:#00f5d4; font-size:15px; margin:0 0 12px; font-weight:800; text-transform:uppercase;">
                             📋 সার্চ কনসোলে সাবমিট করার ৩টি সহজ ধাপ:
@@ -328,21 +402,38 @@ final class GoogleSearchConsoleAndSitemapManager {
 
                         <ol style="margin:0; padding-left:18px; font-size:13px; line-height:1.7; color:#cbd5e1;">
                             <li style="margin-bottom:10px;">
-                                <strong>ধাপ ১: প্রপার্টি ভেরিফাই করুন:</strong><br />
-                                <a href="https://search.google.com/search-console" target="_blank" style="color:#38bdf8;">Google Search Console</a>-এ আপনার সাইটের URL Prefix (<code>https://hackersshikkhok.com</code>) দিয়ে "HTML Tag" অপশনটি সিলেক্ট করে কোডটি উপরের বক্সে বসিয়ে সেভ করুন।
+                                <strong>ধাপ ১:</strong> পুরনো বা আটকে থাকা আলাদা চাইল্ড সাইটম্যাপগুলো (যেমন <code>sitemap-posts.xml</code>) GSC থেকে চাইলে Remove করে শুধুমাত্র <code>sitemap_index.xml</code> সাবমিট করুন।
                             </li>
                             <li style="margin-bottom:10px;">
-                                <strong>ধাপ ২: সাইটম্যাপ সাবমিট করুন:</strong><br />
-                                সার্চ কনসোলের বাম পাশের মেনু থেকে <strong>Sitemaps</strong>-এ যান। সেখানে ইনপুট বক্সে লিখুন <code>sitemap_index.xml</code> এবং <strong>Submit</strong> বাটনে ক্লিক করুন।
+                                <strong>ধাপ ২:</strong> নতুন প্লাগইন ও থিম আপডেটের পর WP Admin ➔ Settings ➔ Permalinks-এ একবার Save Changes ক্লিক করুন এবং LiteSpeed/Host Cache Purge করুন।
                             </li>
                             <li style="margin-bottom:6px;">
-                                <strong>ধাপ ৩: Robots.txt চেক করুন:</strong><br />
-                                আপনার সাইটের <a href="<?php echo esc_url( home_url( '/robots.txt' ) ); ?>" target="_blank" style="color:#00f5d4;">robots.txt</a> ফাইলটিতে অটোম্যাটিক্যালি সাইটম্যাপ লিঙ্ক সংযুক্ত রয়েছে।
+                                <strong>ধাপ ৩:</strong> <a href="<?php echo esc_url( home_url( '/robots.txt' ) ); ?>" target="_blank" style="color:#00f5d4;">robots.txt</a> এবং <a href="<?php echo esc_url( home_url( '/sitemap_index.xml' ) ); ?>" target="_blank" style="color:#38bdf8;">sitemap_index.xml</a> HTTP 200 আসছে কি না যাচাই করুন।
                             </li>
                         </ol>
                     </div>
-                </div>
 
+                    <?php
+                    $htaccess_snippet = class_exists( \HackersShikkhok\Theme\Modules\Security\SecurityManager::class )
+                        ? \HackersShikkhok\Theme\Modules\Security\SecurityManager::get_htaccess_hardening_snippet()
+                        : "Options -Indexes";
+                    ?>
+                    <div style="background:#0b1120; border:1px solid rgba(239,68,68,0.35); border-radius:14px; padding:24px; margin-top:24px; color:#f8fafc;">
+                        <h3 style="color:#f87171; font-size:15px; margin:0 0 8px; font-weight:800; text-transform:uppercase;">
+                            🛡️ LiteSpeed / .htaccess Server Hardening &amp; GSC Detox
+                        </h3>
+                        <p style="color:#94a3b8; font-size:12.5px; line-height:1.6; margin:0 0 12px;">
+                            <code>Options -Indexes</code> চালু করে <code>/wp-includes/php-ai-client/</code> ডিরেক্টরি লিস্টিং এবং <code>error_log</code> পাবলিক এক্সপোজার চিরতরে বন্ধ করুন (অটো ব্যাকআপসহ)।
+                        </p>
+                        <pre style="background:#06080d; border:1px solid rgba(255,255,255,0.12); color:#cbd5e1; padding:10px; border-radius:8px; font-size:11px; overflow:auto; max-height:160px; margin:0 0 12px;"><?php echo esc_html( $htaccess_snippet ); ?></pre>
+                        <form method="post">
+                            <?php wp_nonce_field( 'hs_htaccess_harden_nonce' ); ?>
+                            <button type="submit" name="hs_apply_htaccess_hardening" value="1" style="width:100%; background:#dc2626; color:#ffffff; border:none; padding:11px; font-weight:800; border-radius:8px; cursor:pointer; font-size:13px;">
+                                🛡️ Apply .htaccess Hardening Now (Auto-Backup First)
+                            </button>
+                        </form>
+                    </div>
+                </div>
             </div>
         </div>
         <?php

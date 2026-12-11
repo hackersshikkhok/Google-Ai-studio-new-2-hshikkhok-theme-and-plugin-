@@ -60,6 +60,16 @@ final class CacheEngine {
             hs_purge_all_caches();
         }
 
+        if ( class_exists( __NAMESPACE__ . '\\Optimizer' ) ) {
+            Optimizer::maybe_sync_outdated_htaccess();
+        }
+
+        add_action( 'init', static function (): void {
+            if ( function_exists( 'flush_rewrite_rules' ) ) {
+                flush_rewrite_rules( false );
+            }
+        }, 99 );
+
         if ( ! headers_sent() && self::is_litespeed_server() ) {
             header( 'X-LiteSpeed-Purge: *' );
         }
@@ -208,7 +218,18 @@ final class CacheEngine {
             return false;
         }
 
-        $raw_uri = isset( $_SERVER['REQUEST_URI'] ) ? (string) $_SERVER['REQUEST_URI'] : '/';
+        $raw_uri  = isset( $_SERVER['REQUEST_URI'] ) ? (string) $_SERVER['REQUEST_URI'] : '/';
+        $uri_path = trim( (string) wp_parse_url( $raw_uri, PHP_URL_PATH ), '/' );
+        if (
+            isset( $_GET['hs_sitemap'] )
+            || 'robots.txt' === $uri_path
+            || str_ends_with( strtolower( $uri_path ), '.xml' )
+            || str_contains( strtolower( $uri_path ), 'sitemap' )
+            || preg_match( '/^[a-f0-9]{32}\.txt$/i', $uri_path )
+        ) {
+            $reason = 'system-xml-or-txt';
+            return false;
+        }
         if ( str_contains( $raw_uri, '/wp-json/' ) && ! (bool) Options::get( 'cache_rest', false ) ) {
             $reason = 'rest-disabled';
             return false;

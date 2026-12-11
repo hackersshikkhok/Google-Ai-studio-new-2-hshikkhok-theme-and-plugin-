@@ -744,6 +744,7 @@ header.hs-main-header {
   border-radius: 999px;
 }
 
+.noti-drop-header h2,
 .noti-drop-header h4 {
   margin: 0;
   font-size: 15px;

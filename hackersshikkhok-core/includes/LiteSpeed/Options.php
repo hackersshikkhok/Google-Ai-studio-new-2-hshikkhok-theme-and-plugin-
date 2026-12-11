@@ -66,8 +66,8 @@ final class Options {
             'scheduled_purge_time'  => '',
 
             // Cache -> Excludes
-            'exclude_uris'          => "/wp-admin/\n/wp-login.php\n/dashboard/\n/cyber-command/\n/checkout/\n/cart/",
-            'exclude_qs'            => "preview\nhs_preview\nnocache\ns",
+            'exclude_uris'          => "/wp-admin/\n/wp-login.php\n/dashboard/\n/cyber-command/\n/checkout/\n/cart/\n/robots.txt\n/sitemap\n.xml\nwp-sitemap",
+            'exclude_qs'            => "preview\nhs_preview\nnocache\ns\nhs_sitemap",
             'exclude_cats'          => '',
             'exclude_tags'          => '',
             'exclude_cookies'       => "wp-postpass_\nwordpress_logged_in_\ncomment_author_",
@@ -89,6 +89,7 @@ final class Options {
             'browser_cache_ttl'     => 31557600,
             'gzip_compression'      => 1,
             'htaccess_managed'      => 0,
+            'htaccess_disabled'     => 0,
 
             // Cache -> Advanced
             'instant_click'         => 1,
@@ -133,7 +134,7 @@ final class Options {
             'dns_prefetch'          => "//fonts.googleapis.com\n//fonts.gstatic.com",
             'preconnect_urls'       => "https://fonts.googleapis.com\nhttps://fonts.gstatic.com",
             'media_lazy_iframes'    => 1,
-            'optm_exclude_uris'     => "/wp-admin/\n/dashboard/",
+            'optm_exclude_uris'     => "/wp-admin/\n/dashboard/\n/robots.txt\n/sitemap\n.xml\nwp-sitemap",
             'optm_exclude_roles'    => 'administrator',
 
             // Database Optimization

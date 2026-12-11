@@ -191,6 +191,30 @@ if ( $is_logged_in ) {
             </div>
         </header>
 
+        <?php
+        $course_cover_url = (string) ( get_the_post_thumbnail_url( $course_id, 'large' ) ?: '' );
+        $course_cover_w   = 1200;
+        $course_cover_h   = 630;
+        if ( '' === $course_cover_url && class_exists( '\\HackersShikkhok\\Theme\\Modules\\SEO\\SocialShareImageEngine' ) ) {
+            $c_og = \HackersShikkhok\Theme\Modules\SEO\SocialShareImageEngine::resolve_post_og_image( (int) $course_id );
+            if ( ! empty( $c_og['url'] ) ) {
+                $course_cover_url = (string) $c_og['url'];
+                $course_cover_w   = (int) ( $c_og['width'] ?? 1200 );
+                $course_cover_h   = (int) ( $c_og['height'] ?? 630 );
+            }
+        }
+        if ( '' !== $course_cover_url ) :
+        ?>
+            <figure class="hs-featured-media-frame" style="margin:0 0 22px;border-radius:14px;overflow:hidden;border:1px solid var(--hs-border-line);max-width:680px;">
+                <img src="<?php echo esc_url( $course_cover_url ); ?>"
+                     alt="<?php echo esc_attr( $title . ' — HackersShikkhok Cybersecurity Academy Course' ); ?>"
+                     width="<?php echo $course_cover_w; ?>"
+                     height="<?php echo $course_cover_h; ?>"
+                     fetchpriority="high" decoding="async"
+                     style="width:100%;height:auto;aspect-ratio:1200/630;object-fit:cover;display:block;" />
+            </figure>
+        <?php endif; ?>
+
         <!-- Mobile-First Stage Switcher Tabs (Visible on <1024px) -->
         <div class="hs-lms-mobile-tabs" role="tablist" aria-label="Course Workspace Views">
             <button type="button" class="hs-lms-tab-btn is-active" role="tab" aria-selected="true" data-course-pane="syllabus">📚 Curriculum &amp; Progress</button>

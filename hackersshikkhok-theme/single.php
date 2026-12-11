@@ -152,10 +152,22 @@ while ( have_posts() ) : the_post();
                     </header>
 
                     <?php if ( has_post_thumbnail() ) : ?>
-                        <div class="hs-featured-media-frame" style="margin-bottom:24px; border-radius:14px; overflow:hidden; border:1px solid var(--hs-border-line);">
-                            <?php the_post_thumbnail( 'large', array( 'style' => 'width:100%; height:auto; display:block; aspect-ratio:16/9; object-fit:cover;' ) ); ?>
-                        </div>
-                    <?php endif; ?>
+                        <figure class="hs-featured-media-frame" style="margin:0 0 24px; border-radius:14px; overflow:hidden; border:1px solid var(--hs-border-line);">
+                            <?php the_post_thumbnail( 'large', array( 'style' => 'width:100%; height:auto; display:block; aspect-ratio:16/9; object-fit:cover;', 'fetchpriority' => 'high' ) ); ?>
+                        </figure>
+                    <?php elseif ( class_exists( '\\HackersShikkhok\\Theme\\Modules\\SEO\\SocialShareImageEngine' ) ) :
+                        $post_og = \HackersShikkhok\Theme\Modules\SEO\SocialShareImageEngine::resolve_post_og_image( (int) $post_id );
+                        if ( ! empty( $post_og['url'] ) ) :
+                    ?>
+                        <figure class="hs-featured-media-frame" style="margin:0 0 24px; border-radius:14px; overflow:hidden; border:1px solid var(--hs-border-line);">
+                            <img src="<?php echo esc_url( (string) $post_og['url'] ); ?>"
+                                 alt="<?php echo esc_attr( get_the_title( $post_id ) ); ?>"
+                                 width="<?php echo (int) ( $post_og['width'] ?? 1200 ); ?>"
+                                 height="<?php echo (int) ( $post_og['height'] ?? 630 ); ?>"
+                                 fetchpriority="high" decoding="async"
+                                 style="width:100%; height:auto; display:block; aspect-ratio:1200/630; object-fit:cover;" />
+                        </figure>
+                    <?php endif; endif; ?>
 
                     <?php if ( $has_ad_engine ) : ?>
                         <?php \HackersShikkhok\Theme\Modules\Monetization\AdSenseAutomationEngine::render_ad_slot_guarded( 'single_article_top' ); ?>

@@ -45,10 +45,19 @@ final class Optimizer {
     }
 
     public static function is_optimization_excluded(): bool {
-        if ( isset( $_GET['hs_preview'] ) ) {
+        if ( isset( $_GET['hs_preview'] ) || isset( $_GET['hs_sitemap'] ) ) {
             return true;
         }
-        $uri = isset( $_SERVER['REQUEST_URI'] ) ? (string) $_SERVER['REQUEST_URI'] : '/';
+        $uri      = isset( $_SERVER['REQUEST_URI'] ) ? (string) $_SERVER['REQUEST_URI'] : '/';
+        $uri_path = trim( (string) wp_parse_url( $uri, PHP_URL_PATH ), '/' );
+        if (
+            'robots.txt' === $uri_path
+            || str_ends_with( strtolower( $uri_path ), '.xml' )
+            || str_contains( strtolower( $uri_path ), 'sitemap' )
+            || preg_match( '/^[a-f0-9]{32}\.txt$/i', $uri_path )
+        ) {
+            return true;
+        }
         foreach ( Options::get_lines( 'optm_exclude_uris' ) as $pat ) {
             if ( '' !== $pat && str_contains( $uri, $pat ) ) {
                 return true;
@@ -443,7 +452,7 @@ final class Optimizer {
     }
 
     public static function maybe_sync_outdated_htaccess(): void {
-        if ( ! (bool) Options::get( 'htaccess_managed', 0 ) ) {
+        if ( (bool) Options::get( 'htaccess_disabled', 0 ) || ! (bool) Options::get( 'browser_cache_enabled', 1 ) ) {
             return;
         }
         $p = self::get_htaccess_path();
@@ -451,7 +460,7 @@ final class Optimizer {
             return;
         }
         $current = @file_get_contents( $p );
-        if ( is_string( $current ) && str_contains( $current, '# BEGIN HS_LSCACHE' ) && ! str_contains( $current, '# HS_LSCACHE_V3' ) ) {
+        if ( is_string( $current ) && ! str_contains( $current, '# HS_LSCACHE_V3' ) ) {
             self::write_htaccess_rules();
         }
     }
@@ -485,7 +494,10 @@ final class Optimizer {
         $new     = self::get_recommended_htaccess_rules() . "\n\n" . ltrim( $cleaned );
         $ok      = false !== @file_put_contents( $p, $new );
         if ( $ok ) {
-            Options::update_many( array( 'htaccess_managed' => 1 ) );
+            Options::update_many( array(
+                'htaccess_managed'  => 1,
+                'htaccess_disabled' => 0,
+            ) );
             Logger::add( 'CACHE', 'Browser Cache & GZIP .htaccess rules applied cleanly.' );
         }
         return $ok;
@@ -500,7 +512,10 @@ final class Optimizer {
         $cleaned = preg_replace( '/# BEGIN HS_LSCACHE[\s\S]*?# END HS_LSCACHE\s*/', '', $current ) ?? $current;
         $ok      = false !== @file_put_contents( $p, ltrim( $cleaned ) );
         if ( $ok ) {
-            Options::update_many( array( 'htaccess_managed' => 0 ) );
+            Options::update_many( array(
+                'htaccess_managed'  => 0,
+                'htaccess_disabled' => 1,
+            ) );
             Logger::add( 'CACHE', 'Removed # BEGIN HS_LSCACHE rules from .htaccess.' );
         }
         return $ok;

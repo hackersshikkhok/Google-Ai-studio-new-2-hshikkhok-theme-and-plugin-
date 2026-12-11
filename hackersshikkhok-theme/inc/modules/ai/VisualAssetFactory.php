@@ -34,7 +34,14 @@ final class VisualAssetFactory {
         'device_review',
         'device_price',
         'tech_news',
+        'hs_course',
+        'hs_cyber_lab',
+        'hs_elite_challenge',
         'hs_question',
+        'hs_tech_question',
+        'hs_video',
+        'hs_resource',
+        'hs_notice',
     );
 
     /**
@@ -94,6 +101,33 @@ final class VisualAssetFactory {
             'chip'   => array( 2, 132, 199 ),
             'scene'  => 'terminal_nodes',
             'tag'    => 'LINUX & NETWORKING',
+        ),
+        'cloud-devops' => array(
+            'bg1'    => array( 15, 23, 42 ),
+            'bg2'    => array( 14, 165, 233 ),
+            'bg3'    => array( 56, 189, 248 ),
+            'accent' => array( 186, 230, 253 ),
+            'chip'   => array( 2, 132, 199 ),
+            'scene'  => 'terminal_nodes',
+            'tag'    => 'CLOUD & DEVOPS',
+        ),
+        'mobile-tech-apps' => array(
+            'bg1'    => array( 13, 148, 136 ),
+            'bg2'    => array( 20, 184, 166 ),
+            'bg3'    => array( 94, 234, 212 ),
+            'accent' => array( 204, 251, 241 ),
+            'chip'   => array( 15, 118, 110 ),
+            'scene'  => 'device_review',
+            'tag'    => 'MOBILE TECH & APPS',
+        ),
+        'hardware-pc-builds' => array(
+            'bg1'    => array( 55, 48, 163 ),
+            'bg2'    => array( 79, 70, 229 ),
+            'bg3'    => array( 129, 140, 248 ),
+            'accent' => array( 224, 231, 255 ),
+            'chip'   => array( 67, 56, 202 ),
+            'scene'  => 'price_chart',
+            'tag'    => 'HARDWARE & PC BUILDS',
         ),
         'coding-programming' => array(
             'bg1'    => array( 17, 94, 89 ),
@@ -184,6 +218,69 @@ final class VisualAssetFactory {
             'chip'   => array( 79, 70, 229 ),
             'scene'  => 'qa_bubble',
             'tag'    => 'COMMUNITY Q&A SOLVED',
+        ),
+        'hs_tech_question' => array(
+            'bg1'    => array( 30, 58, 138 ),
+            'bg2'    => array( 59, 130, 246 ),
+            'bg3'    => array( 45, 212, 191 ),
+            'accent' => array( 191, 219, 254 ),
+            'chip'   => array( 37, 99, 235 ),
+            'scene'  => 'qa_bubble',
+            'tag'    => 'TECH FORUM DISCUSSION',
+        ),
+        'hs_course' => array(
+            'bg1'    => array( 49, 46, 129 ),
+            'bg2'    => array( 109, 40, 217 ),
+            'bg3'    => array( 56, 189, 248 ),
+            'accent' => array( 221, 214, 254 ),
+            'chip'   => array( 124, 58, 237 ),
+            'scene'  => 'shield',
+            'tag'    => 'ACADEMY COURSE',
+        ),
+        'hs_cyber_lab' => array(
+            'bg1'    => array( 6, 78, 59 ),
+            'bg2'    => array( 15, 118, 110 ),
+            'bg3'    => array( 34, 211, 238 ),
+            'accent' => array( 165, 243, 252 ),
+            'chip'   => array( 13, 148, 136 ),
+            'scene'  => 'terminal_nodes',
+            'tag'    => 'HANDS-ON CYBER LAB',
+        ),
+        'hs_elite_challenge' => array(
+            'bg1'    => array( 136, 19, 55 ),
+            'bg2'    => array( 190, 24, 93 ),
+            'bg3'    => array( 251, 146, 60 ),
+            'accent' => array( 254, 215, 170 ),
+            'chip'   => array( 225, 29, 72 ),
+            'scene'  => 'shield',
+            'tag'    => 'ELITE CTF CHALLENGE',
+        ),
+        'hs_video' => array(
+            'bg1'    => array( 153, 27, 27 ),
+            'bg2'    => array( 220, 38, 38 ),
+            'bg3'    => array( 251, 146, 60 ),
+            'accent' => array( 254, 226, 226 ),
+            'chip'   => array( 220, 38, 38 ),
+            'scene'  => 'news_pulse',
+            'tag'    => 'VIDEO BRIEFING',
+        ),
+        'hs_resource' => array(
+            'bg1'    => array( 14, 116, 144 ),
+            'bg2'    => array( 6, 182, 212 ),
+            'bg3'    => array( 52, 211, 153 ),
+            'accent' => array( 207, 250, 254 ),
+            'chip'   => array( 8, 145, 178 ),
+            'scene'  => 'cards_stack',
+            'tag'    => 'DOWNLOAD RESOURCE',
+        ),
+        'hs_notice' => array(
+            'bg1'    => array( 146, 64, 14 ),
+            'bg2'    => array( 217, 119, 6 ),
+            'bg3'    => array( 253, 224, 71 ),
+            'accent' => array( 254, 249, 195 ),
+            'chip'   => array( 217, 119, 6 ),
+            'scene'  => 'news_pulse',
+            'tag'    => 'OFFICIAL NOTICE',
         ),
     );
 
@@ -398,16 +495,31 @@ final class VisualAssetFactory {
         );
     }
 
-    private static function resolve_palette_key_for_post( \WP_Post $post ): string {
+    public static function resolve_palette_key_for_post( \WP_Post $post ): string {
         $ptype = (string) $post->post_type;
+        if ( 'hs_course' === $ptype ) {
+            $fac = (string) get_post_meta( (int) $post->ID, '_hs_category_id', true );
+            $fac_map = array(
+                'cyber-defense'       => 'cybersecurity',
+                'fullstack-wordpress' => 'web-development',
+                'python-automation'   => 'linux-networking',
+                'ai-systems'          => 'ai-engineering',
+            );
+            if ( isset( $fac_map[ $fac ] ) ) {
+                return $fac_map[ $fac ];
+            }
+            return 'hs_course';
+        }
         if ( 'post' !== $ptype && isset( self::CATEGORY_PALETTES[ $ptype ] ) ) {
             return $ptype;
         }
-        $cats = get_the_category( (int) $post->ID );
-        if ( ! empty( $cats ) && isset( $cats[0]->slug ) ) {
-            $slug = (string) $cats[0]->slug;
-            if ( isset( self::CATEGORY_PALETTES[ $slug ] ) ) {
-                return $slug;
+        foreach ( array( 'category', 'news_category', 'hs_faculty', 'hs_topic' ) as $tax ) {
+            $terms = get_the_terms( (int) $post->ID, $tax );
+            if ( ! empty( $terms ) && ! is_wp_error( $terms ) && isset( $terms[0]->slug ) ) {
+                $slug = (string) $terms[0]->slug;
+                if ( isset( self::CATEGORY_PALETTES[ $slug ] ) ) {
+                    return $slug;
+                }
             }
         }
         if ( 'tech_news' === $ptype ) {

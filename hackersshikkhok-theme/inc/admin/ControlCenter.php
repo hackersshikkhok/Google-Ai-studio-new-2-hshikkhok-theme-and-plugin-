@@ -15,7 +15,10 @@ use HackersShikkhok\Theme\Modules\AI\UniversalFactoryAndEmergencyManager;
 use HackersShikkhok\Theme\Modules\AI\VisualAssetFactory;
 use HackersShikkhok\Theme\Modules\LMS\VerifiedCoursesSeed;
 use HackersShikkhok\Theme\Modules\Platform\CategoryArchitecture;
+use HackersShikkhok\Theme\Modules\SEO\SocialShareImageEngine;
+use HackersShikkhok\Theme\Modules\Tools\ToolsPublishingScheduler;
 use HackersShikkhok\Theme\Modules\Tools\UniversalToolRegistry;
+use HackersShikkhok\Theme\Modules\Tools\VerifiedToolsCatalog;
 use WP_Term;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -25,13 +28,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class ControlCenter {
     public static function register(): void {
         add_action( 'admin_menu', array( self::class, 'register_menus' ) );
+        add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue_media_assets' ) );
+    }
+
+    public static function enqueue_media_assets(): void {
+        if ( isset( $_GET['page'] ) && 'hs-image-seo-studio' === sanitize_key( (string) $_GET['page'] ) ) {
+            wp_enqueue_media();
+        }
     }
 
     public static function register_menus(): void {
         add_submenu_page( 'hs-theme-settings', 'Control Center Overview', '🛡️ Control Overview', 'manage_options', 'hs-control-center', array( self::class, 'render_dashboard' ) );
+        add_submenu_page( 'hs-theme-settings', 'Image SEO & Social Studio', '🖼️ Image SEO Studio', 'manage_options', 'hs-image-seo-studio', array( self::class, 'render_image_seo_studio_screen' ) );
         add_submenu_page( 'hs-theme-settings', 'Autopilots & Bots', '🤖 Autopilots & Bots', 'manage_options', 'hs-autopilot-bots', array( self::class, 'render_autopilot_bots_screen' ) );
         add_submenu_page( 'hs-theme-settings', 'API Rotation & Quota Guard', '🔑 API Rotation & Quota Guard', 'manage_options', 'hs-api-rotator', array( self::class, 'render_api_rotator_screen' ) );
         add_submenu_page( 'hs-theme-settings', 'Homepage Posts Manager', '📰 Homepage Posts & Ranking', 'manage_options', 'hs-homepage-posts', array( self::class, 'render_homepage_posts_screen' ) );
+        add_submenu_page( 'hs-theme-settings', 'Tools Publisher & Drip Scheduler', '🧰 Tools Publisher & Drip', 'manage_options', 'hs-tools-publisher', array( self::class, 'render_tools_publisher_screen' ) );
         add_submenu_page( 'hs-theme-settings', 'Moderation & Reports Queue', '🚩 Moderation & Reports', 'manage_options', 'hs-moderation-queue', array( self::class, 'render_moderation_screen' ) );
         add_submenu_page( 'hs-theme-settings', 'Platform Analytics Overview', '📊 Platform Analytics', 'manage_options', 'hs-platform-analytics', array( self::class, 'render_analytics_screen' ) );
         add_submenu_page( 'hs-theme-settings', 'Performance & Cache Manager', '⚡ Performance & Cache', 'manage_options', 'hs-performance-cache', array( self::class, 'render_performance_screen' ) );
@@ -46,9 +58,13 @@ final class ControlCenter {
         $tool_stats = class_exists( UniversalToolRegistry::class )
             ? UniversalToolRegistry::get_quarantine_stats()
             : array( 'total_raw' => 0, 'verified_active' => 0, 'quarantined_clones' => 0 );
-        $post_counts   = wp_count_posts( 'post' );
-        $pub_posts     = (int) ( $post_counts->publish ?? 0 );
-        $draft_posts   = (int) ( $post_counts->draft ?? 0 );
+        $tool_inv   = class_exists( ToolsPublishingScheduler::class )
+            ? ToolsPublishingScheduler::get_inventory_summary()
+            : array( 'raw_registry_total' => (int) $tool_stats['total_raw'], 'published_live' => (int) $tool_stats['verified_active'], 'unpublished_backlog' => 0, 'quarantined_manual' => (int) $tool_stats['quarantined_clones'] );
+        $all_matrix    = class_exists( AllContentCommandHub::class ) ? AllContentCommandHub::get_cpt_matrix_counts() : array();
+        $pub_posts     = ! empty( $all_matrix ) ? array_sum( array_column( $all_matrix, 'publish' ) ) : (int) ( wp_count_posts( 'post' )->publish ?? 0 );
+        $pending_all   = ! empty( $all_matrix ) ? array_sum( array_column( $all_matrix, 'pending' ) ) : 0;
+        $draft_posts   = ! empty( $all_matrix ) ? array_sum( array_column( $all_matrix, 'draft' ) ) : (int) ( wp_count_posts( 'post' )->draft ?? 0 );
         $uncat_term    = get_category_by_slug( 'uncategorized' );
         $uncat_count   = ( $uncat_term instanceof WP_Term ) ? (int) $uncat_term->count : 0;
         $course_counts = wp_count_posts( 'hs_course' );
@@ -61,12 +77,12 @@ final class ControlCenter {
                 <p style="color:#94a3b8;margin:0 0 12px;"><?php echo esc_html__( 'Developed by HackersShikkhok — Official Documentation: https://hackersshikkhok.com', 'hackersshikkhok-theme' ); ?></p>
                 <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));gap:12px;margin-top:14px;font-variant-numeric:tabular-nums;">
                     <div style="background:#050811;border:1px solid #1e293b;border-radius:10px;padding:12px;">
-                        <span style="display:block;font-size:11px;color:#94a3b8;">Verified Tools / Quarantined</span>
-                        <strong style="font-size:18px;color:#00f5d4;"><?php echo (int) $tool_stats['verified_active']; ?> / <?php echo (int) $tool_stats['quarantined_clones']; ?> noindex</strong>
+                        <span style="display:block;font-size:11px;color:#94a3b8;">Live Tools / Backlog / Total</span>
+                        <strong style="font-size:18px;color:#00f5d4;"><?php echo number_format( (int) $tool_inv['published_live'] ); ?> / <?php echo number_format( (int) $tool_inv['unpublished_backlog'] ); ?> / <?php echo number_format( (int) $tool_inv['raw_registry_total'] ); ?></strong>
                     </div>
                     <div style="background:#050811;border:1px solid #1e293b;border-radius:10px;padding:12px;">
-                        <span style="display:block;font-size:11px;color:#94a3b8;">Published / Draft Articles</span>
-                        <strong style="font-size:18px;color:#38bdf8;"><?php echo number_format( $pub_posts ); ?> / <?php echo number_format( $draft_posts ); ?></strong>
+                        <span style="display:block;font-size:11px;color:#94a3b8;">All CPT Published / Pending / Draft</span>
+                        <strong style="font-size:18px;color:#38bdf8;"><?php echo number_format( $pub_posts ); ?> / <?php echo number_format( $pending_all ); ?> / <?php echo number_format( $draft_posts ); ?></strong>
                     </div>
                     <div style="background:#050811;border:1px solid <?php echo $uncat_count > 0 ? '#f59e0b' : '#1e293b'; ?>;border-radius:10px;padding:12px;">
                         <span style="display:block;font-size:11px;color:#94a3b8;">Uncategorized Posts</span>
@@ -80,6 +96,14 @@ final class ControlCenter {
             </div>
 
             <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(260px, 1fr));gap:16px;">
+                <a href="<?php echo esc_url( admin_url( 'admin.php?page=hs-all-content' ) ); ?>" style="text-decoration:none;">
+                    <div style="background:#0b1120;border:1px solid #00f5d4;border-radius:12px;padding:18px;color:#fff;transition:0.2s;">
+                        <span style="font-size:24px;">📰</span>
+                        <h3 style="color:#00f5d4;margin:6px 0;">All Platform Content Hub</h3>
+                        <p style="font-size:12px;color:#94a3b8;margin:0;">Unified grid across all 16 CPTs: filter AI vs Human, publish pending queue, regen covers &amp; inspect bot telemetry.</p>
+                    </div>
+                </a>
+
                 <a href="<?php echo esc_url( admin_url( 'admin.php?page=hs-search-console-sitemaps' ) ); ?>" style="text-decoration:none;">
                     <div style="background:#0b1120;border:1px solid #38bdf8;border-radius:12px;padding:18px;color:#fff;transition:0.2s;">
                         <span style="font-size:24px;">📡</span>
@@ -107,7 +131,7 @@ final class ControlCenter {
                 <a href="<?php echo esc_url( admin_url( 'admin.php?page=hs-autopilot-bots' ) ); ?>" style="text-decoration:none;">
                     <div style="background:#0b1120;border:1px solid #00f5d4;border-radius:12px;padding:18px;color:#fff;transition:0.2s;">
                         <span style="font-size:24px;">🤖</span>
-                        <h3 style="color:#00f5d4;margin:6px 0;">16 Autopilots &amp; 5 Daemons</h3>
+                        <h3 style="color:#00f5d4;margin:6px 0;">Autopilot Pipelines &amp; Daemons</h3>
                         <p style="font-size:12px;color:#94a3b8;margin:0;">Unified command hub with per-bot dedicated API keys, schedules, and quality gates.</p>
                     </div>
                 </a>
@@ -116,7 +140,23 @@ final class ControlCenter {
                     <div style="background:#0b1120;border:1px solid #10b981;border-radius:12px;padding:18px;color:#fff;transition:0.2s;">
                         <span style="font-size:24px;">🔑</span>
                         <h3 style="color:#10b981;margin:6px 0;">API Rotation &amp; Quota Guard</h3>
-                        <p style="font-size:12px;color:#94a3b8;margin:0;">Gemini 3.5 / 4, Gemma 4, Groq, Claude &amp; GPT-4o multi-key rotation &amp; live model discovery.</p>
+                        <p style="font-size:12px;color:#94a3b8;margin:0;">Gemini, Gemma, Groq, Claude &amp; OpenAI multi-key rotation &amp; live model discovery.</p>
+                    </div>
+                </a>
+
+                <a href="<?php echo esc_url( admin_url( 'admin.php?page=hs-tools-publisher' ) ); ?>" style="text-decoration:none;">
+                    <div style="background:#0b1120;border:1px solid #a78bfa;border-radius:12px;padding:18px;color:#fff;transition:0.2s;">
+                        <span style="font-size:24px;">🧰</span>
+                        <h3 style="color:#a78bfa;margin:6px 0;">Tools Publisher &amp; Drip (<?php echo number_format( (int) $tool_inv['raw_registry_total'] ); ?>)</h3>
+                        <p style="font-size:12px;color:#94a3b8;margin:0;">Daily SEO drip scheduler, batch publishing, per-tool publish/quarantine &amp; IndexNow ping.</p>
+                    </div>
+                </a>
+
+                <a href="<?php echo esc_url( admin_url( 'admin.php?page=hs-image-seo-studio' ) ); ?>" style="text-decoration:none;">
+                    <div style="background:#0b1120;border:1px solid #ec4899;border-radius:12px;padding:18px;color:#fff;transition:0.2s;">
+                        <span style="font-size:24px;">🖼️</span>
+                        <h3 style="color:#f472b6;margin:6px 0;">Image SEO &amp; Social Studio</h3>
+                        <p style="font-size:12px;color:#94a3b8;margin:0;">Customize Website Logo, Hubs, Tool Categories, Course Faculties, Categories &amp; 1-click Featured Image backfill.</p>
                     </div>
                 </a>
             </div>
@@ -2062,9 +2102,13 @@ final class ControlCenter {
             $action = sanitize_key( (string) $_POST['hs_mod_action'] );
             if ( isset( $queue[ $idx ] ) ) {
                 $target_post_id = (int) ( $queue[ $idx ]['post_id'] ?? ( $queue[ $idx ]['target_id'] ?? 0 ) );
+                $tool_slug      = sanitize_key( (string) ( $queue[ $idx ]['tool_slug'] ?? ( $queue[ $idx ]['target_slug'] ?? '' ) ) );
                 if ( 'trash_post' === $action && $target_post_id > 0 ) {
                     wp_trash_post( $target_post_id );
                     $queue[ $idx ]['status'] = 'trashed';
+                } elseif ( 'quarantine_tool' === $action && '' !== $tool_slug && class_exists( ToolsPublishingScheduler::class ) ) {
+                    ToolsPublishingScheduler::quarantine_tools( array( $tool_slug ) );
+                    $queue[ $idx ]['status'] = 'quarantined';
                 } elseif ( 'resolve' === $action ) {
                     $queue[ $idx ]['status'] = 'resolved';
                 } elseif ( 'dismiss' === $action ) {
@@ -2086,7 +2130,7 @@ final class ControlCenter {
             <div style="background:#0b1120; padding:22px; border-radius:14px; border:1px solid #f43f5e; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
                 <div>
                     <h1 style="color:#fff; margin:0 0 6px;">🚩 Content Moderation &amp; Reported Items Queue</h1>
-                    <p style="color:#94a3b8; margin:0; font-size:13px;">Review articles, Q&amp;A topics, and developer tools flagged by the community.</p>
+                    <p style="color:#94a3b8; margin:0; font-size:13px;">Review articles, Q&amp;A topics, and developer tools flagged by the community — inspect live pages or quarantine broken tools in 1 click.</p>
                 </div>
                 <span style="padding:6px 14px; border-radius:999px; background:<?php echo $open_reports_cnt > 0 ? 'rgba(244,63,94,0.18)' : 'rgba(16,185,129,0.15)'; ?>; border:1px solid <?php echo $open_reports_cnt > 0 ? '#f43f5e' : '#10b981'; ?>; color:<?php echo $open_reports_cnt > 0 ? '#fda4af' : '#6ee7b7'; ?>; font-weight:800; font-size:12.5px;">
                     <?php echo (int) $open_reports_cnt; ?> Open Reports
@@ -2109,15 +2153,25 @@ final class ControlCenter {
                         </thead>
                         <tbody>
                             <?php foreach ( $queue as $idx => $item ) :
-                                $pid = (int) ( $item['post_id'] ?? ( $item['target_id'] ?? 0 ) );
-                                $uid = (int) ( $item['user_id'] ?? ( $item['reporter_id'] ?? 0 ) );
-                                $st  = (string) ( $item['status'] ?? 'open' );
+                                $pid       = (int) ( $item['post_id'] ?? ( $item['target_id'] ?? 0 ) );
+                                $uid       = (int) ( $item['user_id'] ?? ( $item['reporter_id'] ?? 0 ) );
+                                $st        = (string) ( $item['status'] ?? 'open' );
+                                $t_slug    = sanitize_key( (string) ( $item['tool_slug'] ?? ( $item['target_slug'] ?? '' ) ) );
+                                $live_link = (string) ( $item['target_url'] ?? '' );
+                                if ( '' === $live_link && '' !== $t_slug ) {
+                                    $live_link = home_url( '/tools/' . rawurlencode( $t_slug ) . '/' );
+                                } elseif ( '' === $live_link && $pid > 0 ) {
+                                    $live_link = (string) get_permalink( $pid );
+                                }
                             ?>
                                 <tr style="border-bottom:1px solid #1e293b; color:#cbd5e1;">
                                     <td style="padding:10px;">
                                         <strong><?php echo esc_html( (string) ( $item['target_label'] ?? ( $pid ? get_the_title( $pid ) : 'Content #' . $pid ) ) ); ?></strong>
-                                        <?php if ( $pid > 0 ) : ?>
-                                            <div><a href="<?php echo esc_url( (string) get_permalink( $pid ) ); ?>" target="_blank" style="color:#38bdf8; font-size:11px;">View Live ↗</a></div>
+                                        <?php if ( '' !== $t_slug ) : ?>
+                                            <div style="font-family:monospace; color:#94a3b8; font-size:11px; margin-top:2px;">/tools/<?php echo esc_html( $t_slug ); ?>/</div>
+                                        <?php endif; ?>
+                                        <?php if ( '' !== $live_link ) : ?>
+                                            <div style="margin-top:4px;"><a href="<?php echo esc_url( $live_link ); ?>" target="_blank" rel="noopener" style="color:#38bdf8; font-size:11.5px; font-weight:700; text-decoration:none;">View Live <?php echo '' !== $t_slug ? 'Tool' : 'Page'; ?> ↗</a></div>
                                         <?php endif; ?>
                                     </td>
                                     <td style="padding:10px;">
@@ -2125,12 +2179,15 @@ final class ControlCenter {
                                         <div style="color:#94a3b8; font-size:12px;"><?php echo esc_html( (string) ( $item['details'] ?? '' ) ); ?></div>
                                     </td>
                                     <td style="padding:10px; font-family:monospace;"><?php echo $uid > 0 ? 'User #' . $uid : 'Guest'; ?><br><small><?php echo esc_html( (string) ( $item['reported_at'] ?? '' ) ); ?></small></td>
-                                    <td style="padding:10px;"><span style="padding:2px 8px; border-radius:4px; background:#1e293b; color:#00f5d4; font-size:11px;"><?php echo esc_html( strtoupper( $st ) ); ?></span></td>
+                                    <td style="padding:10px;"><span style="padding:2px 8px; border-radius:4px; background:#1e293b; color:<?php echo 'quarantined' === $st ? '#fbbf24' : '#00f5d4'; ?>; font-size:11px; font-weight:700;"><?php echo esc_html( strtoupper( $st ) ); ?></span></td>
                                     <td style="padding:10px;">
                                         <form method="post" style="display:flex; gap:6px; flex-wrap:wrap;">
                                             <?php wp_nonce_field( 'hs_moderation_nonce' ); ?>
                                             <input type="hidden" name="hs_mod_index" value="<?php echo (int) $idx; ?>" />
                                             <button type="submit" name="hs_mod_action" value="resolve" class="button button-small">✓ Resolve</button>
+                                            <?php if ( '' !== $t_slug && 'quarantined' !== $st ) : ?>
+                                                <button type="submit" name="hs_mod_action" value="quarantine_tool" class="button button-small" style="color:#fbbf24; border-color:#f59e0b;">⏸ Quarantine Tool</button>
+                                            <?php endif; ?>
                                             <?php if ( $pid > 0 ) : ?>
                                                 <button type="submit" name="hs_mod_action" value="trash_post" class="button button-small" style="color:#f43f5e;">🗑 Trash Post</button>
                                             <?php endif; ?>
@@ -2141,6 +2198,302 @@ final class ControlCenter {
                             <?php endforeach; ?>
                         </tbody>
                     </table>
+                <?php endif; ?>
+            </div>
+        </div>
+        <?php
+    }
+
+    /**
+     * Render Tools Publisher, Exact Inventory Audit & Daily Drip Scheduler Screen.
+     */
+    public static function render_tools_publisher_screen(): void {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( esc_html__( 'Unauthorized access.', 'hackersshikkhok-theme' ) );
+        }
+
+        $notice_html = '';
+
+        if ( isset( $_POST['hs_tp_action'] ) && check_admin_referer( 'hs_tools_publisher_nonce' ) ) {
+            $action = sanitize_key( (string) $_POST['hs_tp_action'] );
+
+            if ( 'save_drip' === $action ) {
+                $drip_on   = isset( $_POST['hs_tools_drip_enabled'] ) && '1' === (string) $_POST['hs_tools_drip_enabled'];
+                $drip_rate = max( 1, min( 200, (int) ( $_POST['hs_tools_drip_per_day'] ?? 10 ) ) );
+                update_option( ToolsPublishingScheduler::OPT_DRIP_ENABLED, $drip_on ? 1 : 0 );
+                update_option( ToolsPublishingScheduler::OPT_DRIP_RATE, $drip_rate );
+                ToolsPublishingScheduler::ensure_cron_scheduled();
+                $notice_html = '<div class="notice notice-success is-dismissible"><p><strong>✓ Drip Scheduler updated: ' . ( $drip_on ? 'ENABLED (' . $drip_rate . ' tools/day via WP-Cron)' : 'PAUSED' ) . '.</strong></p></div>';
+            } elseif ( 'publish_batch' === $action ) {
+                $batch_size = max( 1, min( 500, (int) ( $_POST['hs_batch_size'] ?? 10 ) ) );
+                $res        = ToolsPublishingScheduler::publish_batch( $batch_size, 'admin_batch' );
+                $notice_html = '<div class="notice notice-success is-dismissible"><p><strong>✓ Published ' . (int) $res['published_count'] . ' new tools, purged sitemaps, and pinged IndexNow! (' . number_format( (int) $res['remaining'] ) . ' remaining in backlog)</strong></p></div>';
+            } elseif ( 'publish_all' === $action ) {
+                $res         = ToolsPublishingScheduler::publish_batch( 3000, 'admin_bulk_all' );
+                $notice_html = '<div class="notice notice-success is-dismissible"><p><strong>✓ Bulk-activated ' . (int) $res['published_count'] . ' tools across the entire registry and refreshed /sitemap-tools.xml + /llms.txt!</strong></p></div>';
+            } elseif ( 'publish_single' === $action ) {
+                $slug = sanitize_key( (string) ( $_POST['tool_slug'] ?? '' ) );
+                if ( '' !== $slug ) {
+                    ToolsPublishingScheduler::publish_tools( array( $slug ) );
+                    $notice_html = '<div class="notice notice-success is-dismissible"><p><strong>✓ Published &amp; indexed tool: <code>' . esc_html( $slug ) . '</code></strong></p></div>';
+                }
+            } elseif ( 'quarantine_single' === $action ) {
+                $slug = sanitize_key( (string) ( $_POST['tool_slug'] ?? '' ) );
+                if ( '' !== $slug ) {
+                    ToolsPublishingScheduler::quarantine_tools( array( $slug ) );
+                    $notice_html = '<div class="notice notice-warning is-dismissible"><p><strong>⏸ Quarantined (noindex + removed from sitemap): <code>' . esc_html( $slug ) . '</code></strong></p></div>';
+                }
+            } elseif ( 'restore_single' === $action ) {
+                $slug = sanitize_key( (string) ( $_POST['tool_slug'] ?? '' ) );
+                if ( '' !== $slug ) {
+                    ToolsPublishingScheduler::restore_tool( $slug );
+                    $notice_html = '<div class="notice notice-success is-dismissible"><p><strong>✓ Restored tool back to public live catalog: <code>' . esc_html( $slug ) . '</code></strong></p></div>';
+                }
+            }
+        }
+
+        $inv         = ToolsPublishingScheduler::get_inventory_summary();
+        $all_tools   = UniversalToolRegistry::get_all_tools();
+        $live_map    = UniversalToolRegistry::get_verified_tools();
+        $quar_map    = array_flip( ToolsPublishingScheduler::get_quarantined_ids() );
+        $base_map    = array_flip( VerifiedToolsCatalog::get_verified_ids() );
+        $extra_map   = array_flip( ToolsPublishingScheduler::get_published_extra_ids() );
+        $file_counts = is_array( $inv['file_raw_counts'] ?? null ) ? $inv['file_raw_counts'] : array();
+        $last_run    = is_array( $inv['last_run'] ?? null ) ? $inv['last_run'] : array();
+        $next_cron   = (int) ( $inv['next_cron_ts'] ?? 0 );
+
+        // Filter + Search + Pagination
+        $filter_status = isset( $_GET['filter'] ) ? sanitize_key( (string) wp_unslash( $_GET['filter'] ) ) : 'all';
+        if ( ! in_array( $filter_status, array( 'all', 'published', 'unpublished', 'quarantined' ), true ) ) {
+            $filter_status = 'all';
+        }
+        $search_q   = isset( $_GET['s'] ) ? strtolower( sanitize_text_field( (string) wp_unslash( $_GET['s'] ) ) ) : '';
+        $paged      = max( 1, (int) ( $_GET['paged'] ?? 1 ) );
+        $per_page   = 40;
+
+        $filtered_rows = array();
+        foreach ( $all_tools as $slug => $tool ) {
+            $key = sanitize_key( (string) $slug );
+            if ( '' === $key || ! is_array( $tool ) ) {
+                continue;
+            }
+            $is_quar = isset( $quar_map[ $key ] );
+            $is_live = isset( $live_map[ $key ] ) && ! $is_quar;
+            $status  = $is_quar ? 'quarantined' : ( $is_live ? 'published' : 'unpublished' );
+
+            if ( 'all' !== $filter_status && $status !== $filter_status ) {
+                continue;
+            }
+            $title = (string) ( $tool['name'] ?? ( $tool['title'] ?? $key ) );
+            $cat   = (string) ( $tool['category'] ?? 'general' );
+            if ( '' !== $search_q ) {
+                $haystack = strtolower( $key . ' ' . $title . ' ' . $cat );
+                if ( false === strpos( $haystack, $search_q ) ) {
+                    continue;
+                }
+            }
+
+            $ver    = (string) ( $tool['version'] ?? '1.0.0' );
+            $origin = isset( $base_map[ $key ] )
+                ? 'Core Verified'
+                : ( '2.0.0' === $ver ? 'Extra 500' : ( '2.5.0' === $ver ? 'Master 1,000' : ( '3.0.0' === $ver ? 'NextGen 498' : 'Core Pattern' ) ) );
+
+            $filtered_rows[] = array(
+                'slug'   => $key,
+                'title'  => $title,
+                'cat'    => $cat,
+                'origin' => $origin,
+                'status' => $status,
+                'is_drip'=> isset( $extra_map[ $key ] ),
+            );
+        }
+
+        $total_filtered = count( $filtered_rows );
+        $total_pages    = max( 1, (int) ceil( $total_filtered / $per_page ) );
+        $paged          = min( $paged, $total_pages );
+        $page_rows      = array_slice( $filtered_rows, ( $paged - 1 ) * $per_page, $per_page );
+        $base_url       = admin_url( 'admin.php?page=hs-tools-publisher' );
+        ?>
+        <div class="wrap hs-admin-wrap" style="max-width:1240px; color:#e2e8f0;">
+            <?php echo $notice_html; ?>
+            <div style="background:#0b1120; padding:24px; border-radius:14px; border:1px solid #a78bfa; margin-bottom:18px;">
+                <h1 style="color:#fff; margin:0 0 6px;">🧰 Tools Catalog Publisher, Exact Inventory &amp; Daily SEO Drip</h1>
+                <p style="color:#94a3b8; margin:0; font-size:13px;">
+                    Registry Breakdown: <strong><?php echo (int) ( $file_counts['core_registry'] ?? 541 ); ?></strong> Core Registry +
+                    <strong><?php echo (int) ( $file_counts['extra_500'] ?? 500 ); ?></strong> Extra +
+                    <strong><?php echo (int) ( $file_counts['master_1000'] ?? 1000 ); ?></strong> Master1000 +
+                    <strong><?php echo (int) ( $file_counts['nextgen_498'] ?? 498 ); ?></strong> NextGen498 =
+                    <strong style="color:#00f5d4;"><?php echo number_format( (int) ( $inv['raw_registry_total'] ?? 2539 ) ); ?> Total Deduplicated Tools</strong>.
+                </p>
+
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; margin-top:16px; font-variant-numeric:tabular-nums;">
+                    <div style="background:#050811; border:1px solid #1e293b; border-radius:10px; padding:14px;">
+                        <span style="display:block; font-size:11px; color:#94a3b8;">Total Catalog Inventory</span>
+                        <strong style="font-size:24px; color:#fff;"><?php echo number_format( (int) $inv['raw_registry_total'] ); ?></strong>
+                    </div>
+                    <div style="background:#050811; border:1px solid #10b981; border-radius:10px; padding:14px;">
+                        <span style="display:block; font-size:11px; color:#94a3b8;">Published &amp; Indexed Live</span>
+                        <strong style="font-size:24px; color:#10b981;"><?php echo number_format( (int) $inv['published_live'] ); ?></strong>
+                        <span style="display:block; font-size:11px; color:#64748b;"><?php echo (int) $inv['baseline_verified']; ?> Core + <?php echo (int) $inv['drip_extra_active']; ?> Drip/Batch</span>
+                    </div>
+                    <div style="background:#050811; border:1px solid #38bdf8; border-radius:10px; padding:14px;">
+                        <span style="display:block; font-size:11px; color:#94a3b8;">Unpublished Queue (Ready)</span>
+                        <strong style="font-size:24px; color:#38bdf8;"><?php echo number_format( (int) $inv['unpublished_backlog'] ); ?></strong>
+                    </div>
+                    <div style="background:#050811; border:1px solid #f59e0b; border-radius:10px; padding:14px;">
+                        <span style="display:block; font-size:11px; color:#94a3b8;">Quarantined (Noindex)</span>
+                        <strong style="font-size:24px; color:#fbbf24;"><?php echo number_format( (int) $inv['quarantined_manual'] ); ?></strong>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(360px, 1fr)); gap:16px; margin-bottom:20px;">
+                <div style="background:#0b1120; border:1px solid #1e293b; border-radius:12px; padding:20px;">
+                    <h2 style="color:#00f5d4; margin:0 0 10px; font-size:16px;">⏱ Automated Daily SEO Drip Scheduler (WP-Cron)</h2>
+                    <p style="color:#94a3b8; font-size:12.5px; margin:0 0 14px;">Gradually publishes new tools daily, clears XML sitemaps, updates <code>/llms.txt</code>, and pings IndexNow automatically.</p>
+                    <form method="post" style="display:flex; flex-direction:column; gap:12px;">
+                        <?php wp_nonce_field( 'hs_tools_publisher_nonce' ); ?>
+                        <input type="hidden" name="hs_tp_action" value="save_drip" />
+                        <label style="display:flex; align-items:center; gap:8px; color:#e2e8f0; font-weight:600; cursor:pointer;">
+                            <input type="checkbox" name="hs_tools_drip_enabled" value="1" <?php checked( ! empty( $inv['drip_enabled'] ) ); ?> />
+                            Enable Daily Automated Tool Publishing
+                        </label>
+                        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                            <label for="hs_tools_drip_per_day" style="color:#cbd5e1; font-size:13px;">Tools Per Day (1–200):</label>
+                            <input id="hs_tools_drip_per_day" type="number" min="1" max="200" name="hs_tools_drip_per_day" value="<?php echo (int) ( $inv['drip_rate'] ?? 10 ); ?>" style="width:90px; background:#050811; color:#fff; border:1px solid #334155; border-radius:6px; padding:6px 10px;" />
+                            <button type="submit" class="button button-primary">Save Drip Schedule</button>
+                        </div>
+                        <div style="font-size:12px; color:#94a3b8; padding-top:6px; border-top:1px solid #1e293b;">
+                            Next WP-Cron Run: <strong><?php echo $next_cron > 0 ? esc_html( wp_date( 'Y-m-d H:i', $next_cron ) ) : 'Paused / Not Scheduled'; ?></strong>
+                            <?php if ( ! empty( $last_run['at'] ) ) : ?>
+                                <br>Last Batch: <strong><?php echo (int) ( $last_run['count'] ?? 0 ); ?> tools</strong> at <?php echo esc_html( (string) $last_run['at'] ); ?> (<?php echo esc_html( (string) ( $last_run['source'] ?? 'cron' ) ); ?>)
+                            <?php endif; ?>
+                        </div>
+                    </form>
+                </div>
+
+                <div style="background:#0b1120; border:1px solid #1e293b; border-radius:12px; padding:20px;">
+                    <h2 style="color:#38bdf8; margin:0 0 10px; font-size:16px;">🚀 Manual Batch Publishing &amp; AdSense Crawl Safety</h2>
+                    <p style="color:#94a3b8; font-size:12.5px; margin:0 0 12px;">
+                        <strong style="color:#fbbf24;">SEO &amp; AdSense Tip:</strong> During AdSense review, drip-publish <strong>5–10 tools/day</strong> so Google indexes every 2,200+ word page cleanly without sudden URL spikes.
+                    </p>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+                        <?php foreach ( array( 5, 10, 25, 50 ) as $b_sz ) : ?>
+                            <form method="post" style="margin:0;">
+                                <?php wp_nonce_field( 'hs_tools_publisher_nonce' ); ?>
+                                <input type="hidden" name="hs_tp_action" value="publish_batch" />
+                                <input type="hidden" name="hs_batch_size" value="<?php echo (int) $b_sz; ?>" />
+                                <button type="submit" class="button button-secondary">+ Publish Next <?php echo (int) $b_sz; ?></button>
+                            </form>
+                        <?php endforeach; ?>
+                    </div>
+                    <form method="post" style="padding-top:10px; border-top:1px solid #1e293b; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                        <?php wp_nonce_field( 'hs_tools_publisher_nonce' ); ?>
+                        <input type="hidden" name="hs_tp_action" value="publish_all" />
+                        <button type="submit" class="button" style="background:#7c3aed; border-color:#8b5cf6; color:#fff; font-weight:700;" onclick="return confirm('Publish ALL remaining tools immediately into live catalog and /sitemap-tools.xml? Recommended only after initial AdSense approval.');">⚡ Bulk Activate All Remaining (<?php echo number_format( (int) $inv['unpublished_backlog'] ); ?>)</button>
+                        <a href="<?php echo esc_url( home_url( '/sitemap-tools.xml' ) ); ?>" target="_blank" rel="noopener" style="color:#00f5d4; font-size:12px;">Open /sitemap-tools.xml ↗</a>
+                        <a href="<?php echo esc_url( home_url( '/llms.txt' ) ); ?>" target="_blank" rel="noopener" style="color:#a78bfa; font-size:12px;">Open /llms.txt ↗</a>
+                    </form>
+                </div>
+            </div>
+
+            <div style="background:#0b1120; border:1px solid #1e293b; border-radius:12px; padding:20px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <?php
+                        $tabs = array(
+                            'all'         => 'All (' . number_format( (int) $inv['raw_registry_total'] ) . ')',
+                            'published'   => 'Published (' . number_format( (int) $inv['published_live'] ) . ')',
+                            'unpublished' => 'Unpublished (' . number_format( (int) $inv['unpublished_backlog'] ) . ')',
+                            'quarantined' => 'Quarantined (' . number_format( (int) $inv['quarantined_manual'] ) . ')',
+                        );
+                        foreach ( $tabs as $t_key => $t_lbl ) :
+                            $active = ( $t_key === $filter_status );
+                            $t_url  = add_query_arg( array( 'filter' => $t_key, 's' => $search_q ), $base_url );
+                        ?>
+                            <a href="<?php echo esc_url( $t_url ); ?>" class="button <?php echo $active ? 'button-primary' : 'button-secondary'; ?>"><?php echo esc_html( $t_lbl ); ?></a>
+                        <?php endforeach; ?>
+                    </div>
+                    <form method="get" style="display:flex; gap:6px;">
+                        <input type="hidden" name="page" value="hs-tools-publisher" />
+                        <input type="hidden" name="filter" value="<?php echo esc_attr( $filter_status ); ?>" />
+                        <input type="search" name="s" value="<?php echo esc_attr( $search_q ); ?>" placeholder="Search tool slug, title or category..." style="width:240px; background:#050811; color:#fff; border:1px solid #334155; border-radius:6px; padding:5px 10px;" />
+                        <button type="submit" class="button">Filter</button>
+                    </form>
+                </div>
+
+                <table style="width:100%; border-collapse:collapse; font-size:13px; text-align:left;">
+                    <thead>
+                        <tr style="border-bottom:1px solid #1e293b; color:#00f5d4;">
+                            <th style="padding:10px;">Tool Name &amp; Slug</th>
+                            <th style="padding:10px;">Category</th>
+                            <th style="padding:10px;">Registry Source</th>
+                            <th style="padding:10px;">Status</th>
+                            <th style="padding:10px;">SEO Links &amp; Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if ( empty( $page_rows ) ) : ?>
+                            <tr><td colspan="5" style="padding:18px; color:#94a3b8; text-align:center;">No tools matched this filter/search query.</td></tr>
+                        <?php else : ?>
+                            <?php foreach ( $page_rows as $row ) :
+                                $live_url   = home_url( '/tools/' . rawurlencode( $row['slug'] ) . '/' );
+                                $banner_url = rest_url( 'hackersshikkhok/v1/tools/banner/' . rawurlencode( $row['slug'] ) );
+                            ?>
+                                <tr style="border-bottom:1px solid #1e293b; color:#cbd5e1;">
+                                    <td style="padding:10px;">
+                                        <strong style="color:#fff;"><?php echo esc_html( $row['title'] ); ?></strong>
+                                        <div style="font-family:monospace; color:#94a3b8; font-size:11px;">/tools/<?php echo esc_html( $row['slug'] ); ?>/</div>
+                                    </td>
+                                    <td style="padding:10px;"><?php echo esc_html( strtoupper( $row['cat'] ) ); ?></td>
+                                    <td style="padding:10px; font-size:12px; color:#94a3b8;"><?php echo esc_html( $row['origin'] ); ?></td>
+                                    <td style="padding:10px;">
+                                        <?php if ( 'published' === $row['status'] ) : ?>
+                                            <span style="padding:2px 8px; border-radius:4px; background:rgba(16,185,129,0.16); color:#6ee7b7; font-size:11px; font-weight:700;">LIVE</span>
+                                        <?php elseif ( 'quarantined' === $row['status'] ) : ?>
+                                            <span style="padding:2px 8px; border-radius:4px; background:rgba(245,158,11,0.16); color:#fbbf24; font-size:11px; font-weight:700;">QUARANTINED</span>
+                                        <?php else : ?>
+                                            <span style="padding:2px 8px; border-radius:4px; background:#1e293b; color:#94a3b8; font-size:11px; font-weight:700;">QUEUED</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td style="padding:10px;">
+                                        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                                            <a href="<?php echo esc_url( $live_url ); ?>" target="_blank" rel="noopener" class="button button-small">Open Tool ↗</a>
+                                            <a href="<?php echo esc_url( $banner_url ); ?>" target="_blank" rel="noopener" class="button button-small">PNG Social Card ↗</a>
+                                            <form method="post" style="margin:0;">
+                                                <?php wp_nonce_field( 'hs_tools_publisher_nonce' ); ?>
+                                                <input type="hidden" name="tool_slug" value="<?php echo esc_attr( $row['slug'] ); ?>" />
+                                                <?php if ( 'quarantined' === $row['status'] ) : ?>
+                                                    <input type="hidden" name="hs_tp_action" value="restore_single" />
+                                                    <button type="submit" class="button button-small" style="color:#10b981;">✓ Restore Live</button>
+                                                <?php elseif ( 'published' === $row['status'] ) : ?>
+                                                    <input type="hidden" name="hs_tp_action" value="quarantine_single" />
+                                                    <button type="submit" class="button button-small" style="color:#f59e0b;">⏸ Quarantine</button>
+                                                <?php else : ?>
+                                                    <input type="hidden" name="hs_tp_action" value="publish_single" />
+                                                    <button type="submit" class="button button-small button-primary">Publish Now</button>
+                                                <?php endif; ?>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+
+                <?php if ( $total_pages > 1 ) : ?>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; font-size:12.5px; color:#94a3b8;">
+                        <span>Showing page <?php echo (int) $paged; ?> of <?php echo (int) $total_pages; ?> (<?php echo number_format( $total_filtered ); ?> matching tools)</span>
+                        <div style="display:flex; gap:6px;">
+                            <?php if ( $paged > 1 ) : ?>
+                                <a class="button button-small" href="<?php echo esc_url( add_query_arg( array( 'filter' => $filter_status, 's' => $search_q, 'paged' => $paged - 1 ), $base_url ) ); ?>">← Prev</a>
+                            <?php endif; ?>
+                            <?php if ( $paged < $total_pages ) : ?>
+                                <a class="button button-small" href="<?php echo esc_url( add_query_arg( array( 'filter' => $filter_status, 's' => $search_q, 'paged' => $paged + 1 ), $base_url ) ); ?>">Next →</a>
+                            <?php endif; ?>
+                        </div>
+                    </div>
                 <?php endif; ?>
             </div>
         </div>
@@ -2206,29 +2559,553 @@ final class ControlCenter {
         $msg = '';
         if ( isset( $_POST['hs_purge_cache'] ) && check_admin_referer( 'hs_purge_cache_nonce' ) ) {
             \HackersShikkhok\Theme\Core\CacheCompatibilityManager::purge_all();
-            $msg = '<div class="notice notice-success is-dismissible"><p><strong>✓ All site caches, transients, and object cache purged successfully!</strong></p></div>';
+            $msg = '<div class="notice notice-success is-dismissible"><p><strong>✓ All site caches, transients, object cache, and 1200×630 social preview cards purged successfully!</strong></p></div>';
+        } elseif ( isset( $_POST['hs_purge_og_only'] ) && check_admin_referer( 'hs_purge_og_nonce' ) ) {
+            $removed = class_exists( '\\HackersShikkhok\\Theme\\Modules\\SEO\\SocialShareImageEngine' )
+                ? \HackersShikkhok\Theme\Modules\SEO\SocialShareImageEngine::invalidate_all_cache()
+                : 0;
+            $msg = '<div class="notice notice-success is-dismissible"><p><strong>✓ Social OG PNG Cache cleared (' . (int) $removed . ' images removed). Fresh 1200×630 cards will regenerate automatically on next visit/share.</strong></p></div>';
         }
+
+        $og_stats = class_exists( '\\HackersShikkhok\\Theme\\Modules\\SEO\\SocialShareImageEngine' )
+            ? \HackersShikkhok\Theme\Modules\SEO\SocialShareImageEngine::get_cache_stats()
+            : array( 'count' => 0, 'bytes' => 0 );
+        $home_enc = rawurlencode( home_url( '/' ) );
         ?>
-        <div class="wrap hs-admin-wrap" style="max-width:800px; color:#e2e8f0;">
+        <div class="wrap hs-admin-wrap" style="max-width:960px; color:#e2e8f0;">
             <div style="background:#0b1120; padding:24px; border-radius:14px; border:1px solid #00f5d4; margin-bottom:20px;">
-                <h1 style="color:#fff; margin:0 0 8px;">⚡ Performance &amp; Cache Manager</h1>
-                <p style="color:#94a3b8; margin:0; font-size:13px;">Manage site caching and purge performance data manually.</p>
+                <h1 style="color:#fff; margin:0 0 8px;">⚡ Performance, Cache &amp; Social OG Manager</h1>
+                <p style="color:#94a3b8; margin:0; font-size:13px;">Manage site caching, regenerate 1200×630 social preview cards for Facebook/TikTok/WhatsApp, and inspect live meta tags.</p>
             </div>
             <?php echo $msg; ?>
-            <div style="background:#0b1120; padding:24px; border-radius:14px; border:1px solid #1e293b; text-align:center;">
-                <form method="post" action="">
-                    <?php wp_nonce_field( 'hs_purge_cache_nonce' ); ?>
-                    <h2 style="color:#fff;">Purge All Caches</h2>
-                    <p style="color:#94a3b8; margin-bottom:24px;">Clear all transients, object cache, and temporary cached fragments for the entire site.</p>
-                    <input type="submit" name="hs_purge_cache" class="button button-primary button-hero" value="Purge Site Cache Now" style="background:#f43f5e; border-color:#f43f5e; color:#fff; font-weight:800; padding:12px 24px; border-radius:8px; cursor:pointer;" />
-                </form>
-                <div style="margin-top:18px; padding-top:18px; border-top:1px solid #1e293b;">
-                    <a href="<?php echo esc_url( admin_url( 'admin.php?page=hs-lscache' ) ); ?>" class="button button-secondary" style="font-weight:700;">
-                        ⚡ Open Full Native LiteSpeed Cache Suite (Page, CSS/JS, WebP, DB, CDN &amp; Crawler) →
+            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:18px; margin-bottom:20px;">
+                <div style="background:#0b1120; padding:24px; border-radius:14px; border:1px solid #1e293b; text-align:center;">
+                    <form method="post" action="">
+                        <?php wp_nonce_field( 'hs_purge_cache_nonce' ); ?>
+                        <h2 style="color:#fff; margin-top:0;">Purge All Site Caches</h2>
+                        <p style="color:#94a3b8; margin-bottom:20px; font-size:13px;">Clear transients, object cache, LiteSpeed page cache, and cached social OG PNG thumbnails.</p>
+                        <input type="submit" name="hs_purge_cache" class="button button-primary button-hero" value="Purge Site Cache Now" style="background:#f43f5e; border-color:#f43f5e; color:#fff; font-weight:800; padding:10px 22px; border-radius:8px; cursor:pointer;" />
+                    </form>
+                    <div style="margin-top:16px; padding-top:14px; border-top:1px solid #1e293b;">
+                        <a href="<?php echo esc_url( admin_url( 'admin.php?page=hs-lscache' ) ); ?>" class="button button-secondary" style="font-weight:700;">
+                            ⚡ Native LiteSpeed Cache Suite →
+                        </a>
+                    </div>
+                </div>
+                <div style="background:#0b1120; padding:24px; border-radius:14px; border:1px solid #1e293b;">
+                    <h2 style="color:#fff; margin-top:0;">🖼️ Social Share Card Cache (1200×630 PNG)</h2>
+                    <p style="color:#94a3b8; font-size:13px; margin-bottom:14px;">
+                        Cached Cards: <strong style="color:#00f5d4;"><?php echo esc_html( (string) (int) ( $og_stats['count'] ?? 0 ) ); ?></strong>
+                        &nbsp;·&nbsp; Size: <strong style="color:#38bdf8;"><?php echo esc_html( size_format( (int) ( $og_stats['bytes'] ?? 0 ) ) ); ?></strong>
+                    </p>
+                    <form method="post" action="" style="margin-bottom:14px;">
+                        <?php wp_nonce_field( 'hs_purge_og_nonce' ); ?>
+                        <input type="submit" name="hs_purge_og_only" class="button button-secondary" value="Clear &amp; Rebuild Social PNG Cards" style="font-weight:700;" />
+                    </form>
+                    <div style="border-top:1px solid #1e293b; padding-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+                        <a href="<?php echo esc_url( 'https://developers.facebook.com/tools/debug/?q=' . $home_enc ); ?>" target="_blank" rel="noopener" class="button button-small">Facebook Sharing Debugger ↗</a>
+                        <a href="<?php echo esc_url( 'https://www.linkedin.com/post-inspector/inspect/' . $home_enc ); ?>" target="_blank" rel="noopener" class="button button-small">LinkedIn Inspector ↗</a>
+                        <a href="<?php echo esc_url( 'https://cards-dev.twitter.com/validator' ); ?>" target="_blank" rel="noopener" class="button button-small">X Card Validator ↗</a>
+                    </div>
+                </div>
+            </div>
+            <div style="background:#0b1120; padding:20px; border-radius:14px; border:1px solid #1e293b;">
+                <h3 style="color:#fff; margin:0 0 12px;">Live Hub Preview Cards (1200×630 PNG Verification)</h3>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px;">
+                    <?php
+                    $hubs = array(
+                        'Homepage'     => home_url( '/wp-content/themes/hackersshikkhok-theme/assets/images/og-preview.png' ),
+                        'Tools Center' => rest_url( 'hackersshikkhok/v1/og/hub/tools' ),
+                        'Courses Hub'  => rest_url( 'hackersshikkhok/v1/og/hub/courses' ),
+                        'Forum Center' => rest_url( 'hackersshikkhok/v1/og/hub/forum' ),
+                    );
+                    foreach ( $hubs as $label => $img_src ) :
+                    ?>
+                    <a href="<?php echo esc_url( $img_src ); ?>" target="_blank" rel="noopener" style="display:block; background:#020617; border:1px solid #1e293b; border-radius:10px; overflow:hidden; text-decoration:none; color:#e2e8f0;">
+                        <img src="<?php echo esc_url( $img_src ); ?>" alt="<?php echo esc_attr( $label ); ?>" style="width:100%; height:auto; aspect-ratio:1200/630; object-fit:cover; display:block;" loading="lazy" />
+                        <div style="padding:8px 10px; font-size:12px; font-weight:700;"><?php echo esc_html( $label ); ?> ↗</div>
                     </a>
+                    <?php endforeach; ?>
                 </div>
             </div>
         </div>
+        <?php
+    }
+
+    /**
+     * Render Image SEO & Social Studio Admin Page
+     * Customize Website Logo, Hub Banners, Tool Category Banners, Course Faculty Banners & Category Thumbnails,
+     * configure auto-featured-image on publish, and batch-assign missing thumbnails across all published CPTs.
+     */
+    public static function render_image_seo_studio_screen(): void {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( esc_html__( 'Unauthorized access.', 'hackersshikkhok-theme' ) );
+        }
+
+        $notice_html = '';
+
+        if ( isset( $_POST['hs_studio_action'] ) && check_admin_referer( 'hs_image_seo_studio_nonce' ) ) {
+            $action = sanitize_key( (string) wp_unslash( $_POST['hs_studio_action'] ) );
+
+            if ( 'save_studio_settings' === $action ) {
+                // 1. Save auto_featured_image_on_publish setting in Tab 4 option
+                $master_opt = get_option( 'hs_theme_master_settings', array() );
+                if ( ! is_array( $master_opt ) ) {
+                    $master_opt = array();
+                }
+                $master_opt['auto_featured_image_on_publish'] = ! empty( $_POST['auto_featured_image_on_publish'] ) ? 1 : 0;
+                update_option( 'hs_theme_master_settings', $master_opt );
+
+                // 2. Save Brand Logo + Hubs + Tool Categories + Course Faculties Attachment Overrides
+                $posted_overrides = isset( $_POST['hs_overrides'] ) && is_array( $_POST['hs_overrides'] ) ? wp_unslash( $_POST['hs_overrides'] ) : array();
+                $new_overrides    = array();
+                foreach ( $posted_overrides as $k => $val ) {
+                    $key = sanitize_key( (string) $k );
+                    $id  = absint( $val );
+                    if ( '' !== $key && $id > 0 ) {
+                        $new_overrides[ $key ] = $id;
+                    }
+                }
+                SocialShareImageEngine::save_image_overrides( $new_overrides );
+
+                // 3. Save Taxonomy Term Custom Images (`_hs_term_image_id`)
+                $posted_terms = isset( $_POST['hs_term_images'] ) && is_array( $_POST['hs_term_images'] ) ? wp_unslash( $_POST['hs_term_images'] ) : array();
+                foreach ( $posted_terms as $term_id_raw => $att_raw ) {
+                    $tid = absint( $term_id_raw );
+                    $aid = absint( $att_raw );
+                    if ( $tid <= 0 ) {
+                        continue;
+                    }
+                    if ( $aid > 0 ) {
+                        update_term_meta( $tid, SocialShareImageEngine::TERM_IMAGE_META, $aid );
+                    } else {
+                        delete_term_meta( $tid, SocialShareImageEngine::TERM_IMAGE_META );
+                    }
+                }
+
+                SocialShareImageEngine::invalidate_all_cache();
+                if ( class_exists( '\\HackersShikkhok\\Theme\\Core\\CacheCompatibilityManager' ) ) {
+                    \HackersShikkhok\Theme\Core\CacheCompatibilityManager::purge_all();
+                }
+
+                $notice_html = '<div class="notice notice-success is-dismissible"><p><strong>✓ Saved Image SEO Studio overrides, auto-featured-image rule, and term thumbnails! Fresh 1200×630 cards are active immediately.</strong></p></div>';
+            } elseif ( 'rebuild_social_cache' === $action ) {
+                $removed = SocialShareImageEngine::invalidate_all_cache();
+                $notice_html = '<div class="notice notice-success is-dismissible"><p><strong>✓ Cleared ' . (int) $removed . ' cached PNG social cards. Every URL will render a crisp v2 card on next request or share.</strong></p></div>';
+            }
+        }
+
+        $overrides   = SocialShareImageEngine::get_image_overrides();
+        $auto_feat   = function_exists( 'hs_get_setting' ) ? (bool) hs_get_setting( 'auto_featured_image_on_publish', true ) : true;
+        $audit       = class_exists( VisualAssetFactory::class )
+            ? VisualAssetFactory::get_thumbnail_audit_stats()
+            : array( 'total_published' => 0, 'missing_thumb' => 0, 'legacy_or_dark' => 0, 'needs_upgrade' => 0, 'upgraded_v2' => 0 );
+        $og_stats    = SocialShareImageEngine::get_cache_stats();
+        $bot_nonce   = wp_create_nonce( 'hs_bot_admin_nonce' );
+        $ajax_url    = admin_url( 'admin-ajax.php' );
+        $brand_logo  = SocialShareImageEngine::get_brand_logo_object();
+        $home_enc    = rawurlencode( home_url( '/' ) );
+
+        $hub_defs = array(
+            'home'       => array( 'label' => 'Homepage Banner (/)', 'url' => home_url( '/' ) ),
+            'tools'      => array( 'label' => 'Tools Center (/tools/)', 'url' => home_url( '/tools/' ) ),
+            'courses'    => array( 'label' => 'Course Center (/courses/)', 'url' => home_url( '/courses/' ) ),
+            'forum'      => array( 'label' => 'Forum Center (/forum/)', 'url' => home_url( '/forum/' ) ),
+            'categories' => array( 'label' => 'Categories Directory (/categories/)', 'url' => home_url( '/categories/' ) ),
+            'news'       => array( 'label' => 'Tech News Hub (/tech-news/)', 'url' => home_url( '/tech-news/' ) ),
+            'reviews'    => array( 'label' => 'Device Reviews (/device-reviews/)', 'url' => home_url( '/device-reviews/' ) ),
+            'prices'     => array( 'label' => 'Device Prices (/device-prices/)', 'url' => home_url( '/device-prices/' ) ),
+        );
+
+        $tool_cats = class_exists( CategoryArchitecture::class )
+            ? CategoryArchitecture::get_tool_category_definitions()
+            : array();
+        $faculties = class_exists( CategoryArchitecture::class )
+            ? CategoryArchitecture::get_faculty_definitions()
+            : array();
+
+        $term_rows = array();
+        foreach ( array( 'category', 'news_category', 'device_brand' ) as $tax_slug ) {
+            if ( ! taxonomy_exists( $tax_slug ) ) {
+                continue;
+            }
+            $terms = get_terms( array(
+                'taxonomy'   => $tax_slug,
+                'hide_empty' => false,
+                'number'     => 60,
+            ) );
+            if ( is_array( $terms ) ) {
+                foreach ( $terms as $term ) {
+                    if ( ! ( $term instanceof WP_Term ) || 'uncategorized' === $term->slug ) {
+                        continue;
+                    }
+                    $term_rows[] = $term;
+                }
+            }
+        }
+        ?>
+        <div class="wrap hs-admin-wrap" style="max-width:1240px;color:#e2e8f0;">
+            <div style="background:linear-gradient(135deg,#0b1120,#0f172a);border:1px solid #ec4899;border-radius:16px;padding:24px;margin-bottom:20px;">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:14px;">
+                    <div>
+                        <h1 style="color:#fff;margin:0 0 6px;font-size:24px;">🖼️ Image SEO, Featured Thumbnails &amp; Social Share Studio</h1>
+                        <p style="color:#94a3b8;margin:0;font-size:13.5px;">Every Logo, Hub, Tool Category, Individual Tool, Course Faculty, Course, Post Category &amp; Article has its own unique 1200×630 PNG visual card + real Media Library Featured Image.</p>
+                    </div>
+                    <form method="post" style="margin:0;">
+                        <?php wp_nonce_field( 'hs_image_seo_studio_nonce' ); ?>
+                        <input type="hidden" name="hs_studio_action" value="rebuild_social_cache" />
+                        <button type="submit" class="button button-secondary" style="font-weight:700;">♻️ Rebuild Cached Social PNGs (<?php echo (int) ( $og_stats['count'] ?? 0 ); ?>)</button>
+                    </form>
+                </div>
+
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin-top:18px;font-variant-numeric:tabular-nums;">
+                    <div style="background:#050811;border:1px solid #1e293b;border-radius:10px;padding:12px;">
+                        <span style="display:block;font-size:11px;color:#94a3b8;">Published Articles / Courses / Q&amp;A</span>
+                        <strong style="font-size:20px;color:#38bdf8;"><?php echo number_format( (int) $audit['total_published'] ); ?></strong>
+                    </div>
+                    <div style="background:#050811;border:1px solid <?php echo (int) $audit['missing_thumb'] > 0 ? '#f43f5e' : '#10b981'; ?>;border-radius:10px;padding:12px;">
+                        <span style="display:block;font-size:11px;color:#94a3b8;">Missing Featured Images</span>
+                        <strong id="hs-studio-stat-missing" style="font-size:20px;color:<?php echo (int) $audit['missing_thumb'] > 0 ? '#f43f5e' : '#10b981'; ?>;"><?php echo number_format( (int) $audit['missing_thumb'] ); ?></strong>
+                    </div>
+                    <div style="background:#050811;border:1px solid #1e293b;border-radius:10px;padding:12px;">
+                        <span style="display:block;font-size:11px;color:#94a3b8;">Studio Covers Ready</span>
+                        <strong id="hs-studio-stat-ready" style="font-size:20px;color:#00f5d4;"><?php echo number_format( (int) $audit['upgraded_v2'] ); ?></strong>
+                    </div>
+                    <div style="background:#050811;border:1px solid #1e293b;border-radius:10px;padding:12px;">
+                        <span style="display:block;font-size:11px;color:#94a3b8;">Cached 1200×630 PNGs</span>
+                        <strong style="font-size:20px;color:#a78bfa;"><?php echo number_format( (int) ( $og_stats['count'] ?? 0 ) ); ?> (<?php echo esc_html( size_format( (int) ( $og_stats['bytes'] ?? 0 ) ) ); ?>)</strong>
+                    </div>
+                </div>
+            </div>
+
+            <?php echo $notice_html; ?>
+
+            <!-- 1-Click Missing Featured Image Backfill + Validation Tools -->
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;margin-bottom:20px;">
+                <div style="background:#0b1120;border:1px solid #1e293b;border-radius:14px;padding:20px;">
+                    <h2 style="color:#00f5d4;margin:0 0 8px;font-size:16px;">⚡ 1-Click Missing Featured Image Backfill</h2>
+                    <p style="color:#94a3b8;font-size:12.5px;margin:0 0 12px;">Generates real bespoke WordPress Media Library Featured Images (<code>_thumbnail_id</code>) for every published Post, Course, Q&amp;A, Review &amp; Price that currently lacks one.</p>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                        <button type="button" id="hs-studio-backfill-btn" class="button button-primary" style="background:#00f5d4;color:#020617;border-color:#00f5d4;font-weight:800;">✨ Generate Missing Featured Images (<?php echo (int) $audit['missing_thumb']; ?>)</button>
+                        <button type="button" id="hs-studio-upgrade-all-btn" class="button button-secondary">🔄 Refresh All Legacy Covers (<?php echo (int) $audit['needs_upgrade']; ?>)</button>
+                        <button type="button" id="hs-studio-stop-btn" class="button" style="display:none;color:#f43f5e;">⏹ Stop</button>
+                    </div>
+                    <div id="hs-studio-progress-wrap" style="display:none;margin-top:12px;">
+                        <div style="display:flex;justify-content:space-between;font-size:12px;color:#cbd5e1;margin-bottom:4px;">
+                            <span id="hs-studio-progress-lbl">Starting...</span>
+                            <span id="hs-studio-progress-pct">0%</span>
+                        </div>
+                        <div style="height:8px;background:#020617;border-radius:99px;overflow:hidden;border:1px solid #1e293b;">
+                            <div id="hs-studio-progress-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#00f5d4,#38bdf8);transition:width 0.25s;"></div>
+                        </div>
+                    </div>
+                    <div id="hs-studio-backfill-status" style="margin-top:8px;font-size:12.5px;color:#94a3b8;"></div>
+                </div>
+
+                <div style="background:#0b1120;border:1px solid #1e293b;border-radius:14px;padding:20px;">
+                    <h2 style="color:#38bdf8;margin:0 0 8px;font-size:16px;">🔍 Google 2026 Image, Video &amp; Social Checkers</h2>
+                    <p style="color:#94a3b8;font-size:12.5px;margin:0 0 12px;">Verify Google Rich Results, XML Image Sitemaps, Video Sitemaps, and Facebook/LinkedIn OpenGraph preview scraping.</p>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <a href="<?php echo esc_url( 'https://search.google.com/test/rich-results?url=' . $home_enc ); ?>" target="_blank" rel="noopener" class="button button-small">Google Rich Results ↗</a>
+                        <a href="<?php echo esc_url( 'https://developers.facebook.com/tools/debug/?q=' . $home_enc ); ?>" target="_blank" rel="noopener" class="button button-small">Facebook Share Debugger ↗</a>
+                        <a href="<?php echo esc_url( home_url( '/sitemap-categories.xml' ) ); ?>" target="_blank" rel="noopener" class="button button-small">/sitemap-categories.xml ↗</a>
+                        <a href="<?php echo esc_url( home_url( '/sitemap-tools.xml' ) ); ?>" target="_blank" rel="noopener" class="button button-small">/sitemap-tools.xml ↗</a>
+                        <a href="<?php echo esc_url( home_url( '/sitemap-courses.xml' ) ); ?>" target="_blank" rel="noopener" class="button button-small">/sitemap-courses.xml ↗</a>
+                        <a href="<?php echo esc_url( home_url( '/sitemap-videos.xml' ) ); ?>" target="_blank" rel="noopener" class="button button-small">/sitemap-videos.xml ↗</a>
+                    </div>
+                </div>
+            </div>
+
+            <form method="post" action="">
+                <?php wp_nonce_field( 'hs_image_seo_studio_nonce' ); ?>
+                <input type="hidden" name="hs_studio_action" value="save_studio_settings" />
+
+                <!-- Automation Toggle + Save Bar -->
+                <div style="background:#0b1120;border:1px solid #00f5d4;border-radius:14px;padding:18px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
+                    <label style="display:flex;align-items:center;gap:10px;font-size:13.5px;color:#fff;cursor:pointer;">
+                        <input type="checkbox" name="auto_featured_image_on_publish" value="1" <?php checked( $auto_feat ); ?> />
+                        <span><strong>Auto-Generate Unique Featured Image on Publish</strong> (Automatically attaches a category-bespoke cover whenever any post, course, Q&amp;A, review, or news item is published without a manual thumbnail)</span>
+                    </label>
+                    <button type="submit" class="button button-primary button-large" style="background:#ec4899;border-color:#ec4899;font-weight:800;">💾 Save All Image Overrides &amp; Settings</button>
+                </div>
+
+                <!-- Section A: Website Brand Logo & Search Icon -->
+                <div style="background:#0b1120;border:1px solid #1e293b;border-radius:14px;padding:20px;margin-bottom:20px;">
+                    <h2 style="color:#fff;margin:0 0 6px;font-size:17px;">1. Website Brand Logo &amp; Google Search / App Icon (512×512 PNG)</h2>
+                    <p style="color:#94a3b8;font-size:12.5px;margin:0 0 14px;">Used across Google Search Site Icon, Organization Schema logo, Apple Touch Icon (180×180), and Android PWA manifest.</p>
+                    <?php
+                    $logo_override_id = (int) ( $overrides['brand_logo'] ?? 0 );
+                    $logo_default_url = file_exists( HS_THEME_DIR . '/assets/images/icon-512x512.png' )
+                        ? HS_THEME_URI . '/assets/images/icon-512x512.png'
+                        : HS_THEME_URI . '/assets/images/icon-256x256.png';
+                    ?>
+                    <div class="hs-studio-slot" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:#050811;border:1px solid #1e293b;border-radius:12px;padding:14px;max-width:620px;">
+                        <img class="hs-studio-preview" data-default-src="<?php echo esc_url( $logo_default_url ); ?>" src="<?php echo esc_url( $brand_logo['url'] ); ?>" alt="Website Brand Logo" style="width:96px;height:96px;border-radius:14px;object-fit:cover;background:#020617;border:1px solid #334155;" />
+                        <div style="flex:1;min-width:220px;">
+                            <strong style="color:#fff;display:block;margin-bottom:4px;">HackersShikkhok Official Logo / Favicon</strong>
+                            <span style="font-size:11.5px;color:#94a3b8;display:block;margin-bottom:8px;">Active: <?php echo (int) $brand_logo['width']; ?>×<?php echo (int) $brand_logo['height']; ?> PNG <?php echo $logo_override_id > 0 ? '(Custom Media #' . $logo_override_id . ')' : '(Built-in 512×512 Vector Logo)'; ?></span>
+                            <input type="hidden" class="hs-studio-input" name="hs_overrides[brand_logo]" value="<?php echo $logo_override_id; ?>" />
+                            <button type="button" class="button button-small hs-studio-pick-btn">📁 Choose Custom Logo</button>
+                            <button type="button" class="button button-small hs-studio-reset-btn">↺ Reset Default</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section B: Platform Hubs -->
+                <div style="background:#0b1120;border:1px solid #1e293b;border-radius:14px;padding:20px;margin-bottom:20px;">
+                    <h2 style="color:#fff;margin:0 0 6px;font-size:17px;">2. Platform Hubs (Homepage, Tools Center, Course Center, Forum, Categories, News, Reviews, Prices)</h2>
+                    <p style="color:#94a3b8;font-size:12.5px;margin:0 0 14px;">Every hub displays its own distinct 1200×630 PNG social card and hero graphic automatically — or upload your own custom artwork below.</p>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;">
+                        <?php foreach ( $hub_defs as $hub_key => $hub_meta ) :
+                            $auto_card = rest_url( 'hackersshikkhok/v1/og/hub/' . $hub_key );
+                            $live_card = SocialShareImageEngine::resolve_hub_og_image( $hub_key );
+                            $ov_id     = (int) ( $overrides[ $hub_key ] ?? 0 );
+                        ?>
+                            <div class="hs-studio-slot" style="background:#050811;border:1px solid #1e293b;border-radius:12px;overflow:hidden;">
+                                <img class="hs-studio-preview" data-default-src="<?php echo esc_url( $auto_card ); ?>" src="<?php echo esc_url( $live_card['url'] ); ?>" alt="<?php echo esc_attr( $hub_meta['label'] ); ?>" style="width:100%;height:auto;aspect-ratio:1200/630;object-fit:cover;display:block;background:#020617;" loading="lazy" />
+                                <div style="padding:12px;">
+                                    <strong style="color:#fff;display:block;font-size:13px;margin-bottom:4px;"><?php echo esc_html( $hub_meta['label'] ); ?></strong>
+                                    <input type="hidden" class="hs-studio-input" name="hs_overrides[<?php echo esc_attr( $hub_key ); ?>]" value="<?php echo $ov_id; ?>" />
+                                    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+                                        <button type="button" class="button button-small hs-studio-pick-btn">📁 Custom</button>
+                                        <button type="button" class="button button-small hs-studio-reset-btn">↺ Auto</button>
+                                        <a href="<?php echo esc_url( $live_card['url'] ); ?>" target="_blank" rel="noopener" class="button button-small">↗</a>
+                                    </div>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+
+                <!-- Section C: Tool Categories -->
+                <?php if ( ! empty( $tool_cats ) ) : ?>
+                <div style="background:#0b1120;border:1px solid #1e293b;border-radius:14px;padding:20px;margin-bottom:20px;">
+                    <h2 style="color:#fff;margin:0 0 6px;font-size:17px;">3. Tool Categories (<?php echo count( $tool_cats ); ?> Unique Tool Category Cards)</h2>
+                    <p style="color:#94a3b8;font-size:12.5px;margin:0 0 14px;">Used on <code>/tools/category/{slug}/</code>, OpenGraph cards, and Google Image Sitemaps. Every individual tool (118+) also renders its own dedicated banner.</p>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;">
+                        <?php foreach ( $tool_cats as $tc_slug => $tc_cfg ) :
+                            $tc_slug_clean = sanitize_key( (string) $tc_slug );
+                            $ov_key        = 'tools_' . $tc_slug_clean;
+                            $auto_card     = rest_url( 'hackersshikkhok/v1/og/hub/tools/' . $tc_slug_clean );
+                            $live_card     = SocialShareImageEngine::resolve_hub_og_image( 'tools', $tc_slug_clean );
+                            $ov_id         = (int) ( $overrides[ $ov_key ] ?? 0 );
+                        ?>
+                            <div class="hs-studio-slot" style="background:#050811;border:1px solid #1e293b;border-radius:12px;overflow:hidden;">
+                                <img class="hs-studio-preview" data-default-src="<?php echo esc_url( $auto_card ); ?>" src="<?php echo esc_url( $live_card['url'] ); ?>" alt="<?php echo esc_attr( (string) ( $tc_cfg['title_en'] ?? $tc_slug_clean ) ); ?>" style="width:100%;height:auto;aspect-ratio:1200/630;object-fit:cover;display:block;background:#020617;" loading="lazy" />
+                                <div style="padding:12px;">
+                                    <strong style="color:#fff;display:block;font-size:13px;"><?php echo esc_html( (string) ( $tc_cfg['title_en'] ?? $tc_slug_clean ) ); ?></strong>
+                                    <span style="color:#94a3b8;font-size:11px;display:block;margin-bottom:6px;">/tools/category/<?php echo esc_html( $tc_slug_clean ); ?>/</span>
+                                    <input type="hidden" class="hs-studio-input" name="hs_overrides[<?php echo esc_attr( $ov_key ); ?>]" value="<?php echo $ov_id; ?>" />
+                                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                        <button type="button" class="button button-small hs-studio-pick-btn">📁 Custom</button>
+                                        <button type="button" class="button button-small hs-studio-reset-btn">↺ Auto</button>
+                                        <a href="<?php echo esc_url( $live_card['url'] ); ?>" target="_blank" rel="noopener" class="button button-small">↗</a>
+                                    </div>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+                <?php endif; ?>
+
+                <!-- Section D: Course Faculties -->
+                <?php if ( ! empty( $faculties ) ) : ?>
+                <div style="background:#0b1120;border:1px solid #1e293b;border-radius:14px;padding:20px;margin-bottom:20px;">
+                    <h2 style="color:#fff;margin:0 0 6px;font-size:17px;">4. Academy Course Faculties (<?php echo count( $faculties ); ?> Unique Faculty Cards)</h2>
+                    <p style="color:#94a3b8;font-size:12.5px;margin:0 0 14px;">Displayed across <code>/courses/faculty/{slug}/</code>, Course Center cards, and social previews. Each course post also has its own individual Featured Image.</p>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;">
+                        <?php foreach ( $faculties as $fac_slug => $fac_cfg ) :
+                            $fac_clean = sanitize_key( (string) $fac_slug );
+                            $ov_key    = 'courses_' . $fac_clean;
+                            $auto_card = rest_url( 'hackersshikkhok/v1/og/hub/courses/' . $fac_clean );
+                            $live_card = SocialShareImageEngine::resolve_hub_og_image( 'courses', $fac_clean );
+                            $ov_id     = (int) ( $overrides[ $ov_key ] ?? 0 );
+                        ?>
+                            <div class="hs-studio-slot" style="background:#050811;border:1px solid #1e293b;border-radius:12px;overflow:hidden;">
+                                <img class="hs-studio-preview" data-default-src="<?php echo esc_url( $auto_card ); ?>" src="<?php echo esc_url( $live_card['url'] ); ?>" alt="<?php echo esc_attr( (string) ( $fac_cfg['title_en'] ?? $fac_clean ) ); ?>" style="width:100%;height:auto;aspect-ratio:1200/630;object-fit:cover;display:block;background:#020617;" loading="lazy" />
+                                <div style="padding:12px;">
+                                    <strong style="color:#fff;display:block;font-size:13px;"><?php echo esc_html( (string) ( $fac_cfg['title_en'] ?? $fac_clean ) ); ?></strong>
+                                    <span style="color:#94a3b8;font-size:11px;display:block;margin-bottom:6px;">/courses/faculty/<?php echo esc_html( $fac_clean ); ?>/</span>
+                                    <input type="hidden" class="hs-studio-input" name="hs_overrides[<?php echo esc_attr( $ov_key ); ?>]" value="<?php echo $ov_id; ?>" />
+                                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                        <button type="button" class="button button-small hs-studio-pick-btn">📁 Custom</button>
+                                        <button type="button" class="button button-small hs-studio-reset-btn">↺ Auto</button>
+                                        <a href="<?php echo esc_url( $live_card['url'] ); ?>" target="_blank" rel="noopener" class="button button-small">↗</a>
+                                    </div>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+                <?php endif; ?>
+
+                <!-- Section E: Post & Content Categories -->
+                <?php if ( ! empty( $term_rows ) ) : ?>
+                <div style="background:#0b1120;border:1px solid #1e293b;border-radius:14px;padding:20px;margin-bottom:20px;">
+                    <h2 style="color:#fff;margin:0 0 6px;font-size:17px;">5. Post Categories, News Sections &amp; Device Brands (<?php echo count( $term_rows ); ?> Unique Cards)</h2>
+                    <p style="color:#94a3b8;font-size:12.5px;margin:0 0 14px;">Every category generates its own distinct color palette &amp; illustration automatically. You can also upload a custom SEO image per category here or from <em>Posts → Categories</em>.</p>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;">
+                        <?php foreach ( $term_rows as $term ) :
+                            $tid       = (int) $term->term_id;
+                            $t_att     = (int) get_term_meta( $tid, SocialShareImageEngine::TERM_IMAGE_META, true );
+                            $auto_card = rest_url( 'hackersshikkhok/v1/og/term/' . rawurlencode( $term->slug ) );
+                            $live_card = SocialShareImageEngine::resolve_term_og_image( $term );
+                        ?>
+                            <div class="hs-studio-slot" style="background:#050811;border:1px solid #1e293b;border-radius:12px;overflow:hidden;">
+                                <img class="hs-studio-preview" data-default-src="<?php echo esc_url( $auto_card ); ?>" src="<?php echo esc_url( $live_card['url'] ); ?>" alt="<?php echo esc_attr( $term->name ); ?>" style="width:100%;height:auto;aspect-ratio:1200/630;object-fit:cover;display:block;background:#020617;" loading="lazy" />
+                                <div style="padding:12px;">
+                                    <strong style="color:#fff;display:block;font-size:13px;"><?php echo esc_html( $term->name ); ?></strong>
+                                    <span style="color:#94a3b8;font-size:11px;display:block;margin-bottom:6px;"><?php echo esc_html( $term->taxonomy . ' · ' . (int) $term->count . ' items' ); ?></span>
+                                    <input type="hidden" class="hs-studio-input" name="hs_term_images[<?php echo $tid; ?>]" value="<?php echo $t_att; ?>" />
+                                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                        <button type="button" class="button button-small hs-studio-pick-btn">📁 Custom</button>
+                                        <button type="button" class="button button-small hs-studio-reset-btn">↺ Auto</button>
+                                        <a href="<?php echo esc_url( $live_card['url'] ); ?>" target="_blank" rel="noopener" class="button button-small">↗</a>
+                                    </div>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+                <?php endif; ?>
+
+                <div style="text-align:right;margin-top:16px;">
+                    <button type="submit" class="button button-primary button-hero" style="background:#ec4899;border-color:#ec4899;font-weight:800;">💾 Save All Image Overrides &amp; Settings</button>
+                </div>
+            </form>
+        </div>
+
+        <script>
+        (function(){
+            // 1. WP Media Uploader integration for all Studio Slots
+            document.addEventListener('click', function(e) {
+                var pickBtn = e.target.closest('.hs-studio-pick-btn');
+                if (pickBtn) {
+                    e.preventDefault();
+                    var slot = pickBtn.closest('.hs-studio-slot');
+                    if (!slot || typeof wp === 'undefined' || !wp.media) return;
+                    var frame = wp.media({
+                        title: 'Select Custom SEO Image (1200×630 Recommended)',
+                        button: { text: 'Use This Image' },
+                        library: { type: 'image' },
+                        multiple: false
+                    });
+                    frame.on('select', function() {
+                        var att = frame.state().get('selection').first().toJSON();
+                        var input = slot.querySelector('.hs-studio-input');
+                        var img   = slot.querySelector('.hs-studio-preview');
+                        if (input && att.id) input.value = att.id;
+                        if (img && att.url) img.src = att.url;
+                    });
+                    frame.open();
+                    return;
+                }
+
+                var resetBtn = e.target.closest('.hs-studio-reset-btn');
+                if (resetBtn) {
+                    e.preventDefault();
+                    var slot = resetBtn.closest('.hs-studio-slot');
+                    if (!slot) return;
+                    var input = slot.querySelector('.hs-studio-input');
+                    var img   = slot.querySelector('.hs-studio-preview');
+                    if (input) input.value = '0';
+                    if (img && img.dataset.defaultSrc) img.src = img.dataset.defaultSrc;
+                }
+            });
+
+            // 2. Live 1-Click Missing Featured Image Backfill Engine
+            var ajaxUrl = <?php echo wp_json_encode( $ajax_url ); ?>;
+            var nonce   = <?php echo wp_json_encode( $bot_nonce ); ?>;
+            var btnMiss = document.getElementById('hs-studio-backfill-btn');
+            var btnAll  = document.getElementById('hs-studio-upgrade-all-btn');
+            var btnStop = document.getElementById('hs-studio-stop-btn');
+            var wrap    = document.getElementById('hs-studio-progress-wrap');
+            var lbl     = document.getElementById('hs-studio-progress-lbl');
+            var pctEl   = document.getElementById('hs-studio-progress-pct');
+            var bar     = document.getElementById('hs-studio-progress-bar');
+            var statusEl = document.getElementById('hs-studio-backfill-status');
+            var paused  = false;
+
+            if (btnStop) {
+                btnStop.addEventListener('click', function() {
+                    paused = true;
+                    btnStop.disabled = true;
+                });
+            }
+
+            async function runBatchBackfill(scope) {
+                paused = false;
+                if (btnMiss) btnMiss.disabled = true;
+                if (btnAll)  btnAll.disabled  = true;
+                if (btnStop) { btnStop.style.display = 'inline-block'; btnStop.disabled = false; }
+                if (wrap)    wrap.style.display = 'block';
+
+                var offset = 0;
+                var totalDone = 0;
+                var totalGoal = 0;
+
+                while (!paused) {
+                    if (statusEl) {
+                        statusEl.style.color = '#38bdf8';
+                        statusEl.textContent = 'Generating unique Media Library Featured Images... (' + totalDone + ' completed)';
+                    }
+                    var fd = new FormData();
+                    fd.append('action', 'hs_bulk_repair_thumbnails');
+                    fd.append('nonce', nonce);
+                    fd.append('scope', scope);
+                    fd.append('limit', '8');
+                    fd.append('offset', String(offset));
+                    fd.append('cf_only', '0');
+
+                    var res = await fetch(ajaxUrl, { method: 'POST', body: fd, credentials: 'same-origin' });
+                    var json = await res.json();
+                    if (!json || !json.success) {
+                        if (statusEl) {
+                            statusEl.style.color = '#f43f5e';
+                            statusEl.textContent = 'Error: ' + (json && json.data && json.data.message ? json.data.message : 'Batch request failed.');
+                        }
+                        break;
+                    }
+                    var d = json.data || {};
+                    totalDone += Number(d.upgraded || 0);
+                    offset = Number(d.next_offset || 0);
+                    var rem = Number(d.remaining || 0);
+                    if (totalGoal === 0) totalGoal = totalDone + rem;
+                    var pct = totalGoal > 0 ? Math.min(100, Math.round((totalDone / totalGoal) * 100)) : 100;
+
+                    if (bar) bar.style.width = pct + '%';
+                    if (pctEl) pctEl.textContent = pct + '%';
+                    if (lbl) lbl.textContent = 'Processed ' + totalDone + ' items · Remaining: ' + rem;
+
+                    if (d.audit) {
+                        var sM = document.getElementById('hs-studio-stat-missing');
+                        var sR = document.getElementById('hs-studio-stat-ready');
+                        if (sM) sM.textContent = d.audit.missing_thumb;
+                        if (sR) sR.textContent = d.audit.upgraded_v2;
+                    }
+
+                    if (rem <= 0 || Number(d.processed || 0) === 0) {
+                        if (statusEl) {
+                            statusEl.style.color = '#10b981';
+                            statusEl.textContent = '✓ Completed! Assigned unique Media Library Featured Images to ' + totalDone + ' items.';
+                        }
+                        break;
+                    }
+                }
+
+                if (paused && statusEl) {
+                    statusEl.style.color = '#fbbf24';
+                    statusEl.textContent = 'Paused after ' + totalDone + ' items.';
+                }
+                if (btnMiss) btnMiss.disabled = false;
+                if (btnAll)  btnAll.disabled  = false;
+                if (btnStop) btnStop.style.display = 'none';
+            }
+
+            if (btnMiss) btnMiss.addEventListener('click', function() { runBatchBackfill('missing_only'); });
+            if (btnAll)  btnAll.addEventListener('click',  function() { runBatchBackfill('all_unupgraded'); });
+        })();
+        </script>
         <?php
     }
 }

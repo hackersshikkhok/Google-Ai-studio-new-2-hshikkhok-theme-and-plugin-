@@ -105,6 +105,22 @@ final class CourseContentImporter {
     }
 
     /**
+     * Validate that an imported course contains real readable text and non-empty curriculum modules.
+     */
+    public static function has_valid_course_content( array $data ): bool {
+        $raw_desc   = trim( wp_strip_all_tags( (string) ( $data['descriptionBn'] ?? ( $data['descriptionEn'] ?? '' ) ) ) );
+        $alnum_only = preg_replace( '/[^\p{L}\p{N}]+/u', '', $raw_desc );
+        if ( null === $alnum_only || mb_strlen( $alnum_only, 'UTF-8' ) < 60 ) {
+            return false;
+        }
+        $modules = is_array( $data['modules'] ?? null ) ? $data['modules'] : array();
+        if ( empty( $modules ) ) {
+            return false;
+        }
+        return true;
+    }
+
+    /**
      * Idempotently insert or update a single course and its full curriculum
      */
     public static function import_single_course( array $data ): array {
@@ -113,17 +129,26 @@ final class CourseContentImporter {
             return array( 'status' => 'error', 'error' => 'Missing courseId' );
         }
 
+        if ( ! self::has_valid_course_content( $data ) ) {
+            return array(
+                'status'      => 'skipped',
+                'course_slug' => $course_slug,
+                'error'       => 'Rejected empty or corrupted course shell to prevent thin content.',
+            );
+        }
+
         // Query existing post by slug
-        $existing = get_page_by_path( $course_slug, OBJECT, 'hs_course' );
-        $post_title = sanitize_text_field( (string) ( $data['titleBn'] ?? $data['titleEn'] ?? 'Course' ) );
+        $existing     = get_page_by_path( $course_slug, OBJECT, 'hs_course' );
+        $post_title   = sanitize_text_field( (string) ( $data['titleEn'] ?? $data['titleBn'] ?? 'Course' ) );
         $post_content = wp_kses_post( (string) ( $data['descriptionBn'] ?? '' ) );
+        $target_stat  = ! empty( $data['allow_publish'] ) ? 'publish' : ( $existing ? $existing->post_status : 'draft' );
 
         $post_data = array(
             'post_title'   => $post_title,
             'post_name'    => $course_slug,
             'post_content' => $post_content,
             'post_type'    => 'hs_course',
-            'post_status'  => 'publish',
+            'post_status'  => $target_stat,
             'post_author'  => get_current_user_id() ?: 1,
         );
 

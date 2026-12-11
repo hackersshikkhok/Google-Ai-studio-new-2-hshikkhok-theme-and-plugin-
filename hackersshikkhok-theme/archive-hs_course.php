@@ -58,7 +58,14 @@ if ( $courses_q->have_posts() ) {
         $title_bn = (string) get_post_meta( $cid, '_hs_title_bn', true );
         $desc     = wp_trim_words( wp_strip_all_tags( get_the_excerpt( $cid ) ?: get_the_content( null, false, $cid ) ), 24, '...' );
 
+        $cover_url = (string) ( get_the_post_thumbnail_url( $cid, 'medium_large' ) ?: '' );
+        if ( '' === $cover_url && class_exists( '\\HackersShikkhok\\Theme\\Modules\\SEO\\SocialShareImageEngine' ) ) {
+            $og_arr    = \HackersShikkhok\Theme\Modules\SEO\SocialShareImageEngine::resolve_post_og_image( (int) $cid );
+            $cover_url = (string) ( $og_arr['url'] ?? '' );
+        }
+
         $courses_list[] = array(
+            'id'            => (int) $cid,
             'slug'          => $cslug,
             'title'         => $title_en,
             'title_bn'      => $title_bn,
@@ -68,6 +75,7 @@ if ( $courses_q->have_posts() ) {
             'total_lessons' => (int) get_post_meta( $cid, '_hs_curriculum_total_lessons', true ) ?: 4,
             'total_labs'    => (int) get_post_meta( $cid, '_hs_curriculum_total_labs', true ) ?: 1,
             'desc'          => $desc,
+            'thumb'         => $cover_url,
             'player_url'    => home_url( '/academy/?course_id=' . rawurlencode( $cslug ) ),
             'detail_url'    => (string) get_permalink( $cid ),
         );
@@ -88,16 +96,22 @@ if ( empty( $courses_list ) && class_exists( '\HackersShikkhok\Theme\Modules\LMS
             }
         }
         $slug           = (string) $sc['courseId'];
+        $fac_slug_seed  = (string) ( $sc['categoryId'] ?? 'cyber-defense' );
+        $seed_thumb     = class_exists( '\\HackersShikkhok\\Theme\\Modules\\SEO\\SocialShareImageEngine' )
+            ? (string) ( \HackersShikkhok\Theme\Modules\SEO\SocialShareImageEngine::resolve_hub_og_image( 'courses', $slug )['url'] ?? '' )
+            : '';
         $courses_list[] = array(
+            'id'            => 0,
             'slug'          => $slug,
             'title'         => (string) $sc['titleEn'],
             'title_bn'      => (string) ( $sc['titleBn'] ?? '' ),
-            'faculty'       => (string) ( $sc['categoryId'] ?? 'cyber-defense' ),
+            'faculty'       => $fac_slug_seed,
             'level'         => (int) ( $sc['level'] ?? 1 ),
             'duration'      => (int) ( $sc['durationWeeks'] ?? 4 ),
             'total_lessons' => max( 1, $lessons_sum ),
             'total_labs'    => $labs_sum,
             'desc'          => wp_trim_words( (string) ( $sc['descriptionBn'] ?? '' ), 24, '...' ),
+            'thumb'         => $seed_thumb,
             'player_url'    => home_url( '/academy/?course_id=' . rawurlencode( $slug ) ),
             'detail_url'    => home_url( '/academy/?course_id=' . rawurlencode( $slug ) ),
         );
@@ -152,7 +166,7 @@ $active_fac_def = ( 'all' !== $faculty_filter && isset( $faculty_defs[ $faculty_
                     </p>
                 </div>
 
-                <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
                     <a href="<?php echo esc_url( home_url( '/academy/' ) ); ?>" class="hs-btn-pillar hs-btn-pillar--academy">
                         Open 3-Column LMS Player
                     </a>
@@ -161,6 +175,24 @@ $active_fac_def = ( 'all' !== $faculty_filter && isset( $faculty_defs[ $faculty_
                     </a>
                 </div>
             </div>
+            <?php
+            if ( class_exists( '\\HackersShikkhok\\Theme\\Modules\\SEO\\SocialShareImageEngine' ) ) :
+                $hero_sub = ( 'all' !== $faculty_filter && '' !== $faculty_filter ) ? $faculty_filter : '';
+                $hero_og  = \HackersShikkhok\Theme\Modules\SEO\SocialShareImageEngine::resolve_hub_og_image( 'courses', $hero_sub );
+                if ( ! empty( $hero_og['url'] ) ) :
+            ?>
+                <figure style="margin:16px 0 0;max-width:400px;">
+                    <img src="<?php echo esc_url( (string) $hero_og['url'] ); ?>"
+                         alt="<?php echo esc_attr( $active_fac_def ? (string) $active_fac_def['name'] : 'HackersShikkhok Cyber Academy & Courses Center' ); ?>"
+                         width="<?php echo (int) ( $hero_og['width'] ?? 1200 ); ?>"
+                         height="<?php echo (int) ( $hero_og['height'] ?? 630 ); ?>"
+                         decoding="async"
+                         style="width:100%;height:auto;aspect-ratio:1200/630;border-radius:14px;object-fit:cover;display:block;border:1px solid var(--hs-border-line);" />
+                </figure>
+            <?php
+                endif;
+            endif;
+            ?>
         </header>
 
         <!-- Interactive Faculty Filter Bar (Clean /courses/faculty/{slug}/ routes) -->
@@ -196,6 +228,15 @@ $active_fac_def = ( 'all' !== $faculty_filter && isset( $faculty_defs[ $faculty_
                         $fac_link = home_url( '/courses/faculty/' . rawurlencode( $c['faculty'] ) . '/' );
                     ?>
                         <article class="hs-card hs-card--standard" data-pillar="academy">
+                            <?php if ( ! empty( $c['thumb'] ) ) : ?>
+                                <a href="<?php echo esc_url( $c['detail_url'] ); ?>" style="display:block;border-radius:12px;overflow:hidden;margin-bottom:12px;border:1px solid var(--hs-border-line);">
+                                    <img src="<?php echo esc_url( (string) $c['thumb'] ); ?>"
+                                         alt="<?php echo esc_attr( $c['title'] ); ?>"
+                                         width="1200" height="630"
+                                         loading="lazy" decoding="async"
+                                         style="width:100%;height:auto;aspect-ratio:1200/630;object-fit:cover;display:block;" />
+                                </a>
+                            <?php endif; ?>
                             <div class="hs-card__body">
                                 <div class="hs-card__top">
                                     <a href="<?php echo esc_url( $fac_link ); ?>" class="hs-card__badge" style="color:var(--hs-platform-academy);background:var(--hs-platform-academy-soft);text-decoration:none;">

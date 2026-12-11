@@ -50,7 +50,7 @@ final class Bulk_Course_Importer {
     }
 
     public static function check_admin_permissions(): bool {
-        return current_user_can( 'manage_options' ) || ( defined( 'WP_DEBUG' ) && WP_DEBUG );
+        return current_user_can( 'manage_options' );
     }
 
     public static function register_admin_page(): void {
@@ -191,10 +191,10 @@ final class Bulk_Course_Importer {
      */
     public static function execute_bulk_sync( ?array $custom_catalog = null ): array {
         global $wpdb;
-        $courses_table = $wpdb->prefix . 'courses';
-        $modules_table = $wpdb->prefix . 'modules';
-        $lessons_table = $wpdb->prefix . 'lessons';
-        $flags_table   = $wpdb->prefix . 'ctf_flags';
+        $courses_table = $wpdb->prefix . 'hs_courses';
+        $modules_table = $wpdb->prefix . 'hs_modules';
+        $lessons_table = $wpdb->prefix . 'hs_lessons';
+        $flags_table   = $wpdb->prefix . 'hs_ctf_flags';
 
         $catalog = $custom_catalog ?: self::get_80_course_master_catalog();
         $synced_courses = 0;
@@ -277,7 +277,7 @@ final class Bulk_Course_Importer {
                         'course_id'       => $course_id,
                         'slug'            => $l_slug,
                         'title'           => sanitize_text_field( $les['title'] ),
-                        'content_md'      => $les['content_md'] ?? '##   ...',
+                        'content_md'      => $les['content_md'] ?? "## Overview\n\nComplete the module walkthrough and practical defensive verification steps.",
                         'video_url'       => esc_url_raw( $les['video_url'] ?? 'https://iframe.mediadelivery.net/play/demo/hls' ),
                         'video_provider'  => 'bunny_stream',
                         'svg_diagram_key' => sanitize_text_field( $les['svg_diagram_key'] ?? 'network_flow' ),
@@ -314,7 +314,7 @@ final class Bulk_Course_Importer {
                             'challenge_title' => sanitize_text_field( $ctf['title'] ?? $les['title'] . ' CTF Sandbox' ),
                             'flag_hash'       => $salted_hash,
                             'flag_salt'       => $salt,
-                            'hint'            => sanitize_textarea_field( $ctf['hint'] ?? ' inspect  scan   ।' ),
+                            'hint'            => sanitize_textarea_field( $ctf['hint'] ?? 'Run scan and inspect the target service headers cleanly.' ),
                             'xp_reward'       => intval( $ctf['xp'] ?? 150 ),
                             'bdt_reward'      => floatval( $ctf['bdt'] ?? 25.00 ),
                             'difficulty'      => sanitize_text_field( $ctf['difficulty'] ?? 'medium' ),
@@ -355,7 +355,7 @@ final class Bulk_Course_Importer {
                     array(
                         'slug'            => 'architecture-and-threat-modeling',
                         'title'           => 'Threat Modeling & Defensive Blueprint',
-                        'content_md'      => "### {$c_name}  \n\n       ।",
+                        'content_md'      => "### {$c_name}: Core Architecture\n\nExplore threat modeling methodology, attack surface mapping, and defensive guardrails for this track.",
                         'video_url'       => 'https://iframe.mediadelivery.net/embed/hs/stream-01',
                         'svg_diagram_key' => 'threat_model',
                         'is_free'         => 1,
@@ -373,7 +373,7 @@ final class Bulk_Course_Importer {
                     array(
                         'slug'            => 'packet-analysis-and-headers',
                         'title'           => 'Header Inspection & Cryptographic Hygiene',
-                        'content_md'      => "###    \n\n     ।",
+                        'content_md'      => "### Protocol & Header Inspection\n\nVerify transport security headers, cookie flags, and cryptographic configuration inside the lab environment.",
                         'video_url'       => 'https://iframe.mediadelivery.net/embed/hs/stream-02',
                         'svg_diagram_key' => 'jwt_auth_flow',
                         'is_free'         => 0,
@@ -388,7 +388,7 @@ final class Bulk_Course_Importer {
                     array(
                         'slug'            => 'hands-on-sandbox-hardening',
                         'title'           => 'Hardening Controls & Security Mitigation',
-                        'content_md'      => "###    \n\n -      ।",
+                        'content_md'      => "### Defensive Mitigation Lab\n\nApply least-privilege configurations, validate input sanitization, and verify remediation inside the sandbox.",
                         'video_url'       => 'https://iframe.mediadelivery.net/embed/hs/stream-03',
                         'svg_diagram_key' => 'sqli_prevention',
                         'is_free'         => 0,
@@ -453,7 +453,7 @@ final class Bulk_Course_Importer {
                 'price_bdt'           => $item[4],
                 'xp_reward'           => $item[5],
                 'completion_badge_id' => $item[6],
-                'description'         => "  -      {$item[0]}  ।",
+                'description'         => "Practical web application security track covering defensive architecture and labs for {$item[0]}.",
             );
         }
 
@@ -486,7 +486,7 @@ final class Bulk_Course_Importer {
                 'price_bdt'           => $item[4],
                 'xp_reward'           => $item[5],
                 'completion_badge_id' => $item[6],
-                'description'         => "  ,       : {$item[0]}।",
+                'description'         => "Defensive social engineering analysis, phishing defense, and identity security lab for {$item[0]}.",
             );
         }
 
@@ -523,7 +523,7 @@ final class Bulk_Course_Importer {
                 'price_bdt'           => $item[4],
                 'xp_reward'           => $item[5],
                 'completion_badge_id' => $item[6],
-                'description'         => "       : {$item[0]}।",
+                'description'         => "Structured network auditing, infrastructure hardening, and red-team methodology for {$item[0]}.",
             );
         }
 
@@ -558,7 +558,7 @@ final class Bulk_Course_Importer {
                 'price_bdt'           => $item[4],
                 'xp_reward'           => $item[5],
                 'completion_badge_id' => $item[6],
-                'description'         => " ,       : {$item[0]}।",
+                'description'         => "Incident response, forensic artifact inspection, and SOC threat hunting track for {$item[0]}.",
             );
         }
 
@@ -593,7 +593,7 @@ final class Bulk_Course_Importer {
                 'price_bdt'           => $item[4],
                 'xp_reward'           => $item[5],
                 'completion_badge_id' => $item[6],
-                'description'         => "  ,      : {$item[0]}।",
+                'description'         => "Systems security engineering, binary hardening, and defensive architecture track for {$item[0]}.",
             );
         }
 

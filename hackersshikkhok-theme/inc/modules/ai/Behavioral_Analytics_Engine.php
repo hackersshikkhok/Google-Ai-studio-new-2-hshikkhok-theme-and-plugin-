@@ -26,7 +26,6 @@ final class Behavioral_Analytics_Engine {
     public const TOKEN_SALT  = 'hs_analytics_memory_salt_2026';
 
     public static function register(): void {
-        add_action( 'init', array( self::class, 'ensure_session_token' ) );
         add_action( 'rest_api_init', array( self::class, 'register_rest_endpoints' ) );
     }
 
@@ -61,7 +60,10 @@ final class Behavioral_Analytics_Engine {
         $sig        = hash_hmac( 'sha256', "{$session_id}:{$user_id}", self::TOKEN_SALT );
         $token      = "{$session_id}.{$sig}";
 
-        if ( ! headers_sent() ) {
+        $is_mutating_req = ( defined( 'REST_REQUEST' ) && REST_REQUEST )
+            || ( isset( $_SERVER['REQUEST_METHOD'] ) && 'POST' === strtoupper( (string) $_SERVER['REQUEST_METHOD'] ) );
+
+        if ( $is_mutating_req && ! headers_sent() ) {
             setcookie( self::COOKIE_NAME, $token, time() + ( 86400 * 30 ), COOKIEPATH, COOKIE_DOMAIN, is_ssl(), true );
         }
 

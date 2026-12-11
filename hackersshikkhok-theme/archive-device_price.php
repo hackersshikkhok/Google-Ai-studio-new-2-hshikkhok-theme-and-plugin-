@@ -33,6 +33,20 @@ $total_pages   = (int) $wp_query->max_num_pages;
             <p class="hs-portal-subtitle" style="max-width:74ch;">
                 Check verified BDT prices, official vs retail market variants, RAM &amp; storage options, and showroom availability across Bangladesh.
             </p>
+            <?php
+            if ( class_exists( '\\HackersShikkhok\\Theme\\Modules\\SEO\\SocialShareImageEngine' ) ) :
+                $price_og = \HackersShikkhok\Theme\Modules\SEO\SocialShareImageEngine::resolve_hub_og_image( 'prices' );
+                if ( ! empty( $price_og['url'] ) ) :
+            ?>
+                <figure style="margin:14px 0 0;max-width:360px;">
+                    <img src="<?php echo esc_url( (string) $price_og['url'] ); ?>"
+                         alt="Mobile &amp; Hardware Prices in Bangladesh — HackersShikkhok"
+                         width="<?php echo (int) ( $price_og['width'] ?? 1200 ); ?>"
+                         height="<?php echo (int) ( $price_og['height'] ?? 630 ); ?>"
+                         decoding="async"
+                         style="width:100%;height:auto;aspect-ratio:1200/630;border-radius:14px;object-fit:cover;display:block;border:1px solid var(--hs-border-line);" />
+                </figure>
+            <?php endif; endif; ?>
         </header>
 
         <?php if ( ! empty( $brands ) && ! is_wp_error( $brands ) ) : ?>

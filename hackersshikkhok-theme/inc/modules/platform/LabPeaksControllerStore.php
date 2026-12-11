@@ -35,6 +35,7 @@ final class LabPeaksControllerStore {
     }
 
     public static function get_products(): array {
+        $asset_base = ( defined( 'HS_THEME_URI' ) ? HS_THEME_URI : home_url( '/wp-content/themes/hackersshikkhok-theme' ) ) . '/assets/images/';
         return [
             [
                 'id' => 'lp-pid-900',
@@ -43,7 +44,7 @@ final class LabPeaksControllerStore {
                 'price_retail' => '$145.00',
                 'price_wholesale' => '$72.50 (MOQ 10 pcs)',
                 'badge' => 'Bestseller / Industrial Grade',
-                'image' => 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=600&q=80',
+                'image' => $asset_base . 'og-preview.png',
                 'desc' => 'High-precision dual-loop PID controller with RS485 Modbus RTU, universal thermocouple/RTD inputs, and solid-state relay (SSR) outputs for precision incubators and climate chambers.',
                 'specs' => [
                     'Input' => 'PT100, K, J, E, T, Cu50, 4-20mA, 0-10V',
@@ -61,7 +62,7 @@ final class LabPeaksControllerStore {
                 'price_retail' => '$210.00',
                 'price_wholesale' => '$110.00 (MOQ 5 pcs)',
                 'badge' => 'New Release / Wi-Fi & MQTT',
-                'image' => 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=600&q=80',
+                'image' => $asset_base . 'banner-772x250.png',
                 'desc' => 'Industrial PLC featuring 16 digital inputs, 12 relay outputs, 4 analog 0-10V inputs, onboard ESP32 Wi-Fi/Bluetooth/MQTT telemetry, and Arduino/MicroPython programming support.',
                 'specs' => [
                     'Digital I/O' => '16 Opto-isolated Inputs, 12 Relay Outputs (5A)',
@@ -79,7 +80,7 @@ final class LabPeaksControllerStore {
                 'price_retail' => '$185.00',
                 'price_wholesale' => '$95.00 (MOQ 10 pcs)',
                 'badge' => 'High Precision',
-                'image' => 'https://images.unsplash.com/photo-1532187863486-abf9dbad1b69?auto=format&fit=crop&w=600&q=80',
+                'image' => $asset_base . 'og-preview.png',
                 'desc' => 'Advanced NDIR infrared carbon dioxide sensor with temperature compensation and built-in barometric pressure sensor for cell culture incubators and safety monitoring.',
                 'specs' => [
                     'Range' => '0 to 20% CO2 (±30 ppm + 3% of reading)',
@@ -97,7 +98,7 @@ final class LabPeaksControllerStore {
                 'price_retail' => '$95.00',
                 'price_wholesale' => '$48.00 (MOQ 15 pcs)',
                 'badge' => 'Zero-Loss Step',
-                'image' => 'https://images.unsplash.com/photo-1563770660941-20978e870e26?auto=format&fit=crop&w=600&q=80',
+                'image' => $asset_base . 'banner-772x250.png',
                 'desc' => 'Advanced 32-bit DSP-based closed-loop stepper driver with encoder feedback. Eliminates step loss, reduces motor heating, and delivers smooth high-speed torque.',
                 'specs' => [
                     'Voltage' => '24V to 50V DC',
@@ -115,7 +116,7 @@ final class LabPeaksControllerStore {
                 'price_retail' => '$130.00',
                 'price_wholesale' => '$65.00 (MOQ 10 pcs)',
                 'badge' => '99.4% Efficiency',
-                'image' => 'https://images.unsplash.com/photo-1508514177221-188b1cf16e9d?auto=format&fit=crop&w=600&q=80',
+                'image' => $asset_base . 'og-preview.png',
                 'desc' => 'Ultra-fast Maximum Power Point Tracking (MPPT) solar charge controller with built-in cloud telemetry, battery health diagnostics, and load timer scheduling.',
                 'specs' => [
                     'System Voltage' => '12V / 24V Auto-detect',
@@ -133,7 +134,7 @@ final class LabPeaksControllerStore {
                 'price_retail' => '$160.00',
                 'price_wholesale' => '$82.00 (MOQ 10 pcs)',
                 'badge' => 'Precision RPM',
-                'image' => 'https://images.unsplash.com/photo-1530497610245-94d3c16cda28?auto=format&fit=crop&w=600&q=80',
+                'image' => $asset_base . 'banner-772x250.png',
                 'desc' => 'Closed-loop brushless DC motor speed controller designed for laboratory shakers, incubators, and rockers with programmable orbital speed profiles and timer.',
                 'specs' => [
                     'Speed Range' => '30 to 500 RPM (±1 RPM accuracy)',

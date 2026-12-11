@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class CategoryArchitecture {
 
     public const SEED_VERSION_OPTION = 'hs_category_architecture_seed_ver';
-    public const SEED_VERSION        = '2.1.0';
+    public const SEED_VERSION        = '3.0.0';
 
     public static function register(): void {
         add_action( 'init', array( self::class, 'ensure_default_taxonomy_terms' ), 25 );
@@ -81,11 +81,204 @@ final class CategoryArchitecture {
                 'desc'     => 'Tech roadmaps, certifications, bug bounty guidance, portfolios, and engineering interviews.',
                 'keywords' => array( 'career', 'job', 'freelanc', 'bounty', 'interview', 'roadmap', 'certificate', 'portfolio' ),
             ),
+            'cloud-devops' => array(
+                'name'     => 'Cloud & DevOps',
+                'icon'     => '☁️',
+                'desc'     => 'Docker, Kubernetes, Cloudflare Workers, CI/CD pipelines, Nginx, and cloud security infrastructure.',
+                'keywords' => array( 'cloud', 'devops', 'kubernetes', 'k8s', 'docker', 'terraform', 'cloudflare', 'aws', 'gcp', 'ci/cd', 'github actions', 'nginx', 'vps' ),
+            ),
+            'mobile-tech-apps' => array(
+                'name'     => 'Mobile Tech & Apps',
+                'icon'     => '📱',
+                'desc'     => 'Android privacy, iOS security, mobile benchmarks, APKs, and smartphone productivity workflows.',
+                'keywords' => array( 'android', 'ios', 'iphone', 'smartphone', 'mobile', 'apk', 'play store', 'termux', 'snapdragon', 'dimensity', '5g' ),
+            ),
+            'hardware-pc-builds' => array(
+                'name'     => 'Hardware & PC Builds',
+                'icon'     => '🖥️',
+                'desc'     => 'Laptop engineering, desktop PC builds, GPUs, NVMe SSD benchmarks, routers, and home lab hardware.',
+                'keywords' => array( 'hardware', 'laptop', 'pc build', 'gpu', 'rtx', 'cpu', 'ryzen', 'intel', 'nvme', 'ssd', 'ram', 'router', 'mikrotik', 'raspberry pi', 'iot' ),
+            ),
             'notice' => array(
                 'name'     => 'Platform Notices',
                 'icon'     => '📢',
                 'desc'     => 'Official HackersShikkhok announcements, system releases, and community updates.',
                 'keywords' => array( 'notice', 'announcement', 'update', 'release', 'changelog' ),
+            ),
+        );
+    }
+
+    /**
+     * Authoritative Tech News Categories (`news_category`).
+     *
+     * @return array<string,array{name:string,icon:string,desc:string,keywords:array<int,string>}>
+     */
+    public static function get_news_category_definitions(): array {
+        return array(
+            'cyber-alerts' => array(
+                'name'     => 'Cyber Alerts & CVEs',
+                'icon'     => '🚨',
+                'desc'     => 'Zero-day patches, CVE advisories, ransomware alerts, and Bangladesh CERT notices.',
+                'keywords' => array( 'cve', 'zero-day', 'breach', 'ransomware', 'patch', 'vulnerability', 'exploit', 'malware', 'phishing', 'cert' ),
+            ),
+            'ai-releases' => array(
+                'name'     => 'AI Releases & Models',
+                'icon'     => '🧠',
+                'desc'     => 'Gemini, Claude, GPT, open-weights LLMs, benchmarks, and developer AI SDK updates.',
+                'keywords' => array( 'ai', 'gemini', 'claude', 'gpt', 'llm', 'open-weight', 'llama', 'deepseek', 'model', 'inference', 'agent' ),
+            ),
+            'gadgets-launches' => array(
+                'name'     => 'Gadgets & Phone Launches',
+                'icon'     => '📱',
+                'desc'     => 'New smartphone announcements, chipsets, laptops, wearables, and hardware releases.',
+                'keywords' => array( 'launch', 'phone', 'smartphone', 'laptop', 'chipset', 'snapdragon', 'samsung', 'xiaomi', 'apple', 'pixel', 'gadget' ),
+            ),
+            'bd-tech-telecom' => array(
+                'name'     => 'BD Tech & Telecom',
+                'icon'     => '🇧🇩',
+                'desc'     => 'Bangladesh 5G, ISP peering, fintech, digital startups, and BTRC telecom policy updates.',
+                'keywords' => array( 'bangladesh', 'dhaka', 'btrc', 'bkash', 'nagad', 'grameenphone', 'robi', 'banglalink', 'starlink', 'bd', 'isp', 'startup' ),
+            ),
+            'software-updates' => array(
+                'name'     => 'Software & Framework Releases',
+                'icon'     => '🚀',
+                'desc'     => 'WordPress core releases, PHP/Node/Python updates, browser security patches, and DevOps tools.',
+                'keywords' => array( 'wordpress', 'php', 'python', 'node', 'linux', 'kernel', 'chrome', 'firefox', 'vscode', 'docker', 'release' ),
+            ),
+        );
+    }
+
+    /**
+     * Authoritative Device & Hardware Categories (`device_category`).
+     *
+     * @return array<string,array{name:string,icon:string,desc:string,keywords:array<int,string>}>
+     */
+    public static function get_device_category_definitions(): array {
+        return array(
+            'smartphones' => array(
+                'name'     => 'Smartphones BD',
+                'icon'     => '📱',
+                'desc'     => 'Official & unofficial smartphone prices in Bangladesh, camera tests, and gaming reviews.',
+                'keywords' => array( 'phone', 'smartphone', 'samsung', 'xiaomi', 'redmi', 'realme', 'vivo', 'oppo', 'iphone', 'pixel', 'poco', 'tecno', 'infinix', '5g' ),
+            ),
+            'laptops' => array(
+                'name'     => 'Laptops & Ultrabooks',
+                'icon'     => '💻',
+                'desc'     => 'Programming laptops, student notebooks, MacBooks, and gaming laptop benchmarks in BD.',
+                'keywords' => array( 'laptop', 'macbook', 'thinkpad', 'asus', 'lenovo', 'hp', 'dell', 'msi', 'acer', 'ultrabook', 'notebook' ),
+            ),
+            'routers-networking' => array(
+                'name'     => 'Routers & Networking Gear',
+                'icon'     => '📡',
+                'desc'     => 'Wi-Fi 6/7 routers, MikroTik, TP-Link, ONUs, and fiber networking hardware guides.',
+                'keywords' => array( 'router', 'wifi', 'wi-fi', 'mikrotik', 'tp-link', 'asus', 'mesh', 'onu', 'switch', 'modem', 'networking' ),
+            ),
+            'accessories-audio' => array(
+                'name'     => 'Audio & Smart Accessories',
+                'icon'     => '🎧',
+                'desc'     => 'TWS earbuds, mechanical keyboards, smartwatches, SSDs, and power banks.',
+                'keywords' => array( 'earbud', 'tws', 'headphone', 'watch', 'smartwatch', 'keyboard', 'mouse', 'ssd', 'power bank', 'charger', 'microphone' ),
+            ),
+            'monitors-peripherals' => array(
+                'name'     => 'Monitors & Workstation Gear',
+                'icon'     => '🖥️',
+                'desc'     => 'IPS/OLED coding monitors, webcams, UPS, and ergonomic desk hardware reviews.',
+                'keywords' => array( 'monitor', 'display', 'oled', 'ips', '144hz', 'ups', 'webcam', 'gpu', 'graphics card', 'workstation' ),
+            ),
+        );
+    }
+
+    /**
+     * Difficulty taxonomy definitions (`hs_difficulty`).
+     *
+     * @return array<string,array{name:string,desc:string,keywords:array<int,string>}>
+     */
+    public static function get_difficulty_definitions(): array {
+        return array(
+            'beginner' => array(
+                'name'     => 'Beginner',
+                'desc'     => 'Foundational concepts and guided step-by-step walkthroughs.',
+                'keywords' => array( 'beginner', 'basic', 'intro', 'getting started', 'fundamental', '101', 'প্রাথমিক', 'শুরু' ),
+            ),
+            'intermediate' => array(
+                'name'     => 'Intermediate',
+                'desc'     => 'Production patterns, practical debugging, and hands-on configuration.',
+                'keywords' => array( 'intermediate', 'practical', 'setup', 'configure', 'workflow', 'checklist', 'audit' ),
+            ),
+            'advanced' => array(
+                'name'     => 'Advanced',
+                'desc'     => 'Deep kernel, architecture, exploit defense, and enterprise hardening.',
+                'keywords' => array( 'advanced', 'deep dive', 'enterprise', 'architecture', 'kernel', 'zero-day', 'forensic', 'reverse', 'exploit' ),
+            ),
+        );
+    }
+
+    /**
+     * Security Domain taxonomy definitions (`hs_security_domain`).
+     *
+     * @return array<string,array{name:string,desc:string,keywords:array<int,string>}>
+     */
+    public static function get_security_domain_definitions(): array {
+        return array(
+            'appsec-owasp' => array(
+                'name'     => 'AppSec & OWASP',
+                'desc'     => 'XSS, SQLi, CSRF, SSRF, CSP, and secure coding standards.',
+                'keywords' => array( 'xss', 'sqli', 'sql injection', 'csrf', 'ssrf', 'owasp', 'csp', 'jwt', 'auth', 'wordpress' ),
+            ),
+            'network-defense' => array(
+                'name'     => 'Network & Firewall Defense',
+                'desc'     => 'TCP/IP inspection, Wireshark, nftables, DNSSEC, VPN, and intrusion prevention.',
+                'keywords' => array( 'firewall', 'nftables', 'ufw', 'wireshark', 'dns', 'tls', 'ssl', 'vpn', 'port', 'ssh', 'network' ),
+            ),
+            'blue-team-soc' => array(
+                'name'     => 'Blue Team & Incident Response',
+                'desc'     => 'SIEM telemetry, log forensics, malware triage, and threat hunting.',
+                'keywords' => array( 'siem', 'wazuh', 'log', 'forensic', 'soc', 'incident', 'ransomware', 'malware', 'triage', 'hardening' ),
+            ),
+            'privacy-opsec' => array(
+                'name'     => 'Privacy, Crypto & OPSEC',
+                'desc'     => 'End-to-end encryption, MFA/passkeys, browser isolation, and credential hygiene.',
+                'keywords' => array( 'encrypt', 'aes', 'sha', 'password', 'passkey', '2fa', 'mfa', 'privacy', 'opsec', 'pgp', 'zero trust' ),
+            ),
+        );
+    }
+
+    /**
+     * Community Forum Category definitions (`hs_forum_category`).
+     *
+     * @return array<string,array{name:string,icon:string,desc:string,keywords:array<int,string>}>
+     */
+    public static function get_forum_category_definitions(): array {
+        return array(
+            'cybersecurity-help' => array(
+                'name'     => 'Cybersecurity Help',
+                'icon'     => '🛡️',
+                'desc'     => 'Help with OWASP vulnerabilities, hardening, malware cleanup, and security headers.',
+                'keywords' => array( 'security', 'xss', 'sqli', 'hack', 'cve', 'malware', 'firewall', 'ssl', 'csp' ),
+            ),
+            'web-wordpress-qa' => array(
+                'name'     => 'Web & WordPress Q&A',
+                'icon'     => '⚡',
+                'desc'     => 'WordPress errors, PHP debugging, REST APIs, database queries, and Core Web Vitals.',
+                'keywords' => array( 'wordpress', 'php', 'html', 'css', 'javascript', 'react', 'plugin', 'theme', 'mysql', 'nginx' ),
+            ),
+            'linux-devops-qa' => array(
+                'name'     => 'Linux & DevOps Q&A',
+                'icon'     => '🐧',
+                'desc'     => 'Ubuntu, Docker, SSH permissions, systemd services, and server configuration.',
+                'keywords' => array( 'linux', 'ubuntu', 'docker', 'ssh', 'bash', 'nginx', 'apache', 'systemd', 'vps' ),
+            ),
+            'ctf-labs-help' => array(
+                'name'     => 'CTF & Lab Walkthroughs',
+                'icon'     => '🚩',
+                'desc'     => 'Ethical CTF challenges, lab methodologies, and defensive analysis hints.',
+                'keywords' => array( 'ctf', 'lab', 'challenge', 'flag', 'wireshark', 'burp', 'nmap' ),
+            ),
+            'tools-career-qa' => array(
+                'name'     => 'Tools & Tech Career',
+                'icon'     => '🎯',
+                'desc'     => 'Career roadmaps, freelancing guidance, device recommendations, and tool troubleshooting.',
+                'keywords' => array( 'career', 'job', 'freelanc', 'laptop', 'phone', 'tool', 'roadmap', 'price' ),
             ),
         );
     }
@@ -196,6 +389,27 @@ final class CategoryArchitecture {
                     wp_insert_term( $cfg['name'], 'hs_faculty', array(
                         'slug'        => $slug,
                         'description' => $cfg['desc'],
+                    ) );
+                }
+            }
+        }
+
+        $extra_seed_maps = array(
+            'news_category'      => self::get_news_category_definitions(),
+            'device_category'    => self::get_device_category_definitions(),
+            'hs_difficulty'      => self::get_difficulty_definitions(),
+            'hs_security_domain' => self::get_security_domain_definitions(),
+            'hs_forum_category'  => self::get_forum_category_definitions(),
+        );
+        foreach ( $extra_seed_maps as $tax => $defs ) {
+            if ( ! taxonomy_exists( $tax ) ) {
+                continue;
+            }
+            foreach ( $defs as $slug => $cfg ) {
+                if ( ! term_exists( $slug, $tax ) ) {
+                    wp_insert_term( $cfg['name'], $tax, array(
+                        'slug'        => $slug,
+                        'description' => $cfg['desc'] ?? '',
                     ) );
                 }
             }
@@ -410,6 +624,117 @@ final class CategoryArchitecture {
     }
 
     /**
+     * Match best term slug from a definition array by haystack + optional hint.
+     *
+     * @param array<string,array<string,mixed>> $defs
+     */
+    private static function match_definition_slug( array $defs, string $haystack, string $hint = '', string $fallback = '' ): string {
+        if ( '' !== $hint ) {
+            $hint_clean = sanitize_title( $hint );
+            foreach ( $defs as $slug => $cfg ) {
+                if ( str_contains( $hint_clean, $slug ) || str_contains( $slug, $hint_clean ) ) {
+                    return $slug;
+                }
+            }
+        }
+        $best_slug  = $fallback ?: (string) array_key_first( $defs );
+        $best_score = 0;
+        foreach ( $defs as $slug => $cfg ) {
+            $score = 0;
+            foreach ( (array) ( $cfg['keywords'] ?? array() ) as $kw ) {
+                if ( '' !== $kw && str_contains( $haystack, strtolower( (string) $kw ) ) ) {
+                    $score++;
+                }
+            }
+            if ( $score > $best_score ) {
+                $best_score = $score;
+                $best_slug  = $slug;
+            }
+        }
+        return $best_slug;
+    }
+
+    /**
+     * Assign the full multi-taxonomy matrix (`category`, `news_category`, `device_category`,
+     * `hs_difficulty`, `hs_language`, `hs_security_domain`, `hs_forum_category`) cleanly per CPT.
+     *
+     * @param array<string,mixed> $meta
+     */
+    public static function auto_assign_full_taxonomy_matrix( int $post_id, string $hint_slug = '', array $meta = array() ): void {
+        if ( $post_id <= 0 ) {
+            return;
+        }
+        self::ensure_default_taxonomy_terms();
+        $post = get_post( $post_id );
+        if ( ! $post ) {
+            return;
+        }
+
+        $pt       = (string) $post->post_type;
+        $haystack = strtolower( $post->post_title . ' ' . wp_strip_all_tags( (string) $post->post_content ) );
+
+        // 1. Primary Pillar Category where supported
+        if ( is_object_in_taxonomy( $pt, 'category' ) ) {
+            self::auto_categorize_post( $post_id, $hint_slug );
+        }
+
+        // 2. Tech News sub-taxonomy
+        if ( 'tech_news' === $pt && taxonomy_exists( 'news_category' ) ) {
+            $news_slug = self::match_definition_slug( self::get_news_category_definitions(), $haystack, (string) ( $meta['news_category'] ?? $hint_slug ), 'software-updates' );
+            wp_set_object_terms( $post_id, array( $news_slug ), 'news_category', false );
+        }
+
+        // 3. Device Category for device_review / device_price
+        if ( in_array( $pt, array( 'device_review', 'device_price' ), true ) && taxonomy_exists( 'device_category' ) ) {
+            $dev_slug = self::match_definition_slug( self::get_device_category_definitions(), $haystack, (string) ( $meta['device_category'] ?? $hint_slug ), 'smartphones' );
+            wp_set_object_terms( $post_id, array( $dev_slug ), 'device_category', false );
+        }
+
+        // 4. Difficulty level
+        if ( is_object_in_taxonomy( $pt, 'hs_difficulty' ) && taxonomy_exists( 'hs_difficulty' ) ) {
+            $diff_slug = self::match_definition_slug( self::get_difficulty_definitions(), $haystack, (string) ( $meta['difficulty'] ?? '' ), 'intermediate' );
+            wp_set_object_terms( $post_id, array( $diff_slug ), 'hs_difficulty', false );
+        }
+
+        // 5. Security Domain
+        if ( is_object_in_taxonomy( $pt, 'hs_security_domain' ) && taxonomy_exists( 'hs_security_domain' ) ) {
+            $sec_slug = self::match_definition_slug( self::get_security_domain_definitions(), $haystack, '', 'appsec-owasp' );
+            wp_set_object_terms( $post_id, array( $sec_slug ), 'hs_security_domain', false );
+        }
+
+        // 6. Programming / Script Language detection
+        if ( is_object_in_taxonomy( $pt, 'hs_language' ) && taxonomy_exists( 'hs_language' ) ) {
+            $langs = array();
+            $lang_map = array(
+                'Python'     => array( 'python', 'pip ', 'pytest', 'fastapi', 'django' ),
+                'PHP'        => array( 'php', 'wordpress', 'wp_', 'laravel', 'composer' ),
+                'JavaScript' => array( 'javascript', 'node.js', 'nodejs', 'npm ', 'react', 'next.js' ),
+                'TypeScript' => array( 'typescript', 'tsconfig', 'tsx' ),
+                'Bash'       => array( 'bash', 'shell script', '#!/bin/bash', 'systemctl', 'nftables' ),
+                'SQL'        => array( 'mysql', 'postgresql', 'sqlite', 'select ', 'sql ' ),
+                'Go'         => array( 'golang', 'go mod', 'go build' ),
+            );
+            foreach ( $lang_map as $label => $kws ) {
+                foreach ( $kws as $kw ) {
+                    if ( str_contains( $haystack, $kw ) ) {
+                        $langs[] = $label;
+                        break;
+                    }
+                }
+            }
+            if ( ! empty( $langs ) ) {
+                wp_set_object_terms( $post_id, array_slice( $langs, 0, 2 ), 'hs_language', false );
+            }
+        }
+
+        // 7. Forum Category
+        if ( 'hs_question' === $pt && taxonomy_exists( 'hs_forum_category' ) ) {
+            $f_slug = self::match_definition_slug( self::get_forum_category_definitions(), $haystack, (string) ( $meta['question_category'] ?? '' ), 'cybersecurity-help' );
+            wp_set_object_terms( $post_id, array( $f_slug ), 'hs_forum_category', false );
+        }
+    }
+
+    /**
      * Full multi-CPT directory groups for `/categories/`.
      *
      * @return array<string,array{title:string,subtitle:string,items:array<int,array<string,mixed>>}>
@@ -419,7 +744,7 @@ final class CategoryArchitecture {
 
         $groups['pillars'] = array(
             'title'    => 'Knowledge Pillars & Articles',
-            'subtitle' => 'Core cybersecurity, web engineering, AI automation, Linux, and coding categories.',
+            'subtitle' => 'Cybersecurity, Web Engineering, AI Automation, Cloud & DevOps, Linux, Hardware, and Mobile Tech.',
             'items'    => self::get_pillar_categories( false ),
         );
 
@@ -432,7 +757,7 @@ final class CategoryArchitecture {
                 'icon'  => $def['icon'],
                 'desc'  => $def['desc'],
                 'count' => 0,
-                'url'   => home_url( '/tools/?cat=' . rawurlencode( $slug ) ),
+                'url'   => home_url( '/tools/category/' . rawurlencode( $slug ) . '/' ),
             );
         }
         $groups['tools'] = array(
@@ -451,13 +776,51 @@ final class CategoryArchitecture {
                 'icon'  => $def['icon'],
                 'desc'  => $def['desc'],
                 'count' => ( $term instanceof WP_Term ) ? (int) $term->count : 0,
-                'url'   => home_url( '/academy/?faculty=' . rawurlencode( $slug ) ),
+                'url'   => home_url( '/courses/faculty/' . rawurlencode( $slug ) . '/' ),
             );
         }
         $groups['academy'] = array(
             'title'    => 'Cyber Academy Faculties',
             'subtitle' => 'Structured video + markdown curricula, per-course quizzes, and verified certificates.',
             'items'    => $fac_items,
+        );
+
+        $news_items = array();
+        foreach ( self::get_news_category_definitions() as $slug => $def ) {
+            $term = get_term_by( 'slug', $slug, 'news_category' );
+            $link = ( $term instanceof WP_Term ) ? get_term_link( $term ) : home_url( '/news-category/' . rawurlencode( $slug ) . '/' );
+            $news_items[] = array(
+                'slug'  => $slug,
+                'name'  => $def['name'],
+                'icon'  => $def['icon'],
+                'desc'  => $def['desc'],
+                'count' => ( $term instanceof WP_Term ) ? (int) $term->count : 0,
+                'url'   => is_string( $link ) ? $link : home_url( '/tech-news/' ),
+            );
+        }
+        $groups['news'] = array(
+            'title'    => 'Tech News Desks',
+            'subtitle' => 'Breaking CVE advisories, AI releases, Bangladesh telecom updates, and gadget launches.',
+            'items'    => $news_items,
+        );
+
+        $dev_items = array();
+        foreach ( self::get_device_category_definitions() as $slug => $def ) {
+            $term = get_term_by( 'slug', $slug, 'device_category' );
+            $link = ( $term instanceof WP_Term ) ? get_term_link( $term ) : home_url( '/device-category/' . rawurlencode( $slug ) . '/' );
+            $dev_items[] = array(
+                'slug'  => $slug,
+                'name'  => $def['name'],
+                'icon'  => $def['icon'],
+                'desc'  => $def['desc'],
+                'count' => ( $term instanceof WP_Term ) ? (int) $term->count : 0,
+                'url'   => is_string( $link ) ? $link : home_url( '/device-prices/' ),
+            );
+        }
+        $groups['devices'] = array(
+            'title'    => 'Devices & BD Price Hubs',
+            'subtitle' => 'Smartphones, coding laptops, routers, monitors, and workstation hardware guides.',
+            'items'    => $dev_items,
         );
 
         return $groups;

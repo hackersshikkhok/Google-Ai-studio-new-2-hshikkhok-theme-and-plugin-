@@ -65,16 +65,25 @@ final class InstantIndexingEngine {
     }
 
     public static function serve_indexnow_key_file(): void {
-        $key = self::get_indexnow_key();
-        $uri = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+        $key  = self::get_indexnow_key();
+        $uri  = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
         $path = trim( (string) wp_parse_url( $uri, PHP_URL_PATH ), '/' );
 
         if ( $path === $key . '.txt' || '1' === (string) get_query_var( 'hs_indexnow_verify' ) ) {
-            if ( ob_get_level() > 0 ) {
-                ob_clean();
+            if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+                define( 'DONOTCACHEPAGE', true );
+            }
+            global $wp_query;
+            if ( $wp_query instanceof \WP_Query ) {
+                $wp_query->is_404 = false;
+            }
+            status_header( 200 );
+            while ( ob_get_level() > 0 ) {
+                @ob_end_clean();
             }
             header( 'Content-Type: text/plain; charset=utf-8' );
             header( 'X-Robots-Tag: noindex' );
+            header( 'Cache-Control: no-store, no-cache, must-revalidate' );
             echo esc_html( $key );
             exit;
         }
@@ -89,8 +98,36 @@ final class InstantIndexingEngine {
             return;
         }
 
-        $supported_cpts = array( 'post', 'tutorials', 'tools', 'hs_course', 'device_review', 'device_price', 'tech_news', 'troubleshooting', 'code', 'projects', 'cyber' );
+        $supported_cpts = array(
+            'post',
+            'page',
+            'tutorials',
+            'tools',
+            'hs_course',
+            'device_review',
+            'device_price',
+            'tech_news',
+            'troubleshooting',
+            'code',
+            'projects',
+            'cyber',
+            'hs_question',
+            'hs_video',
+            'hs_resource',
+            'hs_cyber_lab',
+            'hs_elite_challenge',
+            'hs_notice',
+        );
         if ( ! in_array( $post->post_type, $supported_cpts, true ) ) {
+            return;
+        }
+
+        if ( '1' === (string) get_post_meta( $post->ID, '_hs_seo_noindex', true ) ) {
+            return;
+        }
+
+        $private_slugs = array( 'dashboard', 'messages', 'notifications', 'auth', 'login', 'register', 'withdraw', 'new-post', 'profile', 'balance', 'wallet', 'cyber-command', 'verify-email' );
+        if ( 'page' === $post->post_type && in_array( $post->post_name, $private_slugs, true ) ) {
             return;
         }
 
@@ -100,11 +137,9 @@ final class InstantIndexingEngine {
         }
 
         if ( 'publish' === $new_status ) {
-            // Send update notification
             self::send_to_google_indexing_api( $url, 'URL_UPDATED' );
             self::send_to_indexnow( array( $url ) );
         } elseif ( 'publish' === $old_status && 'publish' !== $new_status ) {
-            // Post was unpublished/deleted
             self::send_to_google_indexing_api( $url, 'URL_DELETED' );
         }
     }

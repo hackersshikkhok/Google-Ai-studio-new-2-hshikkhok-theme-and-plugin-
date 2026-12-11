@@ -30,6 +30,7 @@ final class UniversalAutopilotEngine {
     private const OPTION_V740_SEED     = 'hs_autopilot_v740_16bots_seeded';
     private const OPTION_V750_MIGRATED = 'hs_autopilot_v750_migrated';
     private const OPTION_V760_MIGRATED = 'hs_autopilot_v760_migrated';
+    private const OPTION_V800_MIGRATED = 'hs_autopilot_v800_migrated';
     private const OPTION_LAST_DIAG     = 'hs_autopilot_last_diag_v5';
 
     public static function register(): void {
@@ -67,7 +68,7 @@ final class UniversalAutopilotEngine {
             update_option( 'hs_autopilot_enabled', true );
             update_option( 'hs_emergency_kill_switch', false );
             update_option( 'hs_global_emergency_stop_all_automation', false );
-            update_option( 'hs_autopilot_publishing_mode', 'auto_publish' );
+            update_option( 'hs_autopilot_publishing_mode', 'pending' );
             update_option( 'hs_autopilot_min_quality_score', 82 );
 
             $master = get_option( 'hs_theme_master_settings', array() );
@@ -76,13 +77,13 @@ final class UniversalAutopilotEngine {
             }
             $master['enable_ai_autopilot']       = 1;
             $master['emergency_kill_switch']     = 0;
-            $master['autopilot_publishing_mode'] = 'auto_publish';
+            $master['autopilot_publishing_mode'] = 'pending';
             $master['autopilot_min_quality']     = 82;
             update_option( 'hs_theme_master_settings', $master );
 
             AutopilotScheduler::update_global_guard( array(
                 'adsense_pre_approval_mode' => true,
-                'global_daily_cap'          => 10,
+                'global_daily_cap'          => 4,
                 'jitter_minutes'            => 5,
                 'enforce_thumbnail'         => true,
                 'enforce_internal_links'    => true,
@@ -96,7 +97,7 @@ final class UniversalAutopilotEngine {
                     'enabled'          => in_array( $bid, $enabled, true ) ? 1 : ( ! empty( $cfg['enabled'] ) ? 1 : 0 ),
                     'interval_minutes' => (int) $cfg['interval_minutes'],
                     'daily_cap'        => (int) $cfg['daily_cap'],
-                    'publish_mode'     => 'auto_publish',
+                    'publish_mode'     => 'pending',
                     'language'         => (string) $cfg['language'],
                     'min_score'        => min( 84, (int) $cfg['min_score'] ),
                     'search_grounding' => ! empty( $cfg['search_grounding'] ) ? 1 : 0,
@@ -122,7 +123,7 @@ final class UniversalAutopilotEngine {
                         'enabled'          => 1,
                         'interval_minutes' => (int) $c['interval_minutes'],
                         'daily_cap'        => (int) $c['daily_cap'],
-                        'publish_mode'     => 'auto_publish',
+                        'publish_mode'     => 'pending',
                         'language'         => (string) $c['language'],
                         'min_score'        => (int) $c['min_score'],
                         'search_grounding' => ! empty( $c['search_grounding'] ) ? 1 : 0,
@@ -161,6 +162,46 @@ final class UniversalAutopilotEngine {
                 }
             }
             update_option( self::OPTION_V760_MIGRATED, gmdate( 'c' ), false );
+        }
+
+        if ( ! get_option( self::OPTION_V800_MIGRATED ) ) {
+            $saved_bots = get_option( 'hs_autopilot_bots_config_v5', array() );
+            $saved_bots = is_array( $saved_bots ) ? $saved_bots : array();
+            $all_bots   = AutopilotScheduler::get_all_bot_configs();
+            $enable_v8  = array(
+                'bot_linux_net',
+                'bot_coding',
+                'bot_software',
+                'bot_career',
+                'bot_device_review',
+                'bot_device_price',
+                'bot_cloud_devops',
+                'bot_mobile_hardware',
+                'bot_resources',
+                'bot_video_briefing',
+                'bot_cyber_lab',
+            );
+            $grounded_bots = array( 'bot_device_review', 'bot_device_price', 'bot_tech_news', 'bot_cloud_devops' );
+            $patch_cfg     = array();
+            foreach ( $enable_v8 as $bid ) {
+                if ( isset( $all_bots[ $bid ] ) ) {
+                    $curr              = is_array( $saved_bots[ $bid ] ?? null ) ? $saved_bots[ $bid ] : $all_bots[ $bid ];
+                    $curr['enabled']   = 1;
+                    $patch_cfg[ $bid ] = $curr;
+                }
+            }
+            foreach ( $grounded_bots as $gid ) {
+                if ( isset( $all_bots[ $gid ] ) ) {
+                    $curr                      = $patch_cfg[ $gid ] ?? ( is_array( $saved_bots[ $gid ] ?? null ) ? $saved_bots[ $gid ] : $all_bots[ $gid ] );
+                    $curr['search_grounding']  = 1;
+                    $patch_cfg[ $gid ]         = $curr;
+                }
+            }
+            if ( ! empty( $patch_cfg ) ) {
+                AutopilotScheduler::save_all_bot_configs( $patch_cfg );
+            }
+            update_option( self::OPTION_V800_MIGRATED, gmdate( 'c' ), false );
+            AutopilotScheduler::sync_cron_schedule( true );
         }
 
         if ( is_admin() || wp_doing_cron() ) {
@@ -204,6 +245,11 @@ final class UniversalAutopilotEngine {
             'tech-news'       => 'bot_tech_news',
             'troubleshooting' => 'bot_troubleshooting',
             'qa-forum'        => 'bot_qa_forum',
+            'cloud-devops'    => 'bot_cloud_devops',
+            'mobile-hardware' => 'bot_mobile_hardware',
+            'resources'       => 'bot_resources',
+            'videos'          => 'bot_video_briefing',
+            'cyber-labs'      => 'bot_cyber_lab',
         );
         $bot_id = $map[ $center_slug ] ?? 'bot_tutorials';
         return self::execute_bot_cycle( $bot_id, $topic, true );
@@ -272,10 +318,22 @@ final class UniversalAutopilotEngine {
         $guard   = AutopilotScheduler::get_global_guard();
         $start   = microtime( true );
 
-        // Pass 1A: Resolve topic
-        $topic = '' !== trim( $manual_topic )
-            ? sanitize_text_field( $manual_topic )
-            : AutopilotScheduler::pop_next_fresh_topic( $bot_id );
+        // Pass 1A: Resolve topic (with optional verified YouTube RSS check for hs_video)
+        $matched_yt_id = '';
+        $post_type     = (string) $profile['target_cpt'];
+        if ( 'hs_video' === $post_type && '' === trim( $manual_topic ) ) {
+            $rss_match = self::fetch_real_youtube_rss_item();
+            if ( ! empty( $rss_match['title'] ) && ! empty( $rss_match['youtube_id'] ) ) {
+                $topic         = sanitize_text_field( (string) $rss_match['title'] );
+                $matched_yt_id = sanitize_text_field( (string) $rss_match['youtube_id'] );
+            } else {
+                $topic = AutopilotScheduler::pop_next_fresh_topic( $bot_id );
+            }
+        } else {
+            $topic = '' !== trim( $manual_topic )
+                ? sanitize_text_field( $manual_topic )
+                : AutopilotScheduler::pop_next_fresh_topic( $bot_id );
+        }
 
         if ( '' === $topic ) {
             AutopilotScheduler::mark_bot_executed( $bot_id, 'queue_empty', false );
@@ -285,7 +343,8 @@ final class UniversalAutopilotEngine {
             return array( 'success' => false, 'status' => 'queue_empty', 'reason' => $msg );
         }
 
-        $post_type = (string) $profile['target_cpt'];
+        $budget   = self::get_cpt_word_budget( $post_type );
+        $topology = self::resolve_layout_topology( $post_type, (string) ( $profile['target_category'] ?? '' ) );
 
         // Pass 1B: Exact & Semantic Duplicate Guard
         $existing_dup = $wpdb->get_var( $wpdb->prepare(
@@ -360,12 +419,16 @@ final class UniversalAutopilotEngine {
             'max_tokens'           => $is_qa_mode ? 4608 : 8192,
             'timeout'              => 75,
             'response_mime_type'   => 'application/json',
-            'system_instruction'   => 'You are an experienced senior cybersecurity engineer, hardware analyst, and technical author writing original, authoritative 2,000-3,000 word guides for HackersShikkhok.com. Never use robotic AI clichés or shallow filler.',
+            'system_instruction'   => sprintf(
+                'You are an experienced senior cybersecurity engineer, hardware analyst, and technical author writing original, authoritative %d-%d word articles for HackersShikkhok.com. Never use robotic AI clichés or shallow filler.',
+                $budget['min'],
+                $budget['max']
+            ),
             'allow_local_fallback' => false,
         ) ) );
 
         if ( empty( $gen_res['success'] ) || ! empty( $gen_res['is_fallback'] ) || empty( $gen_res['content'] ) ) {
-            if ( '' === trim( $manual_topic ) ) {
+            if ( '' === trim( $manual_topic ) && '' === $matched_yt_id ) {
                 AutopilotScheduler::push_topic_to_front( $bot_id, $topic );
             }
             AutopilotScheduler::mark_bot_executed( $bot_id, 'api_exhausted', false );
@@ -393,28 +456,34 @@ final class UniversalAutopilotEngine {
             $eval_body   = $html_body . "\n" . $ans_html;
         } else {
             $parsed      = self::parse_structured_article_payload( (string) $gen_res['content'], $topic, $profile );
+            if ( '' !== $matched_yt_id ) {
+                $parsed['matched_youtube_id'] = $matched_yt_id;
+            }
             $final_title = $parsed['title'] ?: $topic;
             $excerpt     = $parsed['excerpt'] ?: wp_trim_words( wp_strip_all_tags( $parsed['intro'] ), 28, '...' );
-            $html_body   = self::compose_rich_editorial_html( $parsed, $profile, $grounding_sources );
+            $html_body   = self::compose_rich_editorial_html( $parsed, $profile, $grounding_sources, $topology );
             $html_body   = QualityGate::scrub_ai_slop( $html_body );
 
-            // Pass 2B: Automatic Deep Expansion to guarantee 2,000–3,000 words for non-Q&A guides
+            // Pass 2B: Intent-Aware Depth Expansion to meet CPT-specific minimum word budget
             $current_words = QualityGate::count_utf8_words( wp_strip_all_tags( $html_body ) );
-            if ( $current_words < 1950 ) {
+            $target_mid    = (int) round( ( $budget['min'] + $budget['max'] ) / 2 );
+            if ( $current_words < (int) $budget['min'] ) {
                 $blueprint       = self::get_cpt_editorial_blueprint( $post_type, (string) ( $profile['target_category'] ?? '' ) );
-                $needed_words    = max( 850, min( 1350, 2350 - $current_words ) );
+                $needed_words    = max( 420, min( 1250, $target_mid - $current_words ) );
                 $expand_lang_msg = 'bn' === (string) $cfg['language']
                     ? 'Write in fluent, authoritative Bengali with clean English technical terms.'
                     : ( 'en' === (string) $cfg['language'] ? 'Write in crisp engineering English.' : 'Write natural Bengali prose paired with clean English technical terms.' );
 
                 $expand_prompt = sprintf(
-                    "The article titled \"%s\" (Category/CPT: %s, Blueprint: %s) currently has %d words. Expand its technical depth by writing %d–%d MORE original words structured as 2 to 3 NEW detailed HTML sections (<h2>...</h2>, <h3>...</h3>, <p>...</p>, <ul>/<li>, or practical scenarios/troubleshooting edge cases) that DO NOT repeat existing headings.\n\nLanguage: %s\nStrict Rules: Zero AI clichés, zero intro/conclusion wrappers, return ONLY clean HTML starting with <h2>.\n\nExisting headings to avoid repeating:\n%s",
+                    "The article titled \"%s\" (Category/CPT: %s, Blueprint: %s, Target Word Range: %d-%d) currently has %d words. Expand its technical depth by writing %d–%d MORE original words structured as 2 new detailed HTML sections (<h2>...</h2>, <h3>...</h3>, <p>...</p>, <ul>/<li>, or practical scenarios/troubleshooting edge cases) that DO NOT repeat existing headings.\n\nLanguage: %s\nStrict Rules: Zero AI clichés, zero intro/conclusion wrappers, return ONLY clean HTML starting with <h2>.\n\nExisting headings to avoid repeating:\n%s",
                     $final_title,
                     $profile['name'],
                     $blueprint['blueprint_name'],
+                    $budget['min'],
+                    $budget['max'],
                     $current_words,
                     $needed_words,
-                    $needed_words + 250,
+                    $needed_words + 200,
                     $expand_lang_msg,
                     implode( ' | ', array_map( static fn( $s ) => (string) ( $s['heading'] ?? '' ), (array) ( $parsed['sections'] ?? array() ) ) )
                 );
@@ -434,7 +503,7 @@ final class UniversalAutopilotEngine {
                         $exp_html = (string) preg_replace( '/^```[a-zA-Z]*\s*|\s*```$/', '', $exp_html );
                     }
                     $exp_html = QualityGate::scrub_ai_slop( wp_kses_post( $exp_html ) );
-                    if ( QualityGate::count_utf8_words( wp_strip_all_tags( $exp_html ) ) >= 220 ) {
+                    if ( QualityGate::count_utf8_words( wp_strip_all_tags( $exp_html ) ) >= 180 ) {
                         $html_body = self::inject_expansion_before_faq( $html_body, $exp_html );
                     }
                 }
@@ -453,7 +522,7 @@ final class UniversalAutopilotEngine {
             $eval_body   = $html_body;
         }
 
-        // Pass 4A: 100-Point AdSense UTF-8 Quality Gate
+        // Pass 4A: 100-Point AdSense UTF-8 Quality Gate v2
         $eval = QualityGate::evaluate_content( $final_title, $eval_body, $post_type, array(
             'grounded'            => ! empty( $grounded_brief ) || $is_qa_mode,
             'internal_links'      => $links_added,
@@ -465,7 +534,9 @@ final class UniversalAutopilotEngine {
         if ( ! $is_qa_mode && $eval['policy_safe'] && $eval['total_score'] < $min_score ) {
             $retries++;
             $repair_prompt = sprintf(
-                "Expand and deepen the following article HTML to reach 2,000–2,600 words while keeping a natural human tone, concrete verification steps, edge-case warnings, and removing any filler. Return ONLY the improved article HTML:\n\n%s",
+                "Expand and deepen the following article HTML to reach %d–%d words while keeping a natural human tone, concrete verification steps, edge-case warnings, and removing any filler. Return ONLY the improved article HTML:\n\n%s",
+                $budget['min'],
+                $budget['max'],
                 substr( $html_body, 0, 20000 )
             );
             $repair = ApiRotationManager::execute_with_failover( $repair_prompt, AutopilotScheduler::build_bot_ai_options( $bot_id, array(
@@ -488,14 +559,19 @@ final class UniversalAutopilotEngine {
         // Select realistic Author Persona (rotate existing admins/authors naturally if available)
         $author_id = self::select_editorial_author_id();
 
-        // Determine initial safe status (never publish before thumbnail is confirmed)
-        $desired_mode = (string) $cfg['publish_mode'];
-        $post_status  = 'draft';
+        // Determine initial safe status (never publish before thumbnail & AdSense pre-approval verification)
+        $desired_mode    = (string) $cfg['publish_mode'];
+        $is_volatile_cpt = in_array( $post_type, array( 'device_price', 'device_review', 'tech_news' ), true );
+        $post_status     = 'draft';
         if ( ! $eval['policy_safe'] ) {
             $post_status = 'draft';
         } elseif ( $eval['total_score'] >= $min_score ) {
             if ( 'auto_publish' === $desired_mode ) {
-                $post_status = 'publish';
+                if ( ! empty( $guard['adsense_pre_approval_mode'] ) && ( (int) $eval['total_score'] < 88 || ( $is_volatile_cpt && empty( $grounded_brief ) ) ) ) {
+                    $post_status = 'pending';
+                } else {
+                    $post_status = 'publish';
+                }
             } elseif ( 'schedule' === $desired_mode ) {
                 $post_status = 'future';
             } elseif ( 'pending' === $desired_mode ) {
@@ -528,23 +604,34 @@ final class UniversalAutopilotEngine {
             return array( 'success' => false, 'status' => 'insert_error', 'reason' => is_wp_error( $post_id ) ? $post_id->get_error_message() : 'Failed wp_insert_post' );
         }
 
-        // Assign Pillar Category for `post` and CPTs linked to `category`
-        if ( 'post' === $post_type || is_object_in_taxonomy( $post_type, 'category' ) ) {
-            CategoryArchitecture::ensure_default_taxonomy_terms();
-            $cat_slug = ! empty( $profile['target_category'] ) ? (string) $profile['target_category'] : 'tutorials';
-            $term     = get_category_by_slug( $cat_slug );
-            if ( ! ( $term instanceof WP_Term ) ) {
-                $term = get_category_by_slug( 'tutorials' );
+        // Assign full multi-taxonomy matrix + clean post tags
+        CategoryArchitecture::auto_assign_full_taxonomy_matrix(
+            (int) $post_id,
+            (string) ( $profile['target_category'] ?? '' ),
+            is_array( $parsed ) ? $parsed : array()
+        );
+        if ( is_object_in_taxonomy( $post_type, 'post_tag' ) ) {
+            $raw_tags = ! empty( $parsed['tags'] ) && is_array( $parsed['tags'] )
+                ? array_slice( array_map( 'sanitize_text_field', $parsed['tags'] ), 0, 6 )
+                : array();
+            if ( count( $raw_tags ) < 2 ) {
+                $kw_parts = preg_split( '/[\s,:\-–—\/]+/u', wp_strip_all_tags( $final_title ), -1, PREG_SPLIT_NO_EMPTY ) ?: array();
+                foreach ( $kw_parts as $kwp ) {
+                    if ( mb_strlen( $kwp, 'UTF-8' ) >= 4 && count( $raw_tags ) < 5 ) {
+                        $raw_tags[] = $kwp;
+                    }
+                }
             }
-            if ( $term instanceof WP_Term ) {
-                wp_set_post_categories( (int) $post_id, array( (int) $term->term_id ), false );
+            $raw_tags = array_values( array_unique( array_filter( $raw_tags ) ) );
+            if ( ! empty( $raw_tags ) ) {
+                wp_set_post_tags( (int) $post_id, $raw_tags, false );
             }
         }
 
-        // Populate CPT-specific meta (Device Review, Device Price & Q&A Solution Comments)
+        // Populate CPT-specific meta (Device Review, Device Price, Resources, Videos, Cyber Labs & Q&A Solution Comments)
         self::persist_cpt_structured_meta( (int) $post_id, $post_type, $parsed, $final_title, $author_id );
 
-        // Attach High-Quality 1200x630 WebP Studio v2.0 Featured Thumbnail
+        // Attach High-Quality 1200x630 WebP Studio v3 Featured Thumbnail
         $thumb_key    = 'post' === $post_type ? (string) $profile['target_category'] : $post_type;
         $visual_label = (string) ( $parsed['english_visual_label'] ?? '' );
         if ( '' !== trim( $visual_label ) ) {
@@ -558,7 +645,7 @@ final class UniversalAutopilotEngine {
         );
 
         // Optional In-Article Terminal Capture Screenshot across technical pillars & labs
-        $terminal_pillars = array( 'cybersecurity', 'cyber', 'linux-networking', 'troubleshooting', 'coding-programming', 'code', 'projects', 'web-development', 'ai-engineering', 'tutorials', 'device_review' );
+        $terminal_pillars = array( 'cybersecurity', 'cyber', 'linux-networking', 'cloud-devops', 'troubleshooting', 'coding-programming', 'code', 'projects', 'web-development', 'ai-engineering', 'tutorials', 'device_review', 'hs_cyber_lab', 'hs_resource' );
         if ( ! $is_qa_mode && ! empty( $parsed['terminal_cmd'] ) && in_array( $thumb_key, $terminal_pillars, true ) ) {
             $fig_html = VisualAssetFactory::generate_terminal_screenshot_html(
                 (int) $post_id,
@@ -576,23 +663,38 @@ final class UniversalAutopilotEngine {
             wp_update_post( array( 'ID' => $post_id, 'post_content' => $html_body ) );
         }
 
-        // Final status transition: enforce thumbnail presence if AdSense Guard requires it
+        // Final status transition: enforce thumbnail + AdSense volatile-CPT grounding verification
         if ( ! empty( $guard['enforce_thumbnail'] ) && $thumb_id <= 0 && in_array( $post_status, array( 'publish', 'future' ), true ) ) {
+            $post_status = 'pending';
+        }
+        $is_volatile_cpt = in_array( $post_type, array( 'device_price', 'device_review', 'tech_news' ), true );
+        if ( $is_volatile_cpt && empty( $grounded_brief ) ) {
+            update_post_meta( $post_id, '_hs_needs_fact_verification', '1' );
+        }
+        if ( ! empty( $guard['adsense_pre_approval_mode'] ) && $is_volatile_cpt && empty( $grounded_brief ) && in_array( $post_status, array( 'publish', 'future' ), true ) ) {
             $post_status = 'pending';
         }
         if ( 'draft' !== $post_status ) {
             wp_update_post( array( 'ID' => $post_id, 'post_status' => $post_status ) );
         }
 
-        // SEO Meta & Provenance Metadata
+        // SEO Meta & Provenance Metadata (E-E-A-T & Layout Telemetry)
         $duration_ms = (int) round( ( microtime( true ) - $start ) * 1000 );
         $meta_desc   = sanitize_text_field( (string) ( $parsed['meta_description'] ?? $excerpt ) );
+        $reviewer_id = ( ! empty( $grounded_brief ) || (int) $eval['total_score'] >= 88 )
+            ? self::select_technical_reviewer_id( $author_id )
+            : 0;
         update_post_meta( $post_id, '_hs_meta_description', $meta_desc );
         update_post_meta( $post_id, '_yoast_wpseo_metadesc', $meta_desc );
         update_post_meta( $post_id, '_hs_ai_generated', 1 );
         update_post_meta( $post_id, '_hs_autopilot_bot_id', $bot_id );
         update_post_meta( $post_id, '_hs_quality_score', (int) $eval['total_score'] );
         update_post_meta( $post_id, '_hs_quality_breakdown', $eval['breakdown'] );
+        update_post_meta( $post_id, '_hs_search_grounded', ! empty( $grounded_brief ) ? 1 : 0 );
+        update_post_meta( $post_id, '_hs_layout_topology', $topology );
+        if ( $reviewer_id > 0 ) {
+            update_post_meta( $post_id, '_hs_technical_reviewer_id', $reviewer_id );
+        }
         update_post_meta( $post_id, '_hs_provenance_provider', $provider );
         update_post_meta( $post_id, '_hs_provenance_model', $model );
         update_post_meta( $post_id, '_hs_word_count', (int) $eval['word_count'] );
@@ -616,13 +718,15 @@ final class UniversalAutopilotEngine {
                     'retry_count'   => $retries,
                     'quality_score' => (int) $eval['total_score'],
                     'payload'       => wp_json_encode( array(
-                        'topic'       => $final_title,
-                        'provider'    => $provider,
-                        'model'       => $model,
-                        'word_count'  => $eval['word_count'],
-                        'thumb_id'    => $thumb_id,
-                        'links_added' => $links_added,
-                        'duration_ms' => $duration_ms,
+                        'topic'           => $final_title,
+                        'provider'        => $provider,
+                        'model'           => $model,
+                        'word_count'      => $eval['word_count'],
+                        'thumb_id'        => $thumb_id,
+                        'links_added'     => $links_added,
+                        'grounded'        => ! empty( $grounded_brief ),
+                        'layout_topology' => $topology,
+                        'duration_ms'     => $duration_ms,
                     ) ),
                     'created_at'    => gmdate( 'Y-m-d H:i:s' ),
                 ),
@@ -654,6 +758,82 @@ final class UniversalAutopilotEngine {
             'edit_url'          => get_edit_post_link( $post_id, 'raw' ),
             'view_url'          => get_permalink( $post_id ),
         );
+    }
+
+    public static function get_cpt_word_budget( string $post_type ): array {
+        return QualityGate::get_cpt_word_budget( $post_type );
+    }
+
+    private static function resolve_layout_topology( string $post_type, string $cat_slug = '' ): string {
+        if ( 'tech_news' === $post_type ) {
+            return 'news_brief';
+        }
+        if ( in_array( $post_type, array( 'device_review', 'device_price' ), true ) || in_array( $cat_slug, array( 'mobile-tech-apps', 'hardware-pc-builds' ), true ) ) {
+            return 'hardware_lab';
+        }
+        if ( in_array( $post_type, array( 'troubleshooting', 'hs_cyber_lab', 'cyber' ), true ) || in_array( $cat_slug, array( 'linux-networking', 'cloud-devops', 'cybersecurity' ), true ) ) {
+            return 'cli_runbook';
+        }
+        if ( in_array( $post_type, array( 'hs_resource', 'code' ), true ) || 'coding-programming' === $cat_slug ) {
+            return 'cheatsheet_vault';
+        }
+        return 'pillar_deep';
+    }
+
+    /**
+     * Fetch one unpublished verified video item from configured YouTube channel RSS feed (if set).
+     *
+     * @return array{title?:string,youtube_id?:string}
+     */
+    private static function fetch_real_youtube_rss_item(): array {
+        global $wpdb;
+        $channel_id = trim( (string) get_option( 'hs_youtube_channel_id', '' ) );
+        if ( '' === $channel_id || ! preg_match( '/^[A-Za-z0-9_-]{12,48}$/', $channel_id ) ) {
+            return array();
+        }
+        $cache_key = 'hs_yt_rss_items_' . md5( $channel_id );
+        $items     = get_transient( $cache_key );
+        if ( ! is_array( $items ) ) {
+            $resp = wp_remote_get( 'https://www.youtube.com/feeds/videos.xml?channel_id=' . rawurlencode( $channel_id ), array( 'timeout' => 8 ) );
+            if ( is_wp_error( $resp ) || 200 !== (int) wp_remote_retrieve_response_code( $resp ) ) {
+                return array();
+            }
+            $xml_str = (string) wp_remote_retrieve_body( $resp );
+            $items   = array();
+            if ( '' !== $xml_str && function_exists( 'simplexml_load_string' ) ) {
+                libxml_use_internal_errors( true );
+                $xml = simplexml_load_string( $xml_str );
+                if ( $xml instanceof \SimpleXMLElement && isset( $xml->entry ) ) {
+                    foreach ( $xml->entry as $entry ) {
+                        $ns_yt = $entry->children( 'http://www.youtube.com/xml/schemas/2015' );
+                        $vid   = trim( (string) ( $ns_yt->videoId ?? '' ) );
+                        $vtit  = trim( (string) ( $entry->title ?? '' ) );
+                        if ( preg_match( '/^[A-Za-z0-9_-]{11}$/', $vid ) && '' !== $vtit ) {
+                            $items[] = array( 'youtube_id' => $vid, 'title' => $vtit );
+                        }
+                    }
+                }
+                libxml_clear_errors();
+            }
+            set_transient( $cache_key, $items, HOUR_IN_SECONDS );
+        }
+
+        foreach ( $items as $it ) {
+            $vid = (string) ( $it['youtube_id'] ?? '' );
+            if ( '' === $vid ) {
+                continue;
+            }
+            $exists = $wpdb->get_var(
+                $wpdb->prepare(
+                    "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_hs_youtube_id' AND meta_value = %s LIMIT 1",
+                    $vid
+                )
+            );
+            if ( ! $exists ) {
+                return $it;
+            }
+        }
+        return array();
     }
 
     /**
@@ -731,6 +911,42 @@ final class UniversalAutopilotEngine {
                 'table_hint'      => 'Networking / Daemon Tooling & Flag Reference Matrix',
                 'accent'          => '#0F766E',
             ),
+            'cloud-devops' => array(
+                'blueprint_name'  => 'Cloud Infrastructure, Docker & CI/CD Security Blueprint',
+                'section_outline' => "1) Target Architecture & Zero-Trust Edge Topology\n2) Container / IaC Declarative Configuration\n3) Secrets Management, Least-Privilege IAM & Resource Quotas\n4) Health Checks, Blue-Green Rollout & Observability\n5) Production Cost Optimization & Failover Checklist",
+                'table_hint'      => 'Container / Cloud Runtime Configuration Trade-Off Matrix',
+                'accent'          => '#0284C7',
+            ),
+            'mobile-tech-apps' => array(
+                'blueprint_name'  => 'Mobile Security, Android Architecture & Hardware Efficiency Analysis',
+                'section_outline' => "1) Chipset, OS Architecture & Real-World Efficiency Gains\n2) Display, Connectivity (5G/Wi-Fi) & Thermal Reality\n3) Privacy Permissions Audit & Utility Workflows\n4) Benchmarks vs Direct Generation Alternatives\n5) Long-Term Usability, Battery Health & Value Verdict",
+                'table_hint'      => 'Specification, Privacy & Real-World Performance Comparison',
+                'accent'          => '#0D9488',
+            ),
+            'hardware-pc-builds' => array(
+                'blueprint_name'  => 'PC Workstation & Developer Hardware Engineering Blueprint',
+                'section_outline' => "1) Workload Bottleneck Analysis (CPU, RAM, NVMe, GPU)\n2) Verified Component Selection & Motherboard VRM Match\n3) Airflow, Thermal Paste & PSU Headroom Design\n4) Bangladesh Market Availability & Fake/Refurb Checks\n5) BIOS Tuning, Stress Testing & Upgrade Roadmap",
+                'table_hint'      => 'Component Pick, BDT Price Estimate & Upgrade Path Matrix',
+                'accent'          => '#4F46E5',
+            ),
+            'hs_resource' => array(
+                'blueprint_name'  => 'Production Cheat-Sheet, Template & Hardening Vault Kit',
+                'section_outline' => "1) What This Resource Kit Solves & Verified Scope\n2) Copy-Ready Templates, Config Snippets & Command Matrix\n3) Safe Deployment Steps & Checksum Hygiene\n4) Customization Pitfalls & Compliance Notes",
+                'table_hint'      => 'Command / Flag / Policy Rule Quick-Reference Sheet',
+                'accent'          => '#0891B2',
+            ),
+            'hs_video' => array(
+                'blueprint_name'  => 'Structured Video Briefing & Hands-On Companion Lab Notes',
+                'section_outline' => "1) Key Session Takeaways & Concept Summary\n2) Command & Workflow Walkthrough Timestamps\n3) Practical Practice Exercises & Verification\n4) Next Recommended Modules & Pitfall Checklist",
+                'table_hint'      => 'Video Section Breakdown & Practice Takeaways Matrix',
+                'accent'          => '#DC2626',
+            ),
+            'hs_cyber_lab' => array(
+                'blueprint_name'  => 'Interactive Hands-On Cybersecurity Lab & Defense Arena',
+                'section_outline' => "1) Lab Scenario Briefing, Target Scope & Defensive Objective\n2) Safe Sandbox Environment Provisioning\n3) Step-by-Step Telemetry Inspection & Root Cause Analysis\n4) Defensive Remediation Patch & Verification Proof\n5) Automated Detection Rule (SIEM / WAF) & Post-Mortem",
+                'table_hint'      => 'Lab Attack Vector, Telemetry Artifact & Blue-Team Patch Matrix',
+                'accent'          => '#059669',
+            ),
             'software-apps' => array(
                 'blueprint_name'  => 'In-Depth Software Productivity & Privacy Evaluation',
                 'section_outline' => "1) Core Workflow Architecture & Ideal Use Cases\n2) Deep Feature Testing & Real-World Speed Audit\n3) Privacy, Telemetry & Open-Source / Licensing Review\n4) Power-User Shortcuts & Automation Recipes\n5) Free vs Paid Tiers & Best Alternatives",
@@ -775,30 +991,39 @@ final class UniversalAutopilotEngine {
         $cpt       = (string) $profile['target_cpt'];
         $cat_slug  = (string) ( $profile['target_category'] ?? '' );
         $blueprint = self::get_cpt_editorial_blueprint( $cpt, $cat_slug );
+        $budget    = self::get_cpt_word_budget( $cpt );
+        $sec_count = max( 4, (int) $budget['sections'] );
+        $per_sec_w = max( 140, (int) round( $budget['min'] / $sec_count ) );
 
         $cpt_extra = '';
         if ( 'device_review' === $cpt ) {
             $cpt_extra = "\nExtra JSON field `device_meta` REQUIRED: {\"device_name\":\"...\",\"brand\":\"...\",\"verdict\":\"2 sentence verdict\",\"display\":\"...\",\"processor\":\"...\",\"ram_storage\":\"...\",\"battery\":\"...\",\"camera\":\"...\",\"os\":\"...\",\"score_overall\":\"8.8\",\"score_display\":\"8.7\",\"score_camera\":\"8.6\",\"score_battery\":\"9.0\",\"pros\":[\"point 1\",\"point 2\",\"point 3\",\"point 4\"],\"cons\":[\"point 1\",\"point 2\",\"point 3\"]}";
         } elseif ( 'device_price' === $cpt ) {
             $cpt_extra = "\nExtra JSON field `price_meta` REQUIRED: {\"device_name\":\"...\",\"brand\":\"...\",\"price_bdt\":\"BDT ...\",\"price_type\":\"Official / Unofficial\",\"availability\":\"Available in Bangladesh\",\"quick_specs\":\"...\",\"variants\":[{\"variant\":\"8GB / 128GB\",\"price\":\"BDT ...\",\"status\":\"Official\",\"availability\":\"In Stock\"},{\"variant\":\"12GB / 256GB\",\"price\":\"BDT ...\",\"status\":\"Official\",\"availability\":\"In Stock\"}]}";
+        } elseif ( 'hs_resource' === $cpt ) {
+            $cpt_extra = "\nExtra JSON field `resource_meta` REQUIRED: {\"version\":\"v1.0\",\"format\":\"Markdown / CLI Cheat Sheet\",\"file_size\":\"24 KB\",\"license\":\"MIT / Educational\",\"difficulty\":\"intermediate\"}";
+        } elseif ( 'hs_video' === $cpt ) {
+            $cpt_extra = "\nExtra JSON field `video_meta` REQUIRED: {\"duration\":\"14:30\",\"level\":\"Intermediate Workshop\",\"speaker\":\"HackersShikkhok Faculty\"}";
+        } elseif ( 'hs_cyber_lab' === $cpt ) {
+            $cpt_extra = "\nExtra JSON field `lab_meta` REQUIRED: {\"difficulty\":\"intermediate\",\"objective\":\"1-sentence measurable defensive lab objective\",\"environment\":\"Ubuntu 24.04 / Docker Sandbox\"}";
         }
 
         $facts_section = '' !== trim( $grounded_brief )
-            ? "\n\nVERIFIED GROUNDED DATA (Use ONLY these verified facts, prices, specs & versions — do NOT invent fake prices):\n" . substr( $grounded_brief, 0, 4200 )
+            ? "\n\nVERIFIED GROUNDED DATA (Use ONLY these verified facts, prices, specs & versions — do NOT invent fake prices or unverified benchmarks):\n" . substr( $grounded_brief, 0, 4200 )
             : '';
 
         return <<<PROMPT
-Create a deeply researched, authoritative, 2,000–2,800 word AdSense-ready editorial article for HackersShikkhok.com on the topic:
+Create a deeply researched, authoritative, {$budget['min']}–{$budget['max']} word AdSense-ready editorial article for HackersShikkhok.com on the topic:
 "{$topic}"
 
 Category / Pillar: {$profile['name']} ({$profile['outputType']})
 Architectural Blueprint: {$blueprint['blueprint_name']}
-Mandatory Section Flow (write 6–7 rich sections, 300–420 words EACH with concrete examples, <h3> sub-sections, numerical scenarios, and practical steps):
+Mandatory Section Flow (write {$sec_count} focused, dense sections, ~{$per_sec_w}–{$per_sec_w}+120 words EACH with concrete examples, <h3> sub-sections, numerical scenarios, and practical steps — match the {$budget['min']}-{$budget['max']} word budget accurately):
 {$blueprint['section_outline']}
 
 Editorial Voice: {$variant_rule}
 Language Rule: {$lang_rule}
-Strict Safety & Quality Rule: Zero illegal hacking, zero piracy/cracked software, zero robotic AI clichés ("In today's fast-paced digital world", "Without further ado", "পরিশেষে বলা যায় যে", "আধুনিক ডিজিটাল যুগে").
+Strict Safety & Quality Rule: Zero illegal hacking, zero piracy/cracked software, zero robotic AI clichés ("In today's fast-paced digital world", "Without further ado", "At the end of the day", "Game-changer", "পরিশেষে বলা যায় যে", "আধুনিক ডিজিটাল যুগে").
 {$facts_section}{$cpt_extra}
 
 Return ONLY a valid JSON object (no markdown fences outside JSON) matching this exact schema:
@@ -807,8 +1032,9 @@ Return ONLY a valid JSON object (no markdown fences outside JSON) matching this 
   "english_visual_label": "Short 4-7 word ASCII English cover title for thumbnail",
   "meta_description": "145-155 char compelling search snippet",
   "excerpt": "2 concise summary sentences",
+  "tags": ["Tag1", "Tag2", "Tag3", "Tag4"],
   "intro": "2-3 engaging human paragraphs directly addressing reader intent (<p>...</p><p>...</p>)",
-  "takeaways": ["Actionable takeaway 1", "Actionable takeaway 2", "Actionable takeaway 3", "Actionable takeaway 4", "Actionable takeaway 5"],
+  "takeaways": ["Actionable takeaway 1", "Actionable takeaway 2", "Actionable takeaway 3", "Actionable takeaway 4"],
   "diagram_steps": ["Step 1 short ASCII", "Step 2 short ASCII", "Step 3 short ASCII", "Step 4 short ASCII"],
   "callout_cards": [
     {"tag": "PHASE 1", "title": "Short ASCII Title 1", "note": "Max 26 chars concise note"},
@@ -822,17 +1048,15 @@ Return ONLY a valid JSON object (no markdown fences outside JSON) matching this 
     {"label": "Metric 4 ASCII label", "score": 78}
   ],
   "sections": [
-    {"heading": "H2 Section 1 Title", "html": "<p>300-420 words detailed analysis...</p><h3>Sub-topic</h3><p>...</p><ul><li>...</li></ul>"},
-    {"heading": "H2 Section 2 Title", "html": "<p>300-420 words deep dive...</p><h3>Sub-topic</h3><p>...</p>"},
-    {"heading": "H2 Section 3 Title", "html": "<p>300-420 words implementation/testing...</p><ol><li>...</li></ol>"},
-    {"heading": "H2 Section 4 Title", "html": "<p>300-420 words comparison/metrics...</p>"},
-    {"heading": "H2 Section 5 Title", "html": "<p>300-420 words edge cases & troubleshooting...</p>"},
-    {"heading": "H2 Section 6 Title", "html": "<p>280-380 words best practices & final decision guide...</p>"}
+    {"heading": "H2 Section 1 Title", "html": "<p>Detailed technical analysis...</p><h3>Sub-topic</h3><p>...</p><ul><li>...</li></ul>"},
+    {"heading": "H2 Section 2 Title", "html": "<p>Deep dive...</p><h3>Sub-topic</h3><p>...</p>"},
+    {"heading": "H2 Section 3 Title", "html": "<p>Implementation / verification...</p><ol><li>...</li></ol>"},
+    {"heading": "H2 Section 4 Title", "html": "<p>Comparison, edge cases & metrics...</p>"}
   ],
   "comparison_table": {
     "caption": "{$blueprint['table_hint']}",
     "headers": ["Parameter / Criterion", "Standard Option", "Recommended / Pro Option", "Notes / Trade-off"],
-    "rows": [["Row 1", "Val A", "Val B", "Note 1"], ["Row 2", "Val A", "Val B", "Note 2"], ["Row 3", "Val A", "Val B", "Note 3"], ["Row 4", "Val A", "Val B", "Note 4"], ["Row 5", "Val A", "Val B", "Note 5"]]
+    "rows": [["Row 1", "Val A", "Val B", "Note 1"], ["Row 2", "Val A", "Val B", "Note 2"], ["Row 3", "Val A", "Val B", "Note 3"], ["Row 4", "Val A", "Val B", "Note 4"]]
   },
   "pro_tip": "1 crisp, high-value practical field tip for readers (2-3 sentences)",
   "warning_note": "1 realistic mistake or risk readers must avoid (2-3 sentences)",
@@ -929,48 +1153,47 @@ PROMPT;
         );
     }
 
-    private static function compose_rich_editorial_html( array $data, array $profile, array $grounding_sources ): string {
+    private static function compose_rich_editorial_html( array $data, array $profile, array $grounding_sources, string $topology = 'pillar_deep' ): string {
         if ( ! empty( $data['raw_html'] ) ) {
-            return '<div class="hs-art-wrap">' . (string) $data['raw_html'] . '</div>';
+            return '<div class="hs-art-wrap" data-hs-layout="' . esc_attr( $topology ) . '">' . (string) $data['raw_html'] . '</div>';
         }
 
-        $blueprint   = self::get_cpt_editorial_blueprint( (string) ( $profile['target_cpt'] ?? 'post' ), (string) ( $profile['target_category'] ?? '' ) );
-        $accent_hex  = $blueprint['accent'];
-        $visual_lbl  = (string) ( $data['english_visual_label'] ?? $profile['name'] );
-        $out         = array( '<div class="hs-art-wrap">' );
+        $blueprint  = self::get_cpt_editorial_blueprint( (string) ( $profile['target_cpt'] ?? 'post' ), (string) ( $profile['target_category'] ?? '' ) );
+        $accent_hex = $blueprint['accent'];
+        $visual_lbl = (string) ( $data['english_visual_label'] ?? $profile['name'] );
+        $out        = array( '<div class="hs-art-wrap hs-art-layout--' . esc_attr( $topology ) . '" data-hs-layout="' . esc_attr( $topology ) . '">' );
 
-        // Intro
+        // Reusable blocks built once and composed dynamically per topology
+        $intro_html = '';
         if ( ! empty( $data['intro'] ) ) {
             $intro = (string) $data['intro'];
             if ( ! str_contains( $intro, '<p' ) ) {
                 $intro = '<p>' . esc_html( $intro ) . '</p>';
             }
-            $out[] = '<div class="hs-art-intro">' . wp_kses_post( $intro ) . '</div>';
+            $intro_html = '<div class="hs-art-intro">' . wp_kses_post( $intro ) . '</div>';
         }
 
-        // Key Takeaways Callout Box
+        $takeaways_html = '';
         if ( ! empty( $data['takeaways'] ) && is_array( $data['takeaways'] ) ) {
             $items = '';
             foreach ( $data['takeaways'] as $tk ) {
                 $items .= '<li>' . esc_html( (string) $tk ) . '</li>';
             }
-            $out[] = '<section class="hs-art-takeaways" aria-label="Key Takeaways">' .
-                     '<div class="hs-art-box-title">✨ Key Takeaways</div>' .
-                     '<ul>' . $items . '</ul></section>';
+            $box_label      = ( 'news_brief' === $topology ) ? '⚡ Executive Briefing Highlights' : ( ( 'cheatsheet_vault' === $topology ) ? '📦 Kit Scope & Quick Highlights' : '✨ Key Takeaways' );
+            $takeaways_html = '<section class="hs-art-takeaways" aria-label="Key Takeaways"><div class="hs-art-box-title">' . esc_html( $box_label ) . '</div><ul>' . $items . '</ul></section>';
         }
 
-        // Visual #1: Inline Architecture / Flow SVG Diagram (Zero HTTP requests)
-        if ( ! empty( $data['diagram_steps'] ) && is_array( $data['diagram_steps'] ) ) {
-            $svg1 = VisualAssetFactory::build_inline_svg_diagram( $visual_lbl, $data['diagram_steps'], $accent_hex );
-            if ( '' !== $svg1 ) {
-                $out[] = $svg1;
-            }
-        }
+        $diagram_svg = ( ! empty( $data['diagram_steps'] ) && is_array( $data['diagram_steps'] ) )
+            ? VisualAssetFactory::build_inline_svg_diagram( $visual_lbl, $data['diagram_steps'], $accent_hex )
+            : '';
 
-        // Prepare Visual #2 (Metric Bars — also synthesized for device reviews if omitted)
+        $callout_svg = ( ! empty( $data['callout_cards'] ) && is_array( $data['callout_cards'] ) )
+            ? VisualAssetFactory::build_inline_callout_infographic_svg( $visual_lbl, $data['callout_cards'], $accent_hex )
+            : '';
+
         $metric_bars = ( ! empty( $data['metric_bars'] ) && is_array( $data['metric_bars'] ) ) ? $data['metric_bars'] : array();
         if ( empty( $metric_bars ) && ! empty( $data['device_meta'] ) && is_array( $data['device_meta'] ) ) {
-            $dm = $data['device_meta'];
+            $dm          = $data['device_meta'];
             $metric_bars = array(
                 array( 'label' => 'Overall Score', 'score' => (int) round( (float) ( $dm['score_overall'] ?? 8.8 ) * 10 ) ),
                 array( 'label' => 'Display Quality', 'score' => (int) round( (float) ( $dm['score_display'] ?? 8.7 ) * 10 ) ),
@@ -978,77 +1201,37 @@ PROMPT;
                 array( 'label' => 'Battery Endurance', 'score' => (int) round( (float) ( $dm['score_battery'] ?? 9.0 ) * 10 ) ),
             );
         }
+        $metrics_svg = ! empty( $metric_bars )
+            ? VisualAssetFactory::build_inline_metric_bars_svg( $visual_lbl, $metric_bars, $accent_hex )
+            : '';
 
-        // Sections (spaced with up to 4 visuals + callouts + code + comparison table)
-        $sections     = is_array( $data['sections'] ?? null ) ? $data['sections'] : array();
-        $total_sec    = count( $sections );
-        $terminal_put = false;
-        $table_put    = false;
-
-        foreach ( $sections as $idx => $sec ) {
-            $heading  = esc_html( (string) ( $sec['heading'] ?? 'Overview' ) );
-            $sec_html = wp_kses_post( (string) ( $sec['html'] ?? '' ) );
-            $out[]    = '<h2>' . $heading . '</h2>';
-            $out[]    = $sec_html;
-
-            // After Section 1: Code Card + Visual #2 (Callout Snapshot SVG)
-            if ( 0 === $idx ) {
-                if ( ! empty( $data['code_block']['code'] ) ) {
-                    $lang  = sanitize_key( (string) ( $data['code_block']['lang'] ?? 'bash' ) );
-                    $ctitl = esc_html( (string) ( $data['code_block']['title'] ?? 'Production Snippet' ) );
-                    $code  = esc_html( (string) $data['code_block']['code'] );
-                    $out[] = sprintf(
-                        '<div class="hs-art-code-card"><div class="hs-art-code-head"><span>%s</span><span class="hs-art-code-lang">%s</span></div><pre><code class="language-%s">%s</code></pre></div>',
-                        $ctitl,
-                        strtoupper( $lang ),
-                        esc_attr( $lang ),
-                        $code
-                    );
-                }
-                if ( ! empty( $data['callout_cards'] ) && is_array( $data['callout_cards'] ) ) {
-                    $svg2 = VisualAssetFactory::build_inline_callout_infographic_svg( $visual_lbl, $data['callout_cards'], $accent_hex );
-                    if ( '' !== $svg2 ) {
-                        $out[] = $svg2;
-                    }
-                }
-            }
-
-            // After Section 2: Terminal Screenshot Capture slot + Pro Tip callout
-            if ( ! $terminal_put && 1 === $idx ) {
-                $out[]        = '<!-- HS_TERMINAL_SLOT -->';
-                $terminal_put = true;
-
-                if ( ! empty( $data['pro_tip'] ) ) {
-                    $out[] = '<div class="hs-art-callout hs-art-callout--tip"><strong>💡 Senior Field Tip</strong>' . esc_html( (string) $data['pro_tip'] ) . '</div>';
-                }
-            }
-
-            // After Section 3: Visual #3 (Benchmark / Metric Bars SVG)
-            if ( 2 === $idx && ! empty( $metric_bars ) ) {
-                $svg3 = VisualAssetFactory::build_inline_metric_bars_svg( $visual_lbl, $metric_bars, $accent_hex );
-                if ( '' !== $svg3 ) {
-                    $out[] = $svg3;
-                }
-            }
-
-            // Mid-way / Section 4: Responsive Comparison / Specs Table
-            $table_idx = max( 1, (int) floor( $total_sec / 2 ) );
-            if ( ! $table_put && $table_idx === $idx && ! empty( $data['comparison_table']['rows'] ) ) {
-                $out[]     = self::render_responsive_table( (array) $data['comparison_table'] );
-                $table_put = true;
-            }
-
-            // Before final section: Warning / Pitfall Note
-            if ( $total_sec >= 4 && ( $total_sec - 2 ) === $idx && ! empty( $data['warning_note'] ) ) {
-                $out[] = '<div class="hs-art-callout hs-art-callout--warn"><strong>⚠️ Watch Out (Common Mistake)</strong>' . esc_html( (string) $data['warning_note'] ) . '</div>';
-            }
+        $code_html = '';
+        if ( ! empty( $data['code_block']['code'] ) ) {
+            $lang      = sanitize_key( (string) ( $data['code_block']['lang'] ?? 'bash' ) );
+            $ctitl     = esc_html( (string) ( $data['code_block']['title'] ?? 'Production Snippet' ) );
+            $code      = esc_html( (string) $data['code_block']['code'] );
+            $code_html = sprintf(
+                '<div class="hs-art-code-card"><div class="hs-art-code-head"><span>%s</span><span class="hs-art-code-lang">%s</span></div><pre><code class="language-%s">%s</code></pre></div>',
+                $ctitl,
+                strtoupper( $lang ),
+                esc_attr( $lang ),
+                $code
+            );
         }
 
-        if ( ! $table_put && ! empty( $data['comparison_table']['rows'] ) ) {
-            $out[] = self::render_responsive_table( (array) $data['comparison_table'] );
-        }
+        $table_html = ! empty( $data['comparison_table']['rows'] )
+            ? self::render_responsive_table( (array) $data['comparison_table'] )
+            : '';
 
-        // Device Review Pros & Cons split card if present
+        $pro_tip_html = ! empty( $data['pro_tip'] )
+            ? '<div class="hs-art-callout hs-art-callout--tip"><strong>💡 Senior Field Tip</strong>' . esc_html( (string) $data['pro_tip'] ) . '</div>'
+            : '';
+
+        $warn_html = ! empty( $data['warning_note'] )
+            ? '<div class="hs-art-callout hs-art-callout--warn"><strong>⚠️ Watch Out (Common Mistake)</strong>' . esc_html( (string) $data['warning_note'] ) . '</div>'
+            : '';
+
+        $proscons_html = '';
         if ( ! empty( $data['device_meta']['pros'] ) || ! empty( $data['device_meta']['cons'] ) ) {
             $pros_li = '';
             foreach ( (array) ( $data['device_meta']['pros'] ?? array() ) as $p ) {
@@ -1058,10 +1241,190 @@ PROMPT;
             foreach ( (array) ( $data['device_meta']['cons'] ?? array() ) as $c ) {
                 $cons_li .= '<li>✕ ' . esc_html( (string) $c ) . '</li>';
             }
-            $out[] = '<div class="hs-art-proscons">' .
-                     '<div class="hs-art-pros"><h3>👍 Strengths (Pros)</h3><ul>' . $pros_li . '</ul></div>' .
-                     '<div class="hs-art-cons"><h3>⚠️ Limitations (Cons)</h3><ul>' . $cons_li . '</ul></div>' .
-                     '</div>';
+            $proscons_html = '<div class="hs-art-proscons">' .
+                             '<div class="hs-art-pros"><h3>👍 Strengths (Pros)</h3><ul>' . $pros_li . '</ul></div>' .
+                             '<div class="hs-art-cons"><h3>⚠️ Limitations (Cons)</h3><ul>' . $cons_li . '</ul></div>' .
+                             '</div>';
+        }
+
+        $sources_html = '';
+        if ( ! empty( $grounding_sources ) ) {
+            $src_li = '';
+            foreach ( $grounding_sources as $src ) {
+                $src_li .= sprintf(
+                    '<li><a href="%s" target="_blank" rel="noopener noreferrer nofollow">%s</a></li>',
+                    esc_url( (string) $src['url'] ),
+                    esc_html( (string) $src['title'] )
+                );
+            }
+            $sources_html = '<aside class="hs-art-sources"><strong>🔍 Verified Reference Sources:</strong><ul>' . $src_li . '</ul></aside>';
+        }
+
+        $sections  = is_array( $data['sections'] ?? null ) ? $data['sections'] : array();
+        $total_sec = count( $sections );
+
+        if ( '' !== $intro_html ) {
+            $out[] = $intro_html;
+        }
+
+        if ( 'news_brief' === $topology ) {
+            // Inverted pyramid: Takeaways & Sources up front, concise table mid-way, compact flow without bloated multi-SVG stacking
+            if ( '' !== $takeaways_html ) {
+                $out[] = $takeaways_html;
+            }
+            if ( '' !== $sources_html ) {
+                $out[] = $sources_html;
+            }
+            foreach ( $sections as $idx => $sec ) {
+                $out[] = '<h2>' . esc_html( (string) ( $sec['heading'] ?? 'Update' ) ) . '</h2>';
+                $out[] = wp_kses_post( (string) ( $sec['html'] ?? '' ) );
+                if ( 1 === $idx && '' !== $table_html ) {
+                    $out[]      = $table_html;
+                    $table_html = '';
+                }
+                if ( 0 === $idx && '' !== $warn_html ) {
+                    $out[]     = $warn_html;
+                    $warn_html = '';
+                }
+            }
+            if ( '' !== $table_html ) {
+                $out[] = $table_html;
+            }
+        } elseif ( 'hardware_lab' === $topology ) {
+            // Hardware Lab: Quick Metric Scores & Pros/Cons early -> sections -> spec table -> callout snapshot -> terminal
+            if ( '' !== $metrics_svg ) {
+                $out[] = $metrics_svg;
+            }
+            if ( '' !== $proscons_html ) {
+                $out[]         = $proscons_html;
+                $proscons_html = '';
+            }
+            foreach ( $sections as $idx => $sec ) {
+                $out[] = '<h2>' . esc_html( (string) ( $sec['heading'] ?? 'Benchmark' ) ) . '</h2>';
+                $out[] = wp_kses_post( (string) ( $sec['html'] ?? '' ) );
+                if ( 0 === $idx && '' !== $takeaways_html ) {
+                    $out[] = $takeaways_html;
+                }
+                if ( 1 === $idx && '' !== $table_html ) {
+                    $out[]      = $table_html;
+                    $table_html = '';
+                }
+                if ( 2 === $idx ) {
+                    $out[] = '<!-- HS_TERMINAL_SLOT -->';
+                    if ( '' !== $pro_tip_html ) {
+                        $out[] = $pro_tip_html;
+                    }
+                }
+            }
+            if ( '' !== $table_html ) {
+                $out[] = $table_html;
+            }
+        } elseif ( 'cli_runbook' === $topology ) {
+            // CLI Runbook: Warnings + Terminal Capture & Code Command up front -> diagnostic table -> step-by-step sections -> flow SVG
+            if ( '' !== $takeaways_html ) {
+                $out[] = $takeaways_html;
+            }
+            if ( '' !== $code_html ) {
+                $out[] = $code_html;
+            }
+            $out[] = '<!-- HS_TERMINAL_SLOT -->';
+            if ( '' !== $table_html ) {
+                $out[]      = $table_html;
+                $table_html = '';
+            }
+            foreach ( $sections as $idx => $sec ) {
+                $out[] = '<h2>' . esc_html( (string) ( $sec['heading'] ?? 'Diagnostic Step' ) ) . '</h2>';
+                $out[] = wp_kses_post( (string) ( $sec['html'] ?? '' ) );
+                if ( 0 === $idx && '' !== $diagram_svg ) {
+                    $out[] = $diagram_svg;
+                }
+                if ( 1 === $idx && '' !== $warn_html ) {
+                    $out[]     = $warn_html;
+                    $warn_html = '';
+                }
+                if ( $total_sec >= 3 && ( $total_sec - 1 ) === $idx && '' !== $pro_tip_html ) {
+                    $out[] = $pro_tip_html;
+                }
+            }
+        } elseif ( 'cheatsheet_vault' === $topology ) {
+            // Cheat-sheet / Resource Vault: Highlights + Code/Templates up front -> Reference Matrix -> deep usage sections -> Pro Tip
+            if ( '' !== $takeaways_html ) {
+                $out[] = $takeaways_html;
+            }
+            if ( '' !== $code_html ) {
+                $out[] = $code_html;
+            }
+            if ( '' !== $table_html ) {
+                $out[]      = $table_html;
+                $table_html = '';
+            }
+            foreach ( $sections as $idx => $sec ) {
+                $out[] = '<h2>' . esc_html( (string) ( $sec['heading'] ?? 'Reference Guide' ) ) . '</h2>';
+                $out[] = wp_kses_post( (string) ( $sec['html'] ?? '' ) );
+                if ( 0 === $idx ) {
+                    $out[] = '<!-- HS_TERMINAL_SLOT -->';
+                    if ( '' !== $callout_svg ) {
+                        $out[] = $callout_svg;
+                    }
+                }
+                if ( 1 === $idx && '' !== $pro_tip_html ) {
+                    $out[] = $pro_tip_html;
+                }
+            }
+            if ( '' !== $warn_html ) {
+                $out[] = $warn_html;
+            }
+        } else {
+            // Default Magazine Deep Pillar (`pillar_deep`)
+            if ( '' !== $takeaways_html ) {
+                $out[] = $takeaways_html;
+            }
+            if ( '' !== $diagram_svg ) {
+                $out[] = $diagram_svg;
+            }
+            $terminal_put = false;
+            $table_put    = false;
+            foreach ( $sections as $idx => $sec ) {
+                $out[] = '<h2>' . esc_html( (string) ( $sec['heading'] ?? 'Overview' ) ) . '</h2>';
+                $out[] = wp_kses_post( (string) ( $sec['html'] ?? '' ) );
+
+                if ( 0 === $idx ) {
+                    if ( '' !== $code_html ) {
+                        $out[] = $code_html;
+                    }
+                    if ( '' !== $callout_svg ) {
+                        $out[] = $callout_svg;
+                    }
+                }
+                if ( ! $terminal_put && 1 === $idx ) {
+                    $out[]        = '<!-- HS_TERMINAL_SLOT -->';
+                    $terminal_put = true;
+                    if ( '' !== $pro_tip_html ) {
+                        $out[] = $pro_tip_html;
+                    }
+                }
+                if ( 2 === $idx && '' !== $metrics_svg ) {
+                    $out[] = $metrics_svg;
+                }
+                $table_idx = max( 1, (int) floor( $total_sec / 2 ) );
+                if ( ! $table_put && $table_idx === $idx && '' !== $table_html ) {
+                    $out[]     = $table_html;
+                    $table_put = true;
+                }
+                if ( $total_sec >= 4 && ( $total_sec - 2 ) === $idx && '' !== $warn_html ) {
+                    $out[] = $warn_html;
+                }
+            }
+            if ( ! $table_put && '' !== $table_html ) {
+                $out[] = $table_html;
+            }
+            if ( ! $terminal_put ) {
+                $out[] = '<!-- HS_TERMINAL_SLOT -->';
+            }
+        }
+
+        if ( '' !== $proscons_html ) {
+            $out[] = $proscons_html;
         }
 
         // FAQ Accordion (Zero-JS native <details> for 100/100 Core Web Vitals!)
@@ -1082,17 +1445,8 @@ PROMPT;
             }
         }
 
-        // Grounded Official Sources / Editorial Disclosure (E-E-A-T Trust Booster)
-        if ( ! empty( $grounding_sources ) ) {
-            $src_li = '';
-            foreach ( $grounding_sources as $src ) {
-                $src_li .= sprintf(
-                    '<li><a href="%s" target="_blank" rel="noopener noreferrer nofollow">%s</a></li>',
-                    esc_url( (string) $src['url'] ),
-                    esc_html( (string) $src['title'] )
-                );
-            }
-            $out[] = '<aside class="hs-art-sources"><strong>🔍 Verified Reference Sources:</strong><ul>' . $src_li . '</ul></aside>';
+        if ( 'news_brief' !== $topology && '' !== $sources_html ) {
+            $out[] = $sources_html;
         }
 
         $out[] = '</div>';
@@ -1204,6 +1558,30 @@ PROMPT;
             if ( ! empty( $pm['brand'] ) && taxonomy_exists( 'device_brand' ) ) {
                 wp_set_object_terms( $post_id, sanitize_text_field( (string) $pm['brand'] ), 'device_brand', false );
             }
+        } elseif ( 'hs_resource' === $post_type ) {
+            $rm = is_array( $parsed['resource_meta'] ?? null ) ? $parsed['resource_meta'] : array();
+            update_post_meta( $post_id, '_hs_version', sanitize_text_field( (string) ( $rm['version'] ?? 'v1.0' ) ) );
+            update_post_meta( $post_id, '_hs_resource_format', sanitize_text_field( (string) ( $rm['format'] ?? 'Markdown / CLI Cheat Sheet' ) ) );
+            update_post_meta( $post_id, '_hs_file_size', sanitize_text_field( (string) ( $rm['file_size'] ?? '24 KB' ) ) );
+            update_post_meta( $post_id, '_hs_license', sanitize_text_field( (string) ( $rm['license'] ?? 'MIT / Educational' ) ) );
+            update_post_meta( $post_id, '_hs_resource_url', '' );
+        } elseif ( 'hs_video' === $post_type ) {
+            $vm = is_array( $parsed['video_meta'] ?? null ) ? $parsed['video_meta'] : array();
+            update_post_meta( $post_id, '_hs_video_duration', sanitize_text_field( (string) ( $vm['duration'] ?? '12:40' ) ) );
+            update_post_meta( $post_id, '_hs_video_level', sanitize_text_field( (string) ( $vm['level'] ?? 'Practical Briefing' ) ) );
+            $author_user = get_userdata( $question_author_id );
+            $def_speaker = $author_user ? ( $author_user->display_name ?: $author_user->user_login ) : 'HackersShikkhok Faculty';
+            update_post_meta( $post_id, '_hs_video_speaker', sanitize_text_field( (string) ( $vm['speaker'] ?? $def_speaker ) ) );
+            $yt_id = sanitize_text_field( (string) ( $parsed['matched_youtube_id'] ?? '' ) );
+            if ( preg_match( '/^[A-Za-z0-9_-]{11}$/', $yt_id ) ) {
+                update_post_meta( $post_id, '_hs_youtube_id', $yt_id );
+                update_post_meta( $post_id, '_hs_video_url', 'https://www.youtube.com/watch?v=' . $yt_id );
+            }
+        } elseif ( 'hs_cyber_lab' === $post_type ) {
+            $lm = is_array( $parsed['lab_meta'] ?? null ) ? $parsed['lab_meta'] : array();
+            update_post_meta( $post_id, '_hs_lab_difficulty', sanitize_key( (string) ( $lm['difficulty'] ?? 'intermediate' ) ) );
+            update_post_meta( $post_id, '_hs_lab_objective', sanitize_text_field( (string) ( $lm['objective'] ?? $fallback_title ) ) );
+            update_post_meta( $post_id, '_hs_lab_environment', sanitize_text_field( (string) ( $lm['environment'] ?? 'Linux Sandbox' ) ) );
         }
     }
 
@@ -1211,16 +1589,41 @@ PROMPT;
         $authors = get_users( array(
             'role__in' => array( 'administrator', 'editor', 'author' ),
             'fields'   => 'ID',
-            'number'   => 8,
+            'number'   => 12,
         ) );
         if ( is_array( $authors ) && ! empty( $authors ) ) {
-            $pool = array_values( array_filter( array_map( 'intval', $authors ), static fn( int $id ): bool => $id > 0 && $id !== $exclude_id ) );
+            $candidates = array_values( array_filter( array_map( 'intval', $authors ), static fn( int $id ): bool => $id > 0 && $id !== $exclude_id ) );
+            if ( empty( $candidates ) ) {
+                $candidates = array_map( 'intval', $authors );
+            }
+            $bio_rich = array();
+            foreach ( $candidates as $uid ) {
+                $bio = trim( wp_strip_all_tags( (string) get_the_author_meta( 'description', $uid ) ) );
+                if ( mb_strlen( $bio, 'UTF-8' ) >= 20 ) {
+                    $bio_rich[] = $uid;
+                }
+            }
+            $pool = ! empty( $bio_rich ) ? $bio_rich : $candidates;
             if ( ! empty( $pool ) ) {
                 return (int) $pool[ array_rand( $pool ) ];
             }
-            return (int) $authors[ array_rand( $authors ) ];
         }
         return 1;
+    }
+
+    private static function select_technical_reviewer_id( int $author_id ): int {
+        $editors = get_users( array(
+            'role__in' => array( 'administrator', 'editor' ),
+            'fields'   => 'ID',
+            'number'   => 8,
+        ) );
+        if ( is_array( $editors ) && ! empty( $editors ) ) {
+            $pool = array_values( array_filter( array_map( 'intval', $editors ), static fn( int $id ): bool => $id > 0 && $id !== $author_id ) );
+            if ( ! empty( $pool ) ) {
+                return (int) $pool[ array_rand( $pool ) ];
+            }
+        }
+        return 0;
     }
 
     /* =====================================================================

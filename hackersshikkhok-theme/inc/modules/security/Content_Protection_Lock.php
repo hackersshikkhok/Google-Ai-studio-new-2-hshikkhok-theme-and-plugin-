@@ -20,24 +20,40 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Content_Protection_Lock {
 
-    private const BLOCKED_USER_AGENTS = array(
-        'gptbot',
-        'chatgpt',
+    private const ALLOWED_SOCIAL_AND_SEARCH_CRAWLERS = array(
+        'facebookexternalhit',
+        'facebot',
+        'meta-externalagent',
+        'meta-externalfetcher',
+        'whatsapp',
+        'twitterbot',
+        'linkedinbot',
+        'telegrambot',
+        'discordbot',
+        'slackbot',
+        'pinterest',
+        'skypeuripreview',
+        'viber',
         'bytespider',
-        'anthropic-ai',
-        'claude-web',
-        'ccbot',
-        'diffbot',
+        'tiktok',
+        'googlebot',
+        'google-inspectiontool',
+        'adsbot-google',
+        'mediapartners-google',
+        'bingbot',
+        'duckduckbot',
+        'applebot',
+    );
+
+    private const BLOCKED_USER_AGENTS = array(
         'scrapy',
         'python-requests',
         'aiohttp',
         'httpx',
         'go-http-client',
         'wget',
-        'curl',
         'httrack',
         'blexbot',
-        'semrushbot',
     );
 
     public static function register(): void {
@@ -48,21 +64,27 @@ final class Content_Protection_Lock {
     }
 
     /**
-     * Block scraper user agents on course URLs
+     * Allow social link-preview crawlers & search engines everywhere; restrict aggressive scrapers only on private lesson endpoints.
      */
     public static function enforce_bot_blocking(): void {
-        $ua = strtolower( sanitize_text_field( $_SERVER['HTTP_USER_AGENT'] ?? '' ) );
+        $ua  = strtolower( sanitize_text_field( $_SERVER['HTTP_USER_AGENT'] ?? '' ) );
         $uri = sanitize_text_field( $_SERVER['REQUEST_URI'] ?? '' );
 
-        // If request targets course or academy content
-        $is_course_request = ( false !== strpos( $uri, '/academy' ) || false !== strpos( $uri, '/hs_course' ) || false !== strpos( $uri, '/lesson/' ) );
+        foreach ( self::ALLOWED_SOCIAL_AND_SEARCH_CRAWLERS as $allowed_bot ) {
+            if ( '' !== $ua && false !== strpos( $ua, $allowed_bot ) ) {
+                return;
+            }
+        }
 
-        if ( $is_course_request ) {
+        // Only protect raw lesson streams; never block public course landing pages or Academy hub previews
+        $is_private_lesson = ( false !== strpos( $uri, '/lesson/' ) );
+
+        if ( $is_private_lesson ) {
             foreach ( self::BLOCKED_USER_AGENTS as $bot ) {
                 if ( false !== strpos( $ua, $bot ) ) {
                     status_header( 403 );
                     header( 'Content-Type: text/plain; charset=utf-8' );
-                    exit( '403 Forbidden: Automated scraper or AI extraction bot detected. Access restricted under Hackers Shikkhok Cyber DRM Policy.' );
+                    exit( '403 Forbidden: Automated scraper detected. Access restricted under Hackers Shikkhok Cyber DRM Policy.' );
                 }
             }
         }

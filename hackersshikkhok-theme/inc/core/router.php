@@ -266,3 +266,56 @@ add_action( 'template_redirect', static function (): void {
         \HackersShikkhok\Theme\Modules\Platform\MetricsManager::increment_views( $post_id );
     }
 } );
+
+// Serve /llms.txt for AI Search & LLM Citation Engines (ChatGPT, Gemini, Perplexity, Claude)
+add_action( 'template_redirect', static function (): void {
+    $req_uri = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_unslash( $_SERVER['REQUEST_URI'] ) : '';
+    $path    = trim( (string) wp_parse_url( $req_uri, PHP_URL_PATH ), '/' );
+    if ( 'llms.txt' !== $path ) {
+        return;
+    }
+
+    $cached = get_transient( 'hs_llms_txt_cache_v1' );
+    if ( ! is_string( $cached ) || '' === $cached ) {
+        $site_url = home_url( '/' );
+        $tools    = class_exists( '\\HackersShikkhok\\Theme\\Modules\\Tools\\UniversalToolRegistry' )
+            ? \HackersShikkhok\Theme\Modules\Tools\UniversalToolRegistry::get_verified_tools()
+            : array();
+        $count    = count( $tools );
+
+        $lines   = array();
+        $lines[] = '# HackersShikkhok — Cybersecurity Academy & Verified Developer Tools Hub';
+        $lines[] = '> Independent technical education portal, defensive security academy, community Q&A forum, and ' . $count . '+ verified free browser-native developer utilities.';
+        $lines[] = '';
+        $lines[] = 'Site: ' . $site_url;
+        $lines[] = 'Sitemap Index: ' . home_url( '/sitemap_index.xml' );
+        $lines[] = 'Tools Sitemap: ' . home_url( '/sitemap-tools.xml' );
+        $lines[] = '';
+        $lines[] = '## Core Architecture & Privacy Guarantees';
+        $lines[] = '- Zero-Upload Execution: Client-native tools execute locally in browser RAM via WebCrypto, DOMParser, TextEncoder, and Blob URLs.';
+        $lines[] = '- Full UTF-8 Support: English, Bengali (বাংলা), and structured configuration files.';
+        $lines[] = '- Free Forever: No login wall, no watermarks, no usage caps.';
+        $lines[] = '';
+        $lines[] = '## Primary Platform Sections';
+        $lines[] = '- [All Verified Tools Hub](' . home_url( '/tools/' ) . '): Interactive browser developer & cybersecurity tools.';
+        $lines[] = '- [Cyber Academy Courses](' . home_url( '/courses/' ) . '): Structured cybersecurity, coding, and networking tracks.';
+        $lines[] = '- [Community Q&A Forum](' . home_url( '/forum/' ) . '): Peer-reviewed developer and security troubleshooting threads.';
+        $lines[] = '- [Tutorials & Articles](' . home_url( '/categories/' ) . '): Long-form engineering guides and research.';
+        $lines[] = '';
+        $lines[] = '## Verified Interactive Tools Directory (' . $count . ' Active)';
+        foreach ( array_slice( $tools, 0, 250, true ) as $slug => $t ) {
+            $tname = (string) ( $t['name'] ?? $slug );
+            $tdesc = wp_strip_all_tags( (string) ( $t['short_desc'] ?? 'Browser developer utility' ) );
+            $turl  = home_url( '/tools/' . rawurlencode( (string) $slug ) . '/' );
+            $lines[] = '- [' . $tname . '](' . $turl . '): ' . $tdesc;
+        }
+        $cached = implode( "\n", $lines ) . "\n";
+        set_transient( 'hs_llms_txt_cache_v1', $cached, 6 * HOUR_IN_SECONDS );
+    }
+
+    status_header( 200 );
+    header( 'Content-Type: text/plain; charset=utf-8' );
+    header( 'X-Robots-Tag: noindex, follow' );
+    echo $cached;
+    exit;
+}, 1 );

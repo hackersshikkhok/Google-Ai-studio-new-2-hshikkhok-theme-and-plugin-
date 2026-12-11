@@ -1473,4 +1473,89 @@ html {
   }
 }
 
+/* ==========================================================================
+   SINGLE TOOL WORKSPACE: SAMPLE PRESETS, QUICK ANSWER & VISUAL PREVIEW
+   ========================================================================== */
+.hs-tool-presets-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  background: var(--hs-bg-elevated);
+  border: 1px solid var(--hs-border-line);
+  border-radius: 10px;
+}
+
+.hs-tool-presets-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--hs-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-right: 4px;
+}
+
+.hs-tool-preset-btn {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  border-color: var(--hs-border-line);
+  color: var(--hs-text-main);
+  background: var(--hs-card-bg);
+}
+
+.hs-tool-preset-btn:hover {
+  border-color: var(--hs-platform-tools);
+  color: var(--hs-platform-tools);
+}
+
+.hs-tool-answer-box {
+  background: var(--hs-platform-tools-soft, rgba(13, 148, 136, 0.08));
+  border: 1px solid rgba(13, 148, 136, 0.32);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 18px;
+}
+
+.hs-tool-answer-label {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--hs-platform-tools);
+  margin-bottom: 6px;
+}
+
+.hs-tool-answer-box p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.68;
+  color: var(--hs-text-main);
+}
+
+.hs-tool-live-preview {
+  background: var(--hs-card-bg);
+  border: 1px solid var(--hs-border-line);
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.hs-tool-preview-head {
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--hs-platform-tools);
+  margin-bottom: 10px;
+}
+
+.hs-tool-preview-stage {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+
 

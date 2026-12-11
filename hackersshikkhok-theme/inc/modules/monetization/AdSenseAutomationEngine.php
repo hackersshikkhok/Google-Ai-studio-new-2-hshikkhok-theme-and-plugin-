@@ -36,7 +36,7 @@ final class AdSenseAutomationEngine {
     public const OPTION_CUSTOM_ADSTXT = 'hs_adsense_custom_adstxt';
 
     public static function register(): void {
-        add_action( 'wp_head', array( self::class, 'inject_adsense_head_code' ), 2 );
+        add_action( 'wp_head', array( self::class, 'inject_adsense_head_code' ), 99 );
         add_action( 'init', array( self::class, 'register_adstxt_rewrite' ) );
         add_action( 'template_redirect', array( self::class, 'serve_virtual_ads_txt' ), 1 );
         add_filter( 'the_content', array( self::class, 'inject_in_article_ads' ), 25 );
@@ -147,7 +147,7 @@ final class AdSenseAutomationEngine {
         // 1. Official Google AdSense Script Tag
         ?>
         <!-- Google AdSense Automated Integration — HackersShikkhok -->
-        <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=<?php echo esc_attr( $ca_pub ); ?>" crossorigin="anonymous"></script>
+        <script async fetchpriority="low" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=<?php echo esc_attr( $ca_pub ); ?>" crossorigin="anonymous"></script>
         <?php
     }
 

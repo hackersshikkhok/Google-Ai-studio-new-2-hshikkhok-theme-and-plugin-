@@ -201,7 +201,7 @@ final class ForumManager {
             return new WP_REST_Response( array( 'success' => false, 'message' => 'Please enter an answer before submitting.' ), 400 );
         }
         $post = get_post( $qid );
-        if ( ! $post || 'hs_question' !== $post->post_type ) {
+        if ( ! $post || ! in_array( $post->post_type, array( 'hs_question', 'hs_tech_question' ), true ) ) {
             return new WP_REST_Response( array( 'success' => false, 'message' => 'Question not found.' ), 404 );
         }
 

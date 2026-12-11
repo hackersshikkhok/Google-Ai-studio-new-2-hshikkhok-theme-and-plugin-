@@ -33,6 +33,7 @@ final class ModuleBootstrap {
         DiagnosticInspector::register();
         CacheCompatibilityManager::register();
         self::safe_boot( 'CategoryArchitecture', array( \HackersShikkhok\Theme\Modules\Platform\CategoryArchitecture::class, 'register' ) );
+        self::safe_boot( 'InstantSearchEngine', array( \HackersShikkhok\Theme\Modules\Platform\InstantSearchEngine::class, 'register' ) );
         self::safe_boot( 'NoticeManager', array( \HackersShikkhok\Theme\Modules\Platform\NoticeManager::class, 'register' ) );
 
         // 2. Community Stories & Real-Time Notifications (AJAX + UI)
@@ -50,6 +51,7 @@ final class ModuleBootstrap {
             self::safe_boot( 'ToolsEngine', array( \HackersShikkhok\Theme\Modules\Tools\ToolsEngine::class, 'register' ) );
             self::safe_boot( 'AdvancedWebToolsSuite', array( \HackersShikkhok\Theme\Modules\Tools\AdvancedWebToolsSuite::class, 'register' ) );
             self::safe_boot( 'ToolFactory', array( \HackersShikkhok\Theme\Modules\Tools\ToolFactory::class, 'register' ) );
+            self::safe_boot( 'ToolsPublishingScheduler', array( \HackersShikkhok\Theme\Modules\Tools\ToolsPublishingScheduler::class, 'register' ) );
         }
         if ( hs_is_module_enabled( 'mod_css_rgb_lab' ) ) {
             self::safe_boot( 'CssRgbLab', array( \HackersShikkhok\Theme\Modules\Tools\CssRgbLab::class, 'register' ) );
@@ -117,6 +119,7 @@ final class ModuleBootstrap {
         self::safe_boot( 'SeoEngine', array( \HackersShikkhok\Theme\Modules\SEO\SeoEngine::class, 'register' ) );
         self::safe_boot( 'NativeSeoAndSitemapEngine', array( \HackersShikkhok\Theme\Modules\SEO\NativeSeoAndSitemapEngine::class, 'register' ) );
         self::safe_boot( 'GlobalTechnicalSeoEngine', array( \HackersShikkhok\Theme\Modules\SEO\GlobalTechnicalSeoEngine::class, 'register' ) );
+        self::safe_boot( 'SocialShareImageEngine', array( \HackersShikkhok\Theme\Modules\SEO\SocialShareImageEngine::class, 'register' ) );
         if ( hs_is_module_enabled( 'enable_xml_sitemap' ) ) {
             self::safe_boot( 'MultilingualSitemapEngine', array( \HackersShikkhok\Theme\Modules\SEO\MultilingualSitemapEngine::class, 'register' ) );
             self::safe_boot( 'GoogleSearchConsoleAndSitemapManager', array( \HackersShikkhok\Theme\Modules\SEO\GoogleSearchConsoleAndSitemapManager::class, 'register' ) );
@@ -156,6 +159,7 @@ final class ModuleBootstrap {
 
         // 9. Admin-Only Modules
         if ( is_admin() ) {
+            self::safe_boot( 'AllContentCommandHub', array( \HackersShikkhok\Theme\Admin\AllContentCommandHub::class, 'register' ) );
             self::safe_boot( 'ControlCenter', array( \HackersShikkhok\Theme\Admin\ControlCenter::class, 'register' ) );
             self::safe_boot( 'HomepageModularAdmin', array( \HackersShikkhok\Theme\Admin\HomepageModularAdmin::class, 'register' ) );
             self::safe_boot( 'PostPayCounterAdmin', array( \HackersShikkhok\Theme\Admin\PostPayCounterAdmin::class, 'register' ) );

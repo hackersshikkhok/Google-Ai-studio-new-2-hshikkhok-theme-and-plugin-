@@ -52,7 +52,7 @@ $grid_cls = in_array( $layouts['desktop'], array( 'spotlight_left', 'spotlight_r
         <div class="<?php echo esc_attr( $grid_cls ); ?>">
             <?php foreach ( $posts as $idx => $sp ) :
                 $opts                 = $card_opts;
-                $opts['priority_img'] = ( 0 === $idx );
+                $opts['priority_img'] = ( 0 === $idx && empty( $GLOBALS['hs_lcp_card_marked'] ) );
                 $opts['class']        = trim( (string) ( $opts['class'] ?? '' ) . ' hs-featured-card-item' . ( 0 === $idx ? ' is-lead-featured' : '' ) );
                 if ( function_exists( 'hs_render_card' ) ) {
                     hs_render_card( $sp, $variant, $opts );

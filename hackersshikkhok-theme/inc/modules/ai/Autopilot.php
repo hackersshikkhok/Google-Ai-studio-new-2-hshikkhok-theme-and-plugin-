@@ -172,7 +172,7 @@ final class Autopilot {
                     'description'         => 'OWASP Top 10 নিরাপত্তা, SQL Injection ও XSS প্রতিরোধ, এবং নিরাপদ অথেনটিকেশন শেখার সম্পূর্ণ প্র্যাকটিক্যাল কোর্স।',
                     'level'               => 'intermediate',
                     'price_bdt'           => 0.00, // Free Starter Access
-                    'thumbnail'           => 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?w=800&auto=format&fit=crop&q=80',
+                    'thumbnail'           => ( defined( 'HS_THEME_URI' ) ? HS_THEME_URI : home_url( '/wp-content/themes/hackersshikkhok-theme' ) ) . '/assets/images/og-preview.png',
                     'xp_reward'           => 650,
                     'certificate_enabled' => 1,
                     'instructor'          => 'Hackers Shikkhok Cyber Faculty',
@@ -427,7 +427,7 @@ MD;
                     'description'         => 'DMZ সেগমেন্টেশন, রিভার্স প্রক্সি এবং লিনাক্স ফায়ারওয়াল (iptables/nftables) দিয়ে সার্ভার সুরক্ষার অ্যাডভান্সড কোর্স।',
                     'level'               => 'advanced',
                     'price_bdt'           => 100.00, // Premium Tier Access
-                    'thumbnail'           => 'https://images.unsplash.com/photo-1544197150-b99a580bb7a8?w=800&auto=format&fit=crop&q=80',
+                    'thumbnail'           => ( defined( 'HS_THEME_URI' ) ? HS_THEME_URI : home_url( '/wp-content/themes/hackersshikkhok-theme' ) ) . '/assets/images/banner-772x250.png',
                     'xp_reward'           => 1200,
                     'certificate_enabled' => 1,
                     'instructor'          => 'Hackers Shikkhok Cyber Faculty',

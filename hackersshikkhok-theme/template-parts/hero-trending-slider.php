@@ -233,9 +233,8 @@ foreach ( $slider_posts as $sp ) {
 
 // Graceful starter fallback if a brand-new WP install has zero published posts yet
 if ( empty( $slides ) ) {
-    $verified_count = class_exists( '\HackersShikkhok\Theme\Modules\Tools\UniversalToolRegistry' )
-        ? count( \HackersShikkhok\Theme\Modules\Tools\UniversalToolRegistry::get_verified_tools() )
-        : 100;
+    $tools_summary  = function_exists( 'hs_get_tools_catalog_summary_cached' ) ? hs_get_tools_catalog_summary_cached() : array();
+    $verified_count = (int) ( $tools_summary['verified_count'] ?? 100 );
     $slides = array(
         array(
             'id'         => 0,
@@ -299,16 +298,10 @@ $total_slides = count( $slides );
                         <span><?php echo esc_html( $sl['cat'] ); ?></span>
                     </a>
 
-                    <!-- Clickable Title -->
-                    <?php if ( 0 === $idx ) : ?>
-                        <h1 class="hs-slide-title">
-                            <a href="<?php echo esc_url( $p_url ); ?>"><?php echo esc_html( $sl['title'] ); ?></a>
-                        </h1>
-                    <?php else : ?>
-                        <h2 class="hs-slide-title">
-                            <a href="<?php echo esc_url( $p_url ); ?>"><?php echo esc_html( $sl['title'] ); ?></a>
-                        </h2>
-                    <?php endif; ?>
+                    <!-- Clickable Title (H2 preserves single authoritative H1 on homepage) -->
+                    <h2 class="hs-slide-title">
+                        <a href="<?php echo esc_url( $p_url ); ?>"><?php echo esc_html( $sl['title'] ); ?></a>
+                    </h2>
 
                     <!-- Desktop Excerpt -->
                     <?php if ( $show_excerpt && '' !== trim( (string) $sl['desc'] ) ) : ?>
@@ -369,7 +362,7 @@ $total_slides = count( $slides );
                             }
                             echo wp_get_attachment_image(
                                 (int) $sl['thumb_id'],
-                                'medium',
+                                'medium_large',
                                 false,
                                 array(
                                     'class'         => 'hs-slide-media-img',

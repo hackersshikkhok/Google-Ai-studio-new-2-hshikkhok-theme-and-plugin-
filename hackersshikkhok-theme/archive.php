@@ -50,6 +50,26 @@ $total_pages = $archive_query ? (int) $archive_query->max_num_pages : (int) $wp_
                 <?php the_archive_description(); ?>
             </div>
 
+            <?php
+            if ( class_exists( '\\HackersShikkhok\\Theme\\Modules\\SEO\\SocialShareImageEngine' ) ) :
+                $arch_img = ( $queried_obj instanceof \WP_Term )
+                    ? \HackersShikkhok\Theme\Modules\SEO\SocialShareImageEngine::resolve_term_og_image( $queried_obj )
+                    : \HackersShikkhok\Theme\Modules\SEO\SocialShareImageEngine::resolve_hub_og_image( (string) ( get_post_type() ?: 'home' ) );
+                if ( ! empty( $arch_img['url'] ) ) :
+            ?>
+                <figure style="margin:14px 0 4px;max-width:360px;">
+                    <img src="<?php echo esc_url( (string) $arch_img['url'] ); ?>"
+                         alt="<?php echo esc_attr( wp_strip_all_tags( get_the_archive_title() ) . ' — HackersShikkhok' ); ?>"
+                         width="<?php echo (int) ( $arch_img['width'] ?? 1200 ); ?>"
+                         height="<?php echo (int) ( $arch_img['height'] ?? 630 ); ?>"
+                         decoding="async"
+                         style="width:100%;height:auto;aspect-ratio:1200/630;border-radius:14px;object-fit:cover;display:block;border:1px solid var(--hs-border-line);" />
+                </figure>
+            <?php
+                endif;
+            endif;
+            ?>
+
             <?php if ( ! empty( $child_cats ) ) : ?>
                 <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:14px;">
                     <?php foreach ( $child_cats as $cc ) : ?>

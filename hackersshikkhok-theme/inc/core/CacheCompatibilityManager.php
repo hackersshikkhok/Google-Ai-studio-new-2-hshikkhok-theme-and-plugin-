@@ -30,7 +30,10 @@ final class CacheCompatibilityManager {
         // 2. Purge Object Cache
         wp_cache_flush();
 
-        // 3. Clear any custom file-based cache if added later
+        // 3. Clear cached 1200x630 social PNG preview cards so updated designs render everywhere
+        if ( class_exists( '\\HackersShikkhok\\Theme\\Modules\\SEO\\SocialShareImageEngine' ) ) {
+            \HackersShikkhok\Theme\Modules\SEO\SocialShareImageEngine::invalidate_all_cache();
+        }
         return true;
     }
 }

@@ -112,15 +112,42 @@ final class SecurityIntelligenceEngine {
         // Output complete security advisory HTML
         status_header( 200 );
         nocache_headers();
+        $cve_canonical = home_url( '/cve/' . $record['cve_id'] . '/' );
+        $cve_title     = $record['cve_id'] . ': ' . $record['title_en'] . ' — HackersShikkhok Threat Intel';
+        $cve_desc      = wp_html_excerpt( wp_strip_all_tags( (string) $record['technical_analysis'] ), 155, '...' );
+        $cve_og_data   = class_exists( '\\HackersShikkhok\\Theme\\Modules\\SEO\\SocialShareImageEngine' )
+            ? \HackersShikkhok\Theme\Modules\SEO\SocialShareImageEngine::resolve_hub_og_image( 'cve', (string) $record['cve_id'] )
+            : array( 'url' => HS_THEME_URI . '/assets/images/og-preview.png', 'width' => 1200, 'height' => 630, 'mime' => 'image/png' );
+        $cve_logo_url  = class_exists( '\\HackersShikkhok\\Theme\\Modules\\SEO\\SocialShareImageEngine' )
+            ? \HackersShikkhok\Theme\Modules\SEO\SocialShareImageEngine::get_brand_logo_url()
+            : HS_THEME_URI . '/assets/images/icon-256x256.png';
         ?>
         <!DOCTYPE html>
-        <html <?php language_attributes(); ?>>
+        <html <?php language_attributes(); ?> prefix="og: https://ogp.me/ns#">
         <head>
             <meta charset="<?php bloginfo( 'charset' ); ?>">
             <meta name="viewport" content="width=device-width, initial-scale=1">
-            <title><?php echo esc_html( $record['cve_id'] . ': ' . $record['title_en'] ); ?> — HackersShikkhok Threat Intel</title>
-            <meta name="description" content="<?php echo esc_attr( substr( $record['technical_analysis'], 0, 155 ) ); ?>" />
-            <link rel="canonical" href="<?php echo esc_url( home_url( '/cve/' . $record['cve_id'] . '/' ) ); ?>" />
+            <title><?php echo esc_html( $cve_title ); ?></title>
+            <meta name="description" content="<?php echo esc_attr( $cve_desc ); ?>" />
+            <link rel="canonical" href="<?php echo esc_url( $cve_canonical ); ?>" />
+            <meta property="og:locale" content="en_US" />
+            <meta property="og:type" content="article" />
+            <meta property="og:title" content="<?php echo esc_attr( $cve_title ); ?>" />
+            <meta property="og:description" content="<?php echo esc_attr( $cve_desc ); ?>" />
+            <meta property="og:url" content="<?php echo esc_url( $cve_canonical ); ?>" />
+            <meta property="og:site_name" content="HackersShikkhok" />
+            <meta property="og:image" content="<?php echo esc_url( (string) $cve_og_data['url'] ); ?>" />
+            <meta property="og:image:secure_url" content="<?php echo esc_url( str_replace( 'http://', 'https://', (string) $cve_og_data['url'] ) ); ?>" />
+            <meta property="og:image:type" content="<?php echo esc_attr( (string) $cve_og_data['mime'] ); ?>" />
+            <meta property="og:image:width" content="<?php echo esc_attr( (string) $cve_og_data['width'] ); ?>" />
+            <meta property="og:image:height" content="<?php echo esc_attr( (string) $cve_og_data['height'] ); ?>" />
+            <meta property="og:image:alt" content="<?php echo esc_attr( $cve_title ); ?>" />
+            <meta name="twitter:card" content="summary_large_image" />
+            <meta name="twitter:site" content="@HackersShikkhok" />
+            <meta name="twitter:title" content="<?php echo esc_attr( $cve_title ); ?>" />
+            <meta name="twitter:description" content="<?php echo esc_attr( $cve_desc ); ?>" />
+            <meta name="twitter:image" content="<?php echo esc_url( (string) $cve_og_data['url'] ); ?>" />
+            <meta name="twitter:image:alt" content="<?php echo esc_attr( $cve_title ); ?>" />
             <script type="application/ld+json">
             <?php
             $cve_schema = array(
@@ -135,9 +162,9 @@ final class SecurityIntelligenceEngine {
                 'isAccessibleForFree' => true,
                 'image'               => array(
                     '@type'  => 'ImageObject',
-                    'url'    => home_url( '/wp-content/plugins/hackersshikkhok-core/assets/images/og-preview.png' ),
-                    'width'  => 1200,
-                    'height' => 630,
+                    'url'    => (string) $cve_og_data['url'],
+                    'width'  => (int) $cve_og_data['width'],
+                    'height' => (int) $cve_og_data['height'],
                 ),
                 'author'              => array(
                     '@type' => 'Organization',
@@ -150,7 +177,7 @@ final class SecurityIntelligenceEngine {
                     'url'   => home_url( '/' ),
                     'logo'  => array(
                         '@type' => 'ImageObject',
-                        'url'   => home_url( '/wp-content/plugins/hackersshikkhok-core/assets/images/icon-256x256.png' ),
+                        'url'   => $cve_logo_url,
                     ),
                 ),
             );

@@ -43,8 +43,26 @@ final class ToolFactory {
 
         register_rest_route( 'hackersshikkhok/v1', '/tools/report', array(
             'methods'             => 'POST',
-            'permission_callback' => static fn() => is_user_logged_in(),
+            'permission_callback' => '__return_true',
             'callback'            => array( self::class, 'rest_report_tool' ),
+        ) );
+
+        register_rest_route( 'hackersshikkhok/v1', '/tools/like', array(
+            'methods'             => 'POST',
+            'permission_callback' => '__return_true',
+            'callback'            => array( self::class, 'rest_toggle_like' ),
+        ) );
+
+        register_rest_route( 'hackersshikkhok/v1', '/tools/comments', array(
+            'methods'             => 'GET',
+            'permission_callback' => '__return_true',
+            'callback'            => array( self::class, 'rest_get_comments' ),
+        ) );
+
+        register_rest_route( 'hackersshikkhok/v1', '/tools/comment', array(
+            'methods'             => 'POST',
+            'permission_callback' => '__return_true',
+            'callback'            => array( self::class, 'rest_submit_comment' ),
         ) );
 
         register_rest_route( 'hackersshikkhok/v1', '/tools/usage-reward', array(
@@ -294,28 +312,233 @@ final class ToolFactory {
         if ( empty( $tool_slug ) && $post_id <= 0 ) {
             return new WP_REST_Response( array( 'success' => false, 'message' => 'Tool identifier is required.' ), 400 );
         }
+        if ( empty( trim( $details ) ) ) {
+            return new WP_REST_Response( array( 'success' => false, 'message' => 'Please enter brief details about the issue.' ), 400 );
+        }
+
+        if ( $uid <= 0 ) {
+            $ip_hash = md5( (string) ( $_SERVER['REMOTE_ADDR'] ?? 'guest' ) . '|' . $tool_slug );
+            if ( get_transient( 'hs_tool_rep_rl_' . $ip_hash ) ) {
+                return new WP_REST_Response( array( 'success' => false, 'message' => 'Please wait a moment before sending another report.' ), 429 );
+            }
+            set_transient( 'hs_tool_rep_rl_' . $ip_hash, 1, 60 );
+        }
+
+        $target_url = '' !== $tool_slug
+            ? home_url( '/tools/' . rawurlencode( $tool_slug ) . '/' )
+            : ( $post_id > 0 ? (string) get_permalink( $post_id ) : '' );
 
         $queue = get_option( '_hs_reported_content_queue', array() );
         if ( ! is_array( $queue ) ) {
             $queue = array();
         }
-        $queue[] = array(
+        array_unshift( $queue, array(
             'post_id'      => $post_id,
             'target_type'  => 'tool',
             'target_slug'  => $tool_slug,
+            'tool_slug'    => $tool_slug,
+            'target_url'   => $target_url,
             'target_label' => 'Tool: ' . $tool_name,
             'reason'       => $reason,
             'details'      => $details,
             'user_id'      => $uid,
             'status'       => 'open',
             'reported_at'  => current_time( 'mysql' ),
-        );
-        update_option( '_hs_reported_content_queue', $queue, false );
+        ) );
+        update_option( '_hs_reported_content_queue', array_slice( $queue, 0, 250 ), false );
+
+        if ( class_exists( '\\HackersShikkhok\\Theme\\Modules\\Community\\NotificationEngine' ) ) {
+            \HackersShikkhok\Theme\Modules\Community\NotificationEngine::notify_admins( array(
+                'type'    => 'moderation',
+                'icon'    => '🚩',
+                'title'   => 'Tool Issue Reported: ' . $tool_name,
+                'message' => $reason . ' — ' . wp_trim_words( $details, 14 ),
+                'url'     => admin_url( 'admin.php?page=hs-moderation-queue' ),
+            ) );
+        }
 
         return new WP_REST_Response( array(
             'success' => true,
-            'message' => '✓ Issue report submitted to moderation queue. Thank you!',
+            'message' => '✓ Issue report submitted with tool link to moderation queue. Thank you!',
         ), 200 );
+    }
+
+    /**
+     * Retrieve persistent likes count for a tool.
+     */
+    public static function get_tool_likes( string $tool_slug ): int {
+        $safe = sanitize_key( $tool_slug );
+        if ( '' === $safe ) {
+            return 0;
+        }
+        $counts = get_option( '_hs_tool_likes_counts', array() );
+        return is_array( $counts ) ? max( 0, (int) ( $counts[ $safe ] ?? 0 ) ) : 0;
+    }
+
+    /**
+     * Check whether current visitor (logged-in or guest cookie/IP key) has liked a tool.
+     */
+    public static function is_tool_liked_by_visitor( string $tool_slug ): bool {
+        $safe = sanitize_key( $tool_slug );
+        if ( '' === $safe ) {
+            return false;
+        }
+        $uid = get_current_user_id();
+        if ( $uid > 0 ) {
+            $liked = get_user_meta( $uid, '_hs_liked_tools', true );
+            return is_array( $liked ) && in_array( $safe, $liked, true );
+        }
+        $visitor_key = 'hs_tl_' . md5( (string) ( $_SERVER['REMOTE_ADDR'] ?? '' ) . '|' . (string) ( $_SERVER['HTTP_USER_AGENT'] ?? '' ) );
+        $guest_liked = get_transient( $visitor_key );
+        return is_array( $guest_liked ) && in_array( $safe, $guest_liked, true );
+    }
+
+    public static function rest_toggle_like( WP_REST_Request $request ): WP_REST_Response {
+        $safe = sanitize_key( (string) $request->get_param( 'tool_slug' ) );
+        if ( '' === $safe ) {
+            return new WP_REST_Response( array( 'success' => false, 'message' => 'tool_slug is required.' ), 400 );
+        }
+
+        $counts = get_option( '_hs_tool_likes_counts', array() );
+        if ( ! is_array( $counts ) ) {
+            $counts = array();
+        }
+        $current = max( 0, (int) ( $counts[ $safe ] ?? 0 ) );
+        $uid     = get_current_user_id();
+        $liked   = false;
+
+        if ( $uid > 0 ) {
+            $list = get_user_meta( $uid, '_hs_liked_tools', true );
+            if ( ! is_array( $list ) ) {
+                $list = array();
+            }
+            if ( in_array( $safe, $list, true ) ) {
+                $list    = array_values( array_diff( $list, array( $safe ) ) );
+                $current = max( 0, $current - 1 );
+                $liked   = false;
+            } else {
+                $list[]  = $safe;
+                $current++;
+                $liked   = true;
+            }
+            update_user_meta( $uid, '_hs_liked_tools', array_values( array_unique( $list ) ) );
+        } else {
+            $visitor_key = 'hs_tl_' . md5( (string) ( $_SERVER['REMOTE_ADDR'] ?? '' ) . '|' . (string) ( $_SERVER['HTTP_USER_AGENT'] ?? '' ) );
+            $guest_list  = get_transient( $visitor_key );
+            if ( ! is_array( $guest_list ) ) {
+                $guest_list = array();
+            }
+            if ( in_array( $safe, $guest_list, true ) ) {
+                $guest_list = array_values( array_diff( $guest_list, array( $safe ) ) );
+                $current    = max( 0, $current - 1 );
+                $liked      = false;
+            } else {
+                $guest_list[] = $safe;
+                $current++;
+                $liked = true;
+            }
+            set_transient( $visitor_key, array_values( array_unique( $guest_list ) ), 30 * DAY_IN_SECONDS );
+        }
+
+        $counts[ $safe ] = $current;
+        update_option( '_hs_tool_likes_counts', $counts, false );
+
+        return new WP_REST_Response( array(
+            'success'    => true,
+            'liked'      => $liked,
+            'like_count' => $current,
+            'message'    => $liked ? 'Thanks for liking this tool!' : 'Like removed.',
+        ), 200 );
+    }
+
+    /**
+     * Retrieve persistent comments / discussion messages for a tool.
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public static function get_tool_comments( string $tool_slug ): array {
+        $safe = sanitize_key( $tool_slug );
+        if ( '' === $safe ) {
+            return array();
+        }
+        $raw = get_option( 'hs_tool_comments_' . $safe, array() );
+        if ( ! is_array( $raw ) ) {
+            return array();
+        }
+        return array_values( array_filter( $raw, static fn( $c ) => is_array( $c ) && ! empty( $c['comment'] ) ) );
+    }
+
+    public static function rest_get_comments( WP_REST_Request $request ): WP_REST_Response {
+        $safe = sanitize_key( (string) $request->get_param( 'tool_slug' ) );
+        if ( '' === $safe ) {
+            return new WP_REST_Response( array( 'success' => false, 'message' => 'tool_slug is required.' ), 400 );
+        }
+        $list = self::get_tool_comments( $safe );
+        return new WP_REST_Response( array(
+            'success'  => true,
+            'count'    => count( $list ),
+            'comments' => $list,
+        ), 200 );
+    }
+
+    public static function rest_submit_comment( WP_REST_Request $request ): WP_REST_Response {
+        $safe = sanitize_key( (string) $request->get_param( 'tool_slug' ) );
+        $body = trim( wp_strip_all_tags( (string) $request->get_param( 'comment' ) ) );
+        if ( '' === $safe || '' === $body ) {
+            return new WP_REST_Response( array( 'success' => false, 'message' => 'Tool slug and comment text are required.' ), 400 );
+        }
+        if ( strlen( $body ) > 1200 ) {
+            $body = substr( $body, 0, 1200 );
+        }
+
+        $user    = wp_get_current_user();
+        $uid     = (int) $user->ID;
+        $author  = $uid > 0
+            ? ( $user->display_name ?: $user->user_login )
+            : sanitize_text_field( (string) ( $request->get_param( 'author_name' ) ?: 'Community Visitor' ) );
+        if ( strlen( trim( $author ) ) < 2 ) {
+            $author = 'Community Visitor';
+        }
+
+        if ( $uid <= 0 ) {
+            $ip_hash = md5( (string) ( $_SERVER['REMOTE_ADDR'] ?? 'guest' ) . '|' . $safe );
+            if ( get_transient( 'hs_tool_cmt_rl_' . $ip_hash ) ) {
+                return new WP_REST_Response( array( 'success' => false, 'message' => 'Please wait 30 seconds before posting another comment.' ), 429 );
+            }
+            set_transient( 'hs_tool_cmt_rl_' . $ip_hash, 1, 30 );
+        }
+
+        $opt_key  = 'hs_tool_comments_' . $safe;
+        $comments = self::get_tool_comments( $safe );
+        $entry    = array(
+            'id'          => uniqid( 'cmt_', false ),
+            'user_id'     => $uid,
+            'author_name' => $author,
+            'is_verified' => $uid > 0,
+            'comment'     => $body,
+            'created_at'  => current_time( 'mysql' ),
+        );
+        array_unshift( $comments, $entry );
+        $comments = array_slice( $comments, 0, 120 );
+        update_option( $opt_key, $comments, false );
+
+        if ( $uid > 0 ) {
+            UserEcosystem::record_ledger_transaction(
+                $uid,
+                'reward',
+                0.0,
+                5,
+                'Commented on tool: ' . $safe,
+                'TOOLCMT-' . $safe . '-' . $uid
+            );
+        }
+
+        return new WP_REST_Response( array(
+            'success'  => true,
+            'message'  => $uid > 0 ? '✓ Comment posted! (+5 Scholar XP credited)' : '✓ Comment posted!',
+            'count'    => count( $comments ),
+            'comments' => $comments,
+        ), 201 );
     }
 
     public static function rest_claim_usage_reward( WP_REST_Request $request ): WP_REST_Response {

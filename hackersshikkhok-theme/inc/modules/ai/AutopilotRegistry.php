@@ -1,10 +1,11 @@
 <?php
 /**
- * AutopilotRegistry - Unified 12 Modular Category & CPT Autopilot Profiles
+ * AutopilotRegistry - Unified 21 Modular Category & CPT Autopilot Profiles
  *
- * Clean UTF-8 Bengali & English definitions for every AdSense-safe content pillar:
- * 8 Standard Article Categories (`post`) + 4 Specialized CPT Engines
- * (`device_review`, `device_price`, `tech_news`, `troubleshooting`).
+ * Clean UTF-8 Bengali & English definitions across all AdSense-safe content pillars:
+ * Standard Article Categories (`post`), specialized CPT engines (`tutorials`, `code`,
+ * `projects`, `cyber`, `troubleshooting`, `device_review`, `device_price`, `tech_news`,
+ * `hs_question`, `hs_resource`, `hs_video`, `hs_cyber_lab`).
  */
 
 declare(strict_types=1);
@@ -18,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class AutopilotRegistry {
 
     /**
-     * Authoritative 12 Modular Autopilot Bot Profiles (Unified Command Center).
+     * Authoritative Modular Autopilot Bot Profiles (Unified Command Center).
      *
      * @return array<string,array<string,mixed>>
      */
@@ -142,7 +143,7 @@ final class AutopilotRegistry {
                 'name'             => 'Step-by-Step Tutorials Autopilot',
                 'nameBn'           => 'স্টেপ-বাই-স্টেপ টিউটোরিয়াল অটোপাইলট',
                 'icon'             => '📘',
-                'target_cpt'       => 'post',
+                'target_cpt'       => 'tutorials',
                 'target_category'  => 'tutorials',
                 'centerSlug'       => 'tutorials',
                 'default_interval' => 180,
@@ -215,7 +216,7 @@ final class AutopilotRegistry {
                 'default_mode'     => 'auto_publish',
                 'default_lang'     => 'bilingual',
                 'min_score'        => 84,
-                'search_grounding' => false,
+                'search_grounding' => true,
                 'outputType'       => 'Search-Grounded Review + 10-Point Score Cards + Pros/Cons + Full Specs Meta',
                 'googleSync'       => 'Review + Product JSON-LD Schema + Verified Grounded Specs',
                 'seed_topics'      => array(
@@ -237,7 +238,7 @@ final class AutopilotRegistry {
                 'default_mode'     => 'auto_publish',
                 'default_lang'     => 'bilingual',
                 'min_score'        => 84,
-                'search_grounding' => false,
+                'search_grounding' => true,
                 'outputType'       => 'Live Grounded BDT Official/Retail Variant Table + Specs Snapshot Meta',
                 'googleSync'       => 'Product Offer Schema + Grounded Official BDT Variant Ledger',
                 'seed_topics'      => array(
@@ -259,7 +260,7 @@ final class AutopilotRegistry {
                 'default_mode'     => 'auto_publish',
                 'default_lang'     => 'bn',
                 'min_score'        => 82,
-                'search_grounding' => false,
+                'search_grounding' => true,
                 'outputType'       => 'Search-Grounded Security Advisory / Tech Update + Actionable Defense Steps',
                 'googleSync'       => 'NewsArticle Schema + Search Grounded Verified Sources',
                 'seed_topics'      => array(
@@ -376,6 +377,116 @@ final class AutopilotRegistry {
                     'How to prevent CORS errors when calling WordPress REST API with wp_rest nonce from frontend fetch?',
                     'Nginx + PHP-FPM shows 502 Bad Gateway after plugin update — what is the fastest diagnostic checklist?',
                     'How can I securely store and rotate multiple Gemini API keys without exposing secrets in client JS?',
+                ),
+            ),
+            'bot_cloud_devops' => array(
+                'id'               => 'bot_cloud_devops',
+                'name'             => 'Cloud, Docker & DevOps Autopilot',
+                'nameBn'           => 'ক্লাউড, ডকার ও ডেভঅপস অটোপাইলট',
+                'icon'             => '☁️',
+                'target_cpt'       => 'post',
+                'target_category'  => 'cloud-devops',
+                'centerSlug'       => 'cloud-devops',
+                'default_interval' => 360,
+                'default_cap'      => 1,
+                'default_mode'     => 'auto_publish',
+                'default_lang'     => 'bilingual',
+                'min_score'        => 82,
+                'search_grounding' => true,
+                'outputType'       => 'Docker Compose, Kubernetes, Cloudflare Workers, CI/CD & Cloud Security Guides',
+                'googleSync'       => 'TechArticle Schema + CLI Runbook + Grounded Cloud Docs',
+                'seed_topics'      => array(
+                    'Cloudflare Zero Trust Tunnel (cloudflared) Setup Without Opening Firewall Ports',
+                    'Production Docker Compose Hardening: Resource Limits, Secrets & Non-Root Containers',
+                    'GitHub Actions CI/CD Security Hardening: Pinning Actions & OIDC Cloud Deploys',
+                ),
+            ),
+            'bot_mobile_hardware' => array(
+                'id'               => 'bot_mobile_hardware',
+                'name'             => 'Mobile Tech & PC Hardware Autopilot',
+                'nameBn'           => 'মোবাইল টেক ও পিসি হার্ডওয়্যার অটোপাইলট',
+                'icon'             => '🖥️',
+                'target_cpt'       => 'post',
+                'target_category'  => 'mobile-tech-apps',
+                'centerSlug'       => 'mobile-hardware',
+                'default_interval' => 360,
+                'default_cap'      => 1,
+                'default_mode'     => 'auto_publish',
+                'default_lang'     => 'bn',
+                'min_score'        => 82,
+                'search_grounding' => false,
+                'outputType'       => 'Android Privacy, Laptop Engineering, SSD/RAM Benchmarks & Developer Workstation Builds',
+                'googleSync'       => 'TechArticle Schema + Comparison Specs Table + Hardware Lab Notes',
+                'seed_topics'      => array(
+                    'অ্যান্ড্রয়েড ফোনের প্রাইভেসি ও পারমিশন অডিট: অপ্রয়োজনীয় ট্র্যাকিং বন্ধ করার প্রো গাইড',
+                    'প্রোগ্রামিং ও সাইবার সিকিউরিটি ল্যাবের জন্য বাজেট ল্যাপটপ বনাম ডেস্কটপ পিসি বিল্ড গাইড',
+                    'NVMe SSD বনাম SATA SSD পারফরম্যান্স ও ডেভেলপার ওয়ার্কলোড বেঞ্চমার্ক বিশ্লেষণ',
+                ),
+            ),
+            'bot_resources' => array(
+                'id'               => 'bot_resources',
+                'name'             => 'Verified Checklists & Resources Bot',
+                'nameBn'           => 'ভেরিফায়েড চেকলিস্ট ও রিসোর্স বট',
+                'icon'             => '📦',
+                'target_cpt'       => 'hs_resource',
+                'target_category'  => 'cybersecurity',
+                'centerSlug'       => 'resources',
+                'default_interval' => 480,
+                'default_cap'      => 1,
+                'default_mode'     => 'auto_publish',
+                'default_lang'     => 'bilingual',
+                'min_score'        => 82,
+                'search_grounding' => false,
+                'outputType'       => 'Actionable Hardening Checklists, Cheat-Sheets, Nginx/CSP Templates & Audit Kits',
+                'googleSync'       => 'TechArticle Schema + Verified Resource Metadata + Copyable Templates',
+                'seed_topics'      => array(
+                    'Complete WordPress Production Security Hardening Checklist & .htaccess / Nginx Snippets',
+                    'OWASP API Security Top 10 Audit Cheat-Sheet for REST & GraphQL Engineers',
+                    'Linux Ubuntu 24.04 Initial Server Security Baseline & UFW Rulebook',
+                ),
+            ),
+            'bot_video_briefing' => array(
+                'id'               => 'bot_video_briefing',
+                'name'             => 'Video Briefing & Study Notes Bot',
+                'nameBn'           => 'ভিডিও ব্রিফিং ও স্টাডি নোটস বট',
+                'icon'             => '🎬',
+                'target_cpt'       => 'hs_video',
+                'target_category'  => 'cybersecurity',
+                'centerSlug'       => 'videos',
+                'default_interval' => 480,
+                'default_cap'      => 1,
+                'default_mode'     => 'auto_publish',
+                'default_lang'     => 'bilingual',
+                'min_score'        => 80,
+                'search_grounding' => false,
+                'outputType'       => 'Structured Video Companion Study Notes, Timestamps & Lab Recap Guides',
+                'googleSync'       => 'VideoObject / LearningResource Schema + @HackersShikkhok Channel Sync',
+                'seed_topics'      => array(
+                    'DNS Spoofing vs DNSSEC Visual Walkthrough & Defensive Verification Notes',
+                    'HTTPS TLS 1.3 Handshake & Certificate Pinning Explained Step-by-Step',
+                    'Building Secure WordPress Nonces & REST Permission Callbacks Walkthrough',
+                ),
+            ),
+            'bot_cyber_lab' => array(
+                'id'               => 'bot_cyber_lab',
+                'name'             => 'Hands-On Defensive Cyber Lab Bot',
+                'nameBn'           => 'হ্যান্ডস-অন ডিফেন্সিভ সাইবার ল্যাব বট',
+                'icon'             => '🧪',
+                'target_cpt'       => 'hs_cyber_lab',
+                'target_category'  => 'cybersecurity',
+                'centerSlug'       => 'cyber-labs',
+                'default_interval' => 480,
+                'default_cap'      => 1,
+                'default_mode'     => 'auto_publish',
+                'default_lang'     => 'bilingual',
+                'min_score'        => 84,
+                'search_grounding' => false,
+                'outputType'       => 'Isolated Defensive Lab Scenarios, Log Forensics, Detection Rules & Remediation Steps',
+                'googleSync'       => 'LearningResource Schema + Lab Architecture SVG + Verification Commands',
+                'seed_topics'      => array(
+                    'Defensive Lab: Detecting & Blocking SQL Injection Attempts Using Nginx Logs & ModSecurity Rules',
+                    'Blue Team Exercise: Investigating Suspicious Outbound Reverse Shell Activity via ss & auditd',
+                    'Content Security Policy (CSP) Nonce Implementation Lab to Neutralize Stored XSS',
                 ),
             ),
         );

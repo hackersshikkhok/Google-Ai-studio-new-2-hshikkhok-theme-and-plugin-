@@ -33,6 +33,20 @@ $total_pages   = (int) $wp_query->max_num_pages;
             <p class="hs-portal-subtitle" style="max-width:74ch;">
                 Verified reporting on global gadget launches, consumer electronics, software security patches, and Bangladesh tech sector developments.
             </p>
+            <?php
+            if ( class_exists( '\\HackersShikkhok\\Theme\\Modules\\SEO\\SocialShareImageEngine' ) ) :
+                $news_og = \HackersShikkhok\Theme\Modules\SEO\SocialShareImageEngine::resolve_hub_og_image( 'news' );
+                if ( ! empty( $news_og['url'] ) ) :
+            ?>
+                <figure style="margin:14px 0 0;max-width:360px;">
+                    <img src="<?php echo esc_url( (string) $news_og['url'] ); ?>"
+                         alt="Breaking Technology &amp; Cybersecurity News — HackersShikkhok"
+                         width="<?php echo (int) ( $news_og['width'] ?? 1200 ); ?>"
+                         height="<?php echo (int) ( $news_og['height'] ?? 630 ); ?>"
+                         decoding="async"
+                         style="width:100%;height:auto;aspect-ratio:1200/630;border-radius:14px;object-fit:cover;display:block;border:1px solid var(--hs-border-line);" />
+                </figure>
+            <?php endif; endif; ?>
         </header>
 
         <?php if ( ! empty( $categories ) && ! is_wp_error( $categories ) ) : ?>

@@ -109,6 +109,24 @@ if ( is_wp_error( $cat_url ) ) {
             <p class="hs-category-hero-desc"><?php echo esc_html( $cat_desc ); ?></p>
         <?php endif; ?>
 
+        <?php
+        if ( class_exists( '\\HackersShikkhok\\Theme\\Modules\\SEO\\SocialShareImageEngine' ) ) :
+            $cat_showcase = \HackersShikkhok\Theme\Modules\SEO\SocialShareImageEngine::resolve_term_og_image( $term );
+            if ( ! empty( $cat_showcase['url'] ) ) :
+        ?>
+            <figure style="margin:12px 0 4px;max-width:380px;">
+                <img src="<?php echo esc_url( (string) $cat_showcase['url'] ); ?>"
+                     alt="<?php echo esc_attr( $cat_name . ' — Tutorials, Guides & Cybersecurity Articles on HackersShikkhok' ); ?>"
+                     width="<?php echo (int) ( $cat_showcase['width'] ?? 1200 ); ?>"
+                     height="<?php echo (int) ( $cat_showcase['height'] ?? 630 ); ?>"
+                     decoding="async"
+                     style="width:100%;height:auto;aspect-ratio:1200/630;border-radius:14px;object-fit:cover;display:block;border:1px solid var(--hs-border-line);" />
+            </figure>
+        <?php
+            endif;
+        endif;
+        ?>
+
         <?php if ( ! empty( $child_cats ) ) : ?>
             <div class="hs-category-subchips" aria-label="Subcategories">
                 <?php foreach ( $child_cats as $sub ) :

@@ -90,13 +90,14 @@ function hs_get_default_settings(): array {
         'home_show_featured_tools'         => 1,
         'home_show_tools_gateway'          => 0,
         'home_show_academy_courses'        => 1,
-        'home_show_tutorials'              => 0,
+        'home_show_tutorials'              => 1,
         'home_show_video_hub'              => 0,
         'home_show_community_leaderboard'  => 0,
-        'home_show_leaderboard_section'  => 1,
+        'home_show_leaderboard_section'    => 0,
         'home_show_author_cta'             => 0,
         'home_curated_post_ids'            => '',
         'home_section_order'               => array(
+            'hero_search_command',
             'featured_spotlight',
             'popular_posts',
             'latest_split_hub',
@@ -104,13 +105,13 @@ function hs_get_default_settings(): array {
             'community_forum',
             'tools_showcase',
             'academy_showcase',
+            'tech_hardware_pulse',
+            'tutorials_grid',
             'community_leaderboard',
             'stories_bar',
             'hero_trending',
             'search_bar',
             'notice_bar',
-            'tech_hardware_pulse',
-            'tutorials_grid',
             'video_hub',
             'author_cta',
         ),
@@ -147,7 +148,7 @@ function hs_get_default_settings(): array {
         'emergency_kill_switch'     => 0,
         'enable_ai_autopilot'       => 1,
         'enable_ai_tutor'           => 1,
-        'autopilot_publishing_mode' => 'auto_publish',
+        'autopilot_publishing_mode' => 'pending',
         'autopilot_min_quality'     => 82,
         'autopilot_max_retries'     => 2,
         'gemini_api_key'            => '',
@@ -156,14 +157,15 @@ function hs_get_default_settings(): array {
         'ai_daily_request_limit'    => 250,
 
         // Tab 4: SEO, Sitemaps & AdSense
-        'enable_schema_jsonld'      => 1,
-        'enable_og_meta'            => 1,
-        'enable_xml_sitemap'        => 1,
-        'enable_auto_linking'       => 1,
-        'gsc_verification_token'    => '',
-        'indexnow_api_key'          => '',
-        'adsense_publisher_id'      => '',
-        'enable_auto_ads_txt'       => 1,
+        'enable_schema_jsonld'          => 1,
+        'enable_og_meta'                => 1,
+        'enable_xml_sitemap'            => 1,
+        'enable_auto_linking'           => 1,
+        'auto_featured_image_on_publish'=> 1,
+        'gsc_verification_token'        => '',
+        'indexnow_api_key'              => '',
+        'adsense_publisher_id'          => '',
+        'enable_auto_ads_txt'           => 1,
 
         // Tab 5: Security, Auth & Limits
         'enable_content_lock'       => 1,
@@ -253,7 +255,7 @@ function hs_sync_legacy_options( array $settings ): void {
 
     update_option( 'hs_enable_ai_autopilot', ! empty( $settings['enable_ai_autopilot'] ) );
     update_option( 'hs_autopilot_enabled', ! empty( $settings['enable_ai_autopilot'] ) );
-    update_option( 'hs_autopilot_publishing_mode', (string) ( $settings['autopilot_publishing_mode'] ?? 'auto_publish' ) );
+    update_option( 'hs_autopilot_publishing_mode', (string) ( $settings['autopilot_publishing_mode'] ?? 'pending' ) );
     update_option( 'hs_autopilot_min_quality_score', (int) ( $settings['autopilot_min_quality'] ?? 82 ) );
     update_option( 'hs_autopilot_max_retries', (int) ( $settings['autopilot_max_retries'] ?? 2 ) );
     update_option( 'hs_emergency_kill_switch', ! empty( $settings['emergency_kill_switch'] ) );

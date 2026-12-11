@@ -137,7 +137,7 @@ final class InternalLinker {
 
         // Match top 1-2 working interactive tools from UniversalToolRegistry (boosts dwell time & AdSense utility)
         if ( class_exists( UniversalToolRegistry::class ) ) {
-            $tools = UniversalToolRegistry::get_all_tools();
+            $tools = UniversalToolRegistry::get_verified_tools();
             $tool_hits = 0;
             foreach ( $tools as $tool ) {
                 if ( empty( $tool['slug'] ) || empty( $tool['name'] ) ) {

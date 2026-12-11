@@ -32,16 +32,43 @@ final class CrawlerEngine {
         $urls        = array( home_url( '/' ) );
         $sitemap_url = trim( (string) Options::get( 'crawler_sitemap', '' ) );
         if ( '' === $sitemap_url ) {
-            $sitemap_url = home_url( '/sitemap.xml' );
+            $sitemap_url = home_url( '/sitemap_index.xml' );
         }
 
-        $resp = wp_remote_get( $sitemap_url, array( 'timeout' => 8, 'sslverify' => false ) );
+        $child_sitemaps = array();
+        $resp           = wp_remote_get( $sitemap_url, array( 'timeout' => 8, 'sslverify' => false ) );
         if ( ! is_wp_error( $resp ) && 200 === (int) wp_remote_retrieve_response_code( $resp ) ) {
             $body = (string) wp_remote_retrieve_body( $resp );
             if ( preg_match_all( '/<loc>(https?:\/\/[^<]+)<\/loc>/i', $body, $m ) && ! empty( $m[1] ) ) {
                 foreach ( $m[1] as $loc ) {
-                    if ( ! str_ends_with( $loc, '.xml' ) ) {
-                        $urls[] = esc_url_raw( trim( $loc ) );
+                    $clean_loc = esc_url_raw( trim( $loc ) );
+                    if ( '' === $clean_loc ) {
+                        continue;
+                    }
+                    if ( str_ends_with( strtolower( $clean_loc ), '.xml' ) ) {
+                        $child_sitemaps[] = $clean_loc;
+                    } else {
+                        $urls[] = $clean_loc;
+                    }
+                }
+            }
+        }
+
+        if ( ! empty( $child_sitemaps ) ) {
+            foreach ( array_slice( array_unique( $child_sitemaps ), 0, 8 ) as $child_xml ) {
+                if ( count( $urls ) >= $limit ) {
+                    break;
+                }
+                $cresp = wp_remote_get( $child_xml, array( 'timeout' => 8, 'sslverify' => false ) );
+                if ( ! is_wp_error( $cresp ) && 200 === (int) wp_remote_retrieve_response_code( $cresp ) ) {
+                    $cbody = (string) wp_remote_retrieve_body( $cresp );
+                    if ( preg_match_all( '/<loc>(https?:\/\/[^<]+)<\/loc>/i', $cbody, $cm ) && ! empty( $cm[1] ) ) {
+                        foreach ( $cm[1] as $cloc ) {
+                            $clean_cloc = esc_url_raw( trim( $cloc ) );
+                            if ( '' !== $clean_cloc && ! str_ends_with( strtolower( $clean_cloc ), '.xml' ) ) {
+                                $urls[] = $clean_cloc;
+                            }
+                        }
                     }
                 }
             }

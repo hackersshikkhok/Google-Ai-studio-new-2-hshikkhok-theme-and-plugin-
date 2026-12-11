@@ -69,7 +69,7 @@
           scrollBtn.style.opacity = '0';
           scrollBtn.style.pointerEvents = 'none';
         }
-      });
+      }, { passive: true });
 
       scrollBtn.addEventListener('click', function (e) {
         e.preventDefault();
@@ -228,25 +228,34 @@
 
     const savedLang = localStorage.getItem('hs_user_lang') || 'en';
 
-    function setLanguage(lang) {
-      localStorage.setItem('hs_user_lang', lang);
-      document.cookie = 'hs_lang=' + lang + ';path=/;max-age=' + (60 * 60 * 24 * 365);
-
+    function syncActiveButtons(lang) {
       langButtons.forEach(function (btn) {
         const bl = btn.getAttribute('data-lang');
-        if (bl === lang) {
-          btn.classList.add('is-active');
-        } else {
-          btn.classList.remove('is-active');
+        const shouldBeActive = bl === lang;
+        if (btn.classList.contains('is-active') !== shouldBeActive) {
+          btn.classList.toggle('is-active', shouldBeActive);
         }
       });
+    }
+
+    function setLanguage(lang) {
+      try {
+        localStorage.setItem('hs_user_lang', lang);
+        document.cookie = 'hs_lang=' + lang + ';path=/;max-age=' + (60 * 60 * 24 * 365);
+      } catch (e) {}
+
+      syncActiveButtons(lang);
 
       if (window.HS_I18N && typeof window.HS_I18N.setLanguage === 'function') {
         window.HS_I18N.setLanguage(lang);
       }
     }
 
-    setLanguage(savedLang);
+    if (savedLang === 'en' && document.documentElement.getAttribute('lang') === 'en') {
+      syncActiveButtons('en');
+    } else {
+      setLanguage(savedLang);
+    }
 
     langButtons.forEach(function (btn) {
       btn.addEventListener('click', function (e) {

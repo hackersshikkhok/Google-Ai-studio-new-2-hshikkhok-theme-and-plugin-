@@ -23,6 +23,24 @@ $args = array(
     'order'          => 'DESC',
 );
 
+if ( is_tax( 'hs_topic' ) ) {
+    $q_term = get_queried_object();
+    if ( $q_term instanceof \WP_Term ) {
+        $args['tax_query'] = array(
+            array(
+                'taxonomy' => 'hs_topic',
+                'field'    => 'term_id',
+                'terms'    => (int) $q_term->term_id,
+            ),
+        );
+    }
+} elseif ( is_tag() ) {
+    $q_term = get_queried_object();
+    if ( $q_term instanceof \WP_Term ) {
+        $args['tag_id'] = (int) $q_term->term_id;
+    }
+}
+
 if ( '' !== $search_term ) {
     $args['s'] = $search_term;
 }
@@ -86,6 +104,25 @@ $rest_nonce = wp_create_nonce( 'wp_rest' );
                 <span class="hs-portal-kicker hs-portal-kicker--community">💬 COMMUNITY Q&amp;A FORUM</span>
                 <h1 class="hs-portal-title" style="margin-top:8px;">Questions &amp; Answers Forum (Q&amp;A)</h1>
                 <p class="hs-portal-subtitle">Ask technical questions about cybersecurity, coding, WordPress, or CTF labs and earn Scholar XP from verified solutions.</p>
+                <?php
+                if ( class_exists( '\\HackersShikkhok\\Theme\\Modules\\SEO\\SocialShareImageEngine' ) ) :
+                    $forum_og = is_tax() && ( $q_obj = get_queried_object() ) instanceof \WP_Term
+                        ? \HackersShikkhok\Theme\Modules\SEO\SocialShareImageEngine::resolve_term_og_image( $q_obj )
+                        : \HackersShikkhok\Theme\Modules\SEO\SocialShareImageEngine::resolve_hub_og_image( 'forum' );
+                    if ( ! empty( $forum_og['url'] ) ) :
+                ?>
+                    <figure style="margin:12px 0 0;max-width:340px;">
+                        <img src="<?php echo esc_url( (string) $forum_og['url'] ); ?>"
+                             alt="HackersShikkhok Community Q&amp;A &amp; Tech Forum"
+                             width="<?php echo (int) ( $forum_og['width'] ?? 1200 ); ?>"
+                             height="<?php echo (int) ( $forum_og['height'] ?? 630 ); ?>"
+                             decoding="async"
+                             style="width:100%;height:auto;aspect-ratio:1200/630;border-radius:12px;object-fit:cover;display:block;border:1px solid var(--hs-border-line);" />
+                    </figure>
+                <?php
+                    endif;
+                endif;
+                ?>
             </div>
             <div class="hs-forum-hero-actions" style="display:flex; gap:10px; flex-wrap:wrap;">
                 <a href="<?php echo esc_url( home_url( '/members/' ) ); ?>" class="hs-btn-ghost">👥 Members</a>

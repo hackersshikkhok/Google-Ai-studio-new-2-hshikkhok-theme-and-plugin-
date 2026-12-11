@@ -91,7 +91,7 @@ $noti_badge_txt = $noti_count > 9 ? '9+' : (string) $noti_count;
 $global_search_endpoint = rest_url( 'hackersshikkhok/v1/global-search' );
 $search_fallback_url    = home_url( '/?s=' );
 ?><!doctype html>
-<html <?php language_attributes(); ?> data-theme="<?php echo esc_attr( $ssr_theme ); ?>" class="<?php echo esc_attr( $ssr_theme ); ?>">
+<html <?php language_attributes(); ?> prefix="og: https://ogp.me/ns#" data-theme="<?php echo esc_attr( $ssr_theme ); ?>" class="<?php echo esc_attr( $ssr_theme ); ?>">
 <head>
     <meta charset="<?php bloginfo( 'charset' ); ?>">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover">
@@ -128,6 +128,7 @@ $search_fallback_url    = home_url( '/?s=' );
 </head>
 <body <?php body_class( 'hs-theme-body' ); ?>>
 <?php wp_body_open(); ?>
+<a class="skip-link screen-reader-text" href="#primary">Skip to content</a>
 <?php if ( class_exists( '\HackersShikkhok\Theme\Core\DesignSystemManager' ) && \HackersShikkhok\Theme\Core\DesignSystemManager::is_preview_mode() ) : ?>
 <div class="hs-preview-draft-bar" role="status">
     <span>🎨 Design System Draft Preview Active — Changes are visible only to Admins until published.</span>
@@ -197,14 +198,14 @@ $search_fallback_url    = home_url( '/?s=' );
             <div class="logo-text">
                 <a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="hs-brand-logo-link hs-tap-red" title="HackersShikkhok Home">
                     <span class="hs-brand-mark" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M12 2.2L4.2 5.4v5.9c0 5 3.3 9.4 7.8 10.7 4.5-1.3 7.8-5.7 7.8-10.7V5.4L12 2.2z" fill="currentColor" fill-opacity="0.16"/>
-                            <path d="M9.6 9.8L7.4 12l2.2 2.2"/>
-                            <path d="M14.4 9.8L16.6 12l-2.2 2.2"/>
-                            <path d="M12.7 9l-1.4 6"/>
+                        <svg viewBox="0 0 28 32" width="20" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 2.5L24 6.6v8.1c0 6.7-4.3 12.2-10 14.8C8.3 26.9 4 21.4 4 14.7V6.6L14 2.5z" fill="currentColor" fill-opacity="0.16"/>
+                            <path d="M10.5 12.6L7.8 15.5l2.7 2.9"/>
+                            <path d="M17.5 12.6L20.2 15.5l-2.7 2.9"/>
+                            <path d="M15.1 11.4l-2.2 8.2"/>
                         </svg>
                     </span>
-                    <span class="hs-brand-wordmark">HackersShikkhok</span>
+                    <span class="hs-brand-wordmark">Hackers<span class="hs-brand-accent">Shikkhok</span></span>
                 </a>
             </div>
         </div>
@@ -217,16 +218,16 @@ $search_fallback_url    = home_url( '/?s=' );
         <?php else : ?>
             <nav class="hs-primary-nav hs-desktop-only" aria-label="Primary Navigation">
                 <a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="hs-nav-link is-pillar-editorial hs-tap-red <?php echo $is_home_page ? 'is-active' : ''; ?>">
-                    Home
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.8V20a1 1 0 0 0 1 1h4.5v-5.5h3V21H18a1 1 0 0 0 1-1V9.8"/>
+                    </svg>
+                    <span>Home</span>
                 </a>
                 <a href="<?php echo esc_url( $is_home_page ? '#hs-content-feed-sec' : home_url( '/categories/' ) ); ?>" class="hs-nav-link is-pillar-editorial hs-tap-red <?php echo $is_blog_pg ? 'is-active' : ''; ?>">
-                    Articles
-                </a>
-                <a href="<?php echo esc_url( home_url( '/courses/' ) ); ?>" class="hs-nav-link is-pillar-academy hs-tap-red <?php echo $is_courses ? 'is-active' : ''; ?>">
-                    Courses
-                    <?php if ( $courses_published > 0 ) : ?>
-                        <span class="hs-nav-pill-count"><?php echo (int) $courses_published; ?></span>
-                    <?php endif; ?>
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5z"/><path d="M8 8h8"/><path d="M8 12h8"/><path d="M8 16h5"/>
+                    </svg>
+                    <span>Articles</span>
                 </a>
 
                 <div class="hs-mega-wrap" id="hs-tools-mega-wrap">
@@ -235,20 +236,23 @@ $search_fallback_url    = home_url( '/?s=' );
                        aria-haspopup="true"
                        aria-expanded="false"
                        id="hs-mega-trigger">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+                        </svg>
                         <span>Tools</span>
                         <?php if ( $verified_tools_cnt > 0 ) : ?>
                             <span class="hs-nav-pill-count"><?php echo (int) $verified_tools_cnt; ?></span>
                         <?php endif; ?>
-                        <span style="font-size:10px; opacity:0.75;" aria-hidden="true">▾</span>
+                        <span class="hs-mega-chevron" aria-hidden="true">▾</span>
                     </a>
 
                     <div class="hs-tools-mega-menu" role="region" aria-label="Tools Categories">
-                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid var(--hs-border-line);">
+                        <div class="hs-mega-head">
                             <div>
-                                <div style="font-size:13px; font-weight:800; color:var(--hs-text-main);">Browser Developer &amp; Security Tools</div>
-                                <div style="font-size:11.5px; color:var(--hs-text-muted);"><?php echo (int) $verified_tools_cnt; ?> client-side utilities</div>
+                                <div class="hs-mega-title">Browser Developer &amp; Security Tools</div>
+                                <div class="hs-mega-sub"><?php echo (int) $verified_tools_cnt; ?> client-side utilities</div>
                             </div>
-                            <a href="<?php echo esc_url( home_url( '/tools/' ) ); ?>" style="font-size:12px; font-weight:700; color:var(--hs-platform-tools); text-decoration:none; white-space:nowrap;">
+                            <a href="<?php echo esc_url( home_url( '/tools/' ) ); ?>" class="hs-mega-viewall">
                                 View All &rarr;
                             </a>
                         </div>
@@ -258,9 +262,9 @@ $search_fallback_url    = home_url( '/?s=' );
                                 $t_cnt = (int) ( $tool_pillar_counts[ $t_slug ] ?? 0 );
                             ?>
                                 <a href="<?php echo esc_url( home_url( '/tools/category/' . rawurlencode( (string) $t_slug ) . '/' ) ); ?>" class="hs-mega-cat-item">
-                                    <div style="display:flex; align-items:center; gap:8px; min-width:0;">
-                                        <span style="font-size:15px;" aria-hidden="true"><?php echo esc_html( (string) ( $t_cfg['icon'] ?? '⚡' ) ); ?></span>
-                                        <div style="font-size:12.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"><?php echo esc_html( (string) $t_cfg['name'] ); ?></div>
+                                    <div class="hs-mega-item-left">
+                                        <span class="hs-mega-item-ico" aria-hidden="true"><?php echo esc_html( (string) ( $t_cfg['icon'] ?? '⚡' ) ); ?></span>
+                                        <div class="hs-mega-item-title"><?php echo esc_html( (string) $t_cfg['name'] ); ?></div>
                                     </div>
                                     <span class="hs-nav-pill-count"><?php echo (int) $t_cnt; ?></span>
                                 </a>
@@ -268,25 +272,54 @@ $search_fallback_url    = home_url( '/?s=' );
                         </div>
 
                         <?php if ( ! empty( $mega_quick_tools ) ) : ?>
-                        <div style="margin-top:10px; padding-top:8px; border-top:1px solid var(--hs-border-line); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px;">
-                            <span style="font-size:11px; color:var(--hs-text-muted); font-family:var(--font-mono);">Quick Hubs:</span>
-                            <div style="display:flex; flex-wrap:wrap; gap:6px;">
-                                <a href="<?php echo esc_url( home_url( '/tools/trending/' ) ); ?>" style="font-size:11.5px; padding:3px 8px; border-radius:6px; background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); color:var(--hs-platform-tools); text-decoration:none; font-weight:700;">🔥 Trending</a>
-                                <a href="<?php echo esc_url( home_url( '/tools/popular/' ) ); ?>" style="font-size:11.5px; padding:3px 8px; border-radius:6px; background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); color:var(--hs-platform-tools); text-decoration:none; font-weight:700;">★ Popular</a>
-                                <a href="<?php echo esc_url( home_url( '/tools/latest/' ) ); ?>" style="font-size:11.5px; padding:3px 8px; border-radius:6px; background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); color:var(--hs-platform-tools); text-decoration:none; font-weight:700;">✨ Latest</a>
+                        <div class="hs-mega-footer">
+                            <span class="hs-mega-footer-lbl">Quick Hubs:</span>
+                            <div class="hs-mega-hub-links">
+                                <a href="<?php echo esc_url( home_url( '/tools/trending/' ) ); ?>" class="hs-mega-hub-chip">🔥 Trending</a>
+                                <a href="<?php echo esc_url( home_url( '/tools/popular/' ) ); ?>" class="hs-mega-hub-chip">★ Popular</a>
+                                <a href="<?php echo esc_url( home_url( '/tools/latest/' ) ); ?>" class="hs-mega-hub-chip">✨ Latest</a>
                             </div>
                         </div>
                         <?php endif; ?>
                     </div>
                 </div>
 
-                <a href="<?php echo esc_url( home_url( '/forum/' ) ); ?>" class="hs-nav-link is-pillar-community hs-tap-red <?php echo $is_forum_pg ? 'is-active' : ''; ?>">
-                    Q&amp;A
+                <a href="<?php echo esc_url( home_url( '/courses/' ) ); ?>" class="hs-nav-link is-pillar-academy hs-tap-red <?php echo $is_courses ? 'is-active' : ''; ?>">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12.5v5.2c0 1.7 2.7 3.3 6 3.3s6-1.6 6-3.3v-5.2"/><path d="M22 10v6"/>
+                    </svg>
+                    <span>Courses</span>
+                    <?php if ( $courses_published > 0 ) : ?>
+                        <span class="hs-nav-pill-count"><?php echo (int) $courses_published; ?></span>
+                    <?php endif; ?>
                 </a>
+
+                <a href="<?php echo esc_url( home_url( '/forum/' ) ); ?>" class="hs-nav-link is-pillar-community hs-tap-red <?php echo $is_forum_pg ? 'is-active' : ''; ?>">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+                    </svg>
+                    <span>Q&amp;A</span>
+                </a>
+
+                <?php if ( $is_logged_in ) : ?>
+                <a href="<?php echo esc_url( home_url( '/profile/' ) ); ?>" class="hs-nav-link is-pillar-profile hs-tap-red <?php echo $is_profile ? 'is-active' : ''; ?>">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>
+                    </svg>
+                    <span>Profile</span>
+                </a>
+                <?php else : ?>
+                <button type="button" class="hs-nav-link hs-nav-link--btn is-pillar-profile hs-tap-red" onclick="openHsAuthModal('login')">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>
+                    </svg>
+                    <span>Profile</span>
+                </button>
+                <?php endif; ?>
             </nav>
         <?php endif; ?>
 
-        <!-- Right Zone: Auth (Login + Registration) or Hi, {User}, Menu -->
+        <!-- Right Zone: Auth (Login + Registration) or Hi, {User}, Theme Toggle, Pro Menu -->
         <div class="hs-header-right-actions">
             <!-- Global Create Action Trigger (Desktop) -->
             <div class="hs-create-btn-wrap hs-desktop-only" id="hs-create-wrap">
@@ -309,6 +342,10 @@ $search_fallback_url    = home_url( '/?s=' );
                 </div>
             </div>
 
+            <button type="button" class="hs-theme-toggle-btn hs-desktop-only hs-tap-red" onclick="toggleHsColorTheme()" title="Switch Light / Dark Mode" aria-label="Toggle color theme">
+                <span id="hs-desktop-theme-icon" aria-hidden="true">🌙</span>
+            </button>
+
             <?php if ( $is_logged_in ) : ?>
                 <a href="<?php echo esc_url( home_url( '/profile/' ) ); ?>"
                    class="hs-user-hi-chip hs-tap-red <?php echo $is_profile ? 'is-active' : ''; ?>"
@@ -319,10 +356,11 @@ $search_fallback_url    = home_url( '/?s=' );
 
                 <div class="tool-icon-wrapper" id="hs-tools-wrapper">
                     <button type="button" id="header-tools-toggle" class="tool-icon-btn hs-three-dot-btn hs-tap-red" onclick="toggleHeaderTools(event)" title="Account &amp; Menu" aria-label="Account Menu" aria-expanded="false">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
-                            <circle cx="12" cy="5.5" r="2"/>
-                            <circle cx="12" cy="12" r="2"/>
-                            <circle cx="12" cy="18.5" r="2"/>
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">
+                            <line x1="4" y1="6.5" x2="20" y2="6.5"/>
+                            <circle cx="5.2" cy="12" r="1.4" fill="#DC2626" stroke="none"/>
+                            <line x1="9" y1="12" x2="20" y2="12"/>
+                            <line x1="4" y1="17.5" x2="16.5" y2="17.5"/>
                         </svg>
                     </button>
                     <div id="header-tools-dropdown" class="cyber-dropdown-menu" role="menu">
@@ -370,9 +408,10 @@ $search_fallback_url    = home_url( '/?s=' );
                             aria-label="Login or Register"
                             aria-haspopup="true"
                             aria-expanded="false">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <circle cx="12" cy="8.5" r="3.5"/>
-                            <path d="M5.5 19.5a6.5 6.5 0 0 1 13 0"/>
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9.5" stroke-opacity="0.26"/>
+                            <circle cx="12" cy="9" r="3.2" fill="currentColor" fill-opacity="0.18"/>
+                            <path d="M6.4 18.4a6.4 6.4 0 0 1 11.2 0" fill="currentColor" fill-opacity="0.14"/>
                         </svg>
                     </button>
                     <div id="header-auth-dropdown" class="cyber-dropdown-menu hs-auth-mini-dropdown" role="menu">
@@ -389,10 +428,11 @@ $search_fallback_url    = home_url( '/?s=' );
 
                 <div class="tool-icon-wrapper" id="hs-tools-wrapper">
                     <button type="button" id="header-tools-toggle" class="tool-icon-btn hs-three-dot-btn hs-tap-red" onclick="toggleHeaderTools(event)" title="Navigation Menu" aria-label="Menu" aria-expanded="false">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
-                            <circle cx="12" cy="5.5" r="2"/>
-                            <circle cx="12" cy="12" r="2"/>
-                            <circle cx="12" cy="18.5" r="2"/>
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">
+                            <line x1="4" y1="6.5" x2="20" y2="6.5"/>
+                            <circle cx="5.2" cy="12" r="1.4" fill="#DC2626" stroke="none"/>
+                            <line x1="9" y1="12" x2="20" y2="12"/>
+                            <line x1="4" y1="17.5" x2="16.5" y2="17.5"/>
                         </svg>
                     </button>
                     <div id="header-tools-dropdown" class="cyber-dropdown-menu" role="menu">
@@ -453,7 +493,7 @@ $search_fallback_url    = home_url( '/?s=' );
                     <div id="header-noti-dropdown" class="cyber-noti-dropdown hs-fb-noti-dropdown" role="region" aria-label="Notifications">
                         <div class="noti-drop-header">
                             <div class="hs-fb-noti-head-title">
-                                <h4>Notifications</h4>
+                                <h2>Notifications</h2>
                                 <span class="hs-fb-noti-pill" id="hs-noti-count-txt"><?php echo (int) $noti_count; ?> new</span>
                             </div>
                             <div class="hs-fb-noti-head-actions">
@@ -517,6 +557,21 @@ $search_fallback_url    = home_url( '/?s=' );
                     </span>
                 </button>
                 <?php endif; ?>
+                <a href="<?php echo esc_url( $is_home_page ? '#hs-popular-posts-sec' : home_url( '/categories/' ) ); ?>"
+                   class="hs-subbar-item hs-desktop-only hs-tap-red">
+                    <span aria-hidden="true">🔥</span>
+                    <span>Popular</span>
+                </a>
+                <a href="<?php echo esc_url( home_url( '/tutorials/' ) ); ?>"
+                   class="hs-subbar-item hs-desktop-only hs-tap-red">
+                    <span aria-hidden="true">📚</span>
+                    <span>Tutorials</span>
+                </a>
+                <a href="<?php echo esc_url( home_url( '/members/' ) ); ?>"
+                   class="hs-subbar-item hs-desktop-only hs-subbar-hide-md hs-tap-red">
+                    <span aria-hidden="true">🏆</span>
+                    <span>Leaderboard</span>
+                </a>
             </div>
 
             <div class="hs-subbar-search-flex">
@@ -524,11 +579,20 @@ $search_fallback_url    = home_url( '/?s=' );
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;opacity:0.85;">
                         <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
                     </svg>
-                    <span class="hs-subbar-search-placeholder">Search...</span>
+                    <span class="hs-subbar-search-placeholder">Search<span class="hs-desktop-only"> tools, courses, articles...</span></span>
+                    <kbd class="hs-subbar-kbd hs-desktop-only">Ctrl+K</kbd>
                 </button>
             </div>
 
             <div class="hs-subbar-right">
+                <a href="https://youtube.com/@HackersShikkhok"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="hs-subbar-item hs-subbar-yt-link hs-desktop-only hs-tap-red"
+                   title="HackersShikkhok Official YouTube Channel">
+                    <span class="hs-subbar-yt-pill" aria-hidden="true">▶</span>
+                    <span>YouTube</span>
+                </a>
                 <a href="<?php echo esc_url( home_url( '/balance/' ) ); ?>"
                    class="hs-subbar-balance-btn hs-tap-red <?php echo $is_balance_pg ? 'is-active' : ''; ?>"
                    title="View Balance &amp; Points Breakdown">
@@ -646,9 +710,12 @@ $search_fallback_url    = home_url( '/?s=' );
 (function() {
     function syncThemeIcon() {
         var mode = document.documentElement.getAttribute('data-theme') || 'light';
+        var ico = (mode === 'dark') ? '☀️' : '🌙';
         var iconEl = document.getElementById('hs-theme-toggle-icon');
+        var desktopIconEl = document.getElementById('hs-desktop-theme-icon');
         var labelEl = document.getElementById('hs-theme-toggle-label');
-        if (iconEl) iconEl.textContent = (mode === 'dark') ? '☀️' : '🌙';
+        if (iconEl) iconEl.textContent = ico;
+        if (desktopIconEl) desktopIconEl.textContent = ico;
         if (labelEl) labelEl.textContent = (mode === 'dark') ? 'Light Mode' : 'Dark Mode';
     }
     function applyTheme(mode) {

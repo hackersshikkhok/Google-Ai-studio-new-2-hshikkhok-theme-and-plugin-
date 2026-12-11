@@ -445,6 +445,27 @@ final class UserEcosystem {
         update_post_meta( $qid, '_hs_question_type', $question_type );
         update_post_meta( $qid, '_hs_question_votes', 1 );
 
+        if ( taxonomy_exists( 'hs_topic' ) && '' !== $category ) {
+            wp_set_object_terms( $qid, array( $category ), 'hs_topic', true );
+        }
+        $stop_words = array( 'how', 'what', 'why', 'when', 'where', 'with', 'from', 'that', 'this', 'your', 'about', 'for', 'and', 'the', 'can', 'does', 'into', 'are', 'how-to' );
+        $words      = preg_split( '/[\s,.:;!?()\[\]\/]+/u', strtolower( wp_strip_all_tags( $title ) ) );
+        $tags       = array();
+        if ( is_array( $words ) ) {
+            foreach ( $words as $w ) {
+                $w = trim( $w, "-_\"'" );
+                if ( strlen( $w ) >= 3 && ! in_array( $w, $stop_words, true ) && ! is_numeric( $w ) ) {
+                    $tags[] = $w;
+                    if ( count( $tags ) >= 5 ) {
+                        break;
+                    }
+                }
+            }
+        }
+        if ( ! empty( $tags ) ) {
+            wp_set_object_terms( $qid, $tags, 'post_tag', true );
+        }
+
         self::record_ledger_transaction( $user_id, 'reward', 0.00, 50, 'Published community ' . $question_type . ': ' . $title, 'Q-' . $qid );
 
         return new \WP_REST_Response( array(

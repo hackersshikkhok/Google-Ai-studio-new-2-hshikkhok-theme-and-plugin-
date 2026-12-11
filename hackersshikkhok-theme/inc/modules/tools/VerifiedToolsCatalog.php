@@ -179,15 +179,46 @@ final class VerifiedToolsCatalog {
         if ( in_array( $safe, self::get_verified_ids(), true ) ) {
             return true;
         }
+        $extra_pub = get_option( 'hs_published_extra_tools', array() );
+        if ( is_array( $extra_pub ) && in_array( $safe, $extra_pub, true ) ) {
+            return true;
+        }
         $post = get_page_by_path( $safe, OBJECT, 'tools' );
         return ( $post && 'publish' === $post->post_status );
     }
 
     /**
-     * Domain-specific sample input so every verified tool demonstrates a real working case immediately.
+     * Domain-specific clickable preset samples (up to 3 real workflows per verified tool).
+     *
+     * @return array<int,array{label:string,payload:string}>
+     */
+    public static function get_sample_presets( string $tool_id ): array {
+        $id = sanitize_key( $tool_id );
+        if ( class_exists( VerifiedToolBlueprints::class ) ) {
+            $bp = VerifiedToolBlueprints::get_blueprint( $id );
+            if ( ! empty( $bp['samples'] ) && is_array( $bp['samples'] ) ) {
+                return array_values( array_slice( $bp['samples'], 0, 3 ) );
+            }
+        }
+        return array(
+            array(
+                'label'   => 'Default Sample',
+                'payload' => self::get_sample_payload( $id ),
+            ),
+        );
+    }
+
+    /**
+     * Primary sample input so every verified tool demonstrates a real working case immediately.
      */
     public static function get_sample_payload( string $tool_id ): string {
-        $id = strtolower( $tool_id );
+        $id = sanitize_key( $tool_id );
+        if ( class_exists( VerifiedToolBlueprints::class ) ) {
+            $bp = VerifiedToolBlueprints::get_blueprint( $id );
+            if ( ! empty( $bp['samples'][0]['payload'] ) ) {
+                return (string) $bp['samples'][0]['payload'];
+            }
+        }
         if ( 'text-to-file' === $id ) {
             return "# HackersShikkhok Security Checklist (.txt)\nEnvironment: production\nServer-Uploads: disabled\nEncoding: UTF-8\n\nNotes:\n- Verify HTTP Strict-Transport-Security headers\n- Validate JSON payloads locally before deployment\n- Keep automated database backups encrypted\n";
         }
@@ -267,164 +298,63 @@ final class VerifiedToolsCatalog {
     }
 
     /**
-     * Generate comprehensive AdSense & SEO compliant documentation (~600-800 words) for each verified tool.
-     * Includes specs, deep technical narrative, 4 audience cards, comparison matrix, and 5 FAQs.
+     * Generate comprehensive AdSense & SEO compliant documentation (~2,200+ words) for each verified tool.
+     * Merges bespoke VerifiedToolBlueprints specs, bilingual search aliases, AI-Overview quick answers,
+     * interactive SVG workflows, companion link graphs, and tool-specific FAQs cleanly.
      *
-     * @return array{
-     *   hero_title:string,
-     *   hero_subtitle:string,
-     *   specs:array<int,string>,
-     *   overview:string,
-     *   architecture_title:string,
-     *   architecture_body:string,
-     *   standards_title:string,
-     *   standards_body:string,
-     *   how_to_steps:array<int,string>,
-     *   use_cases:array<int,string>,
-     *   audiences:array<int,array{title:string,desc:string}>,
-     *   comparison:array<int,array{feature:string,browser:string,desktop:string}>,
-     *   security_guarantee:string,
-     *   faqs:array<int,array{q:string,a:string}>
-     * }
+     * @return array<string,mixed>
      */
     public static function get_tool_documentation( array $tool ): array {
         $name   = (string) ( $tool['name'] ?? 'Developer Utility' );
         $desc   = (string) ( $tool['short_desc'] ?? 'Deterministic developer and security utility.' );
-        $id     = (string) ( $tool['id'] ?? 'tool' );
+        $id     = sanitize_key( (string) ( $tool['id'] ?? 'tool' ) );
         $pillar = self::resolve_pillar_slug( $id, (string) ( $tool['category'] ?? '' ) );
         $label  = self::get_pillar_label( $pillar );
 
-        $domain_notes = array(
-            'security-crypto'  => "In defensive cybersecurity and modern application engineering, validating payloads locally prevents sensitive tokens, hashes, API secrets, and configuration headers from leaking into third-party telemetry logs. {$name} executes deterministic cryptographic or parser rules cleanly in your browser memory so security analysts, WordPress maintainers, and students in Bangladesh and worldwide can inspect anomalies immediately before production deployment.",
-            'web-json'         => "Modern web applications rely on strict, clean markup, valid JSON payloads, and optimized stylesheets to maintain strong Core Web Vitals and prevent DOM-breaking syntax errors. {$name} provides a zero-distraction deterministic workspace tailored for frontend engineers, WordPress theme/plugin developers, and API integrators to format, validate, and debug structured code safely.",
-            'encoding-data'    => "Interoperability between REST APIs, character sets, URLs, CSV tables, and binary transport layers requires lossless round-trip encoding and decoding without silent UTF-8 corruption. {$name} preserves exact byte fidelity across RFC 4648 Base64URL, ASCII, Hex, URI, and CSV specifications directly inside browser RAM.",
-            'network-dns'      => "Accurate CIDR subnetting, DNS policy construction (SPF/DMARC/PTR), HTTP status diagnostics, and throughput math are core daily tasks for network administrators and DevSecOps engineers. {$name} computes exact network boundaries and protocol references instantaneously without external probes or third-party lookups.",
-            'text-docs'        => "Plain text files, clean typography transformations, line diffs, word metrics, and Markdown documents form the universal foundation of coding, technical writing, server configuration, and academic study. {$name} processes your documents strictly inside your browser's local RAM with full Unicode and Bengali/English UTF-8 support.",
-            'generators-utils' => "Generating valid technical metadata, search engine directives, cryptographically random identifiers, accessible WCAG color ratios, and accurate timestamps eliminates repetitive boilerplate mistakes. {$name} produces standards-compliant results ready for immediate copy or export.",
-        );
+        $bp = class_exists( VerifiedToolBlueprints::class )
+            ? VerifiedToolBlueprints::get_blueprint( $id, $tool )
+            : array();
 
-        $hero_title    = $name;
-        $hero_subtitle = $desc . ' Built for instant execution inside your browser — nothing is uploaded anywhere, no signup required.';
-        $specs         = array( '100% Free Utility', 'Zero Server Uploads', 'Offline Compatible', 'UTF-8 Ready' );
-        $arch_title    = 'Browser-Native Execution Architecture';
-        $arch_body     = "Unlike legacy online tools that transmit your input to remote servers, {$name} leverages modern Web APIs (WebCrypto, DOMParser, Blob API, and ES2022 bitwise processing) to compute results directly inside your device's active RAM. This guarantees sub-millisecond responsiveness, works seamlessly over spotty mobile connections, and keeps proprietary source code completely private.";
-        $std_title     = 'UTF-8 Fidelity & Deterministic Accuracy';
-        $std_body      = "Every byte processed by {$name} adheres strictly to modern UTF-8 encoding and engineering RFCs. Whether you are working with Bengali scripts, ASCII configuration files, JSON API schemas, or cryptographic hex digests, output formatting remains exact across Windows, Linux, macOS, Android, and iOS.";
+        $hero_title    = ! empty( $bp['headline'] ) ? (string) $bp['headline'] : $name;
+        $hero_subtitle = $desc . ' Runs deterministically inside your browser — zero signup, UTF-8 accurate, built for fast execution.';
+        $specs         = ! empty( $bp['spec_badges'] ) && is_array( $bp['spec_badges'] )
+            ? $bp['spec_badges']
+            : array( '100% Free Utility', 'Zero Server Uploads', 'Offline Compatible', 'UTF-8 Ready' );
 
-        $audiences = array(
-            array(
-                'title' => 'Developers',
-                'desc'  => "Debug API responses, inspect tokens, validate configs, or export clean text artifacts in seconds without leaving your workflow.",
-            ),
-            array(
-                'title' => 'System Admins',
-                'desc'  => "Verify subnet ranges, draft `.env` or security headers, and analyze server configs locally so internal logic never leaves your machine.",
-            ),
-            array(
-                'title' => 'Students & Academics',
-                'desc'  => "Check word metrics, explore cryptography/networking math, and draft distraction-free notes guaranteed to open on any device.",
-            ),
-            array(
-                'title' => 'QA & Data Analysts',
-                'desc'  => "Transform CSV/JSON datasets, compare raw text logs, and sanitize structured test snippets cleanly without formatting bugs.",
-            ),
-        );
-
-        $comparison = array(
-            array( 'feature' => 'Launch Speed', 'browser' => 'Instant (< 100ms in browser)', 'desktop' => 'Wait for heavy app startup' ),
-            array( 'feature' => 'Installation & Cost', 'browser' => 'Zero install · 100% Free Forever', 'desktop' => 'Requires install / license fee' ),
-            array( 'feature' => 'Data Privacy', 'browser' => 'Runs locally in RAM · Zero uploads', 'desktop' => 'Local (unless cloud-synced)' ),
-            array( 'feature' => 'Cross-Device Access', 'browser' => 'Android, iOS, Windows, Linux, macOS', 'desktop' => 'Tied to OS & single device' ),
-        );
-
-        $steps = array(
-            "Enter or paste your raw data into the workspace editor above — or click Load Sample to test {$name} immediately.",
-            'Run the processor with a single click. Native browser engines execute in RAM with 0ms server delay; specialized analyzers use our zero-log REST endpoint.',
-            'Copy your formatted result to clipboard in one tap or download a clean UTF-8 file directly to your device.',
-            'Review the technical guide, comparison table, and FAQs below or jump to companion tools in the same category.',
-        );
-
-        $faqs = array(
-            array(
-                'q' => "Is {$name} safe for confidential code or personal data?",
-                'a' => 'Yes. Client-native tools process everything inside your browser RAM using Web APIs. Zero inputs are logged, stored in databases, or transmitted to external telemetry services.',
-            ),
-            array(
-                'q' => "Do I need an account or paid subscription to use {$name}?",
-                'a' => 'No. Every verified tool on HackersShikkhok is 100% free with unlimited executions and no signup walls. Signed-in learners can optionally earn +10 Scholar XP daily.',
-            ),
-            array(
-                'q' => "Does {$name} work on Android, iPhone, and low-bandwidth connections?",
-                'a' => 'Yes. Our tools interface is mobile-first and lightweight, designed specifically for fast performance across Bangladesh mobile networks as well as global fiber connections.',
-            ),
-            array(
-                'q' => "Does {$name} support Bengali and international Unicode characters?",
-                'a' => 'Yes. All text, encoding, and export routines run on full UTF-8 encoding so Bengali script, emojis, and technical symbols render without corruption.',
-            ),
-            array(
-                'q' => 'Can I share or bookmark this tool for quick access?',
-                'a' => 'Yes. You can bookmark this page directly in your browser or tap the Bookmark button above to save it inside your HackersShikkhok Dashboard, and it also appears automatically in your Recent Tools history.',
-            ),
-        );
-
-        // Deep customized copy for TXT File Maker (`text-to-file`) matching user's high-ranking blueprint
         if ( 'text-to-file' === $id ) {
             $hero_title    = 'Make a TXT File in Your Browser';
-            $hero_subtitle = 'Type or paste your content, pick a filename, and grab your .txt file in one click — nothing is uploaded anywhere. Auto-saves locally and works on every device.';
-            $specs         = array( 'Free Online Notepad', 'Secure (No Server Storage)', 'Offline Compatible', 'UTF-8 Supported' );
-            $arch_title    = 'The Technical Architecture: Blob API & Object URLs';
-            $arch_body     = "Our TXT File Maker uses native browser APIs to guarantee complete privacy. When you click 'Download .txt File', your browser packages your textarea buffer into a Binary Large Object (`new Blob([text], { type: 'text/plain;charset=utf-8' })`) directly inside RAM and generates a local `URL.createObjectURL()` link that triggers your native download manager. There is 0% server interaction, making it a truly zero-upload online notepad.";
-            $std_title     = 'What Is a Text File (.txt) & UTF-8 vs. ASCII Encoding?';
-            $std_body      = "Unlike `.docx` or `.pdf` files, a plain text file contains strictly unformatted electronic characters — no hidden styles, macros, or proprietary XML bloat. Every OS from Windows Notepad and macOS TextEdit to Linux Vim and mobile viewers opens `.txt` natively. Modern developer files (`.env`, `robots.txt`, SSH configs, logs) demand UTF-8 rather than legacy 128-char ASCII so multilingual scripts, Bengali notes, and symbols remain 100% intact.";
-            $steps         = array(
-                'Write or paste your notes, code snippets, `.env` variables, `robots.txt` rules, or plain text directly inside the editor above (your draft auto-saves in browser `localStorage`).',
-                'Type your preferred filename (for example `note`, `robots`, or `checklist` — the `.txt` extension is appended automatically unless already provided).',
-                'Check the live word, character, line, and UTF-8 byte counters at the bottom of the notepad.',
-                'Click Download .txt File to save immediately from browser RAM with zero server upload.',
-            );
-            $faqs = array(
-                array(
-                    'q' => 'Are my notes or .txt files uploaded to HackersShikkhok servers?',
-                    'a' => 'Never. Everything happens inside your browser RAM via the JavaScript Blob API. Your text never touches our server or any database.',
-                ),
-                array(
-                    'q' => 'Does my draft stay safe if I accidentally refresh the page?',
-                    'a' => 'Yes. Your active editor content and filename auto-save locally inside your browser storage (`localStorage`) on your device until you clear them.',
-                ),
-                array(
-                    'q' => 'Can I create .txt files in Bengali or mixed English/Bengali script?',
-                    'a' => 'Yes. Downloaded files are encoded strictly as UTF-8 (`text/plain;charset=utf-8`), preserving Bengali Unicode text, code characters, and emojis cleanly.',
-                ),
-                array(
-                    'q' => 'What kinds of files can I draft with TXT File Maker?',
-                    'a' => 'Students use it for study notes; developers use it for `robots.txt`, `.env` drafts, README notes, and JSON/log captures; system admins draft Linux configs safely offline.',
-                ),
-                array(
-                    'q' => 'Is there a file size limit or daily limit?',
-                    'a' => 'No daily limit, no login wall, and no watermark. Browser RAM easily handles tens of thousands of lines smoothly.',
-                ),
-            );
+            $hero_subtitle = 'Type or paste your content, pick a filename, and download a UTF-8 .txt file in one click — nothing is uploaded anywhere. Auto-saves locally and works on every device.';
         }
+
+        $sample_payload = self::get_sample_payload( $id );
+        $deep_guide     = class_exists( ToolSeoContentEngine::class )
+            ? ToolSeoContentEngine::build_deep_guide( $tool, $sample_payload )
+            : array();
+
+        $faqs  = ! empty( $deep_guide['faqs'] ) && is_array( $deep_guide['faqs'] ) ? $deep_guide['faqs'] : array();
+        $steps = ! empty( $deep_guide['how_to_steps'] ) && is_array( $deep_guide['how_to_steps'] ) ? $deep_guide['how_to_steps'] : array();
 
         return array(
             'hero_title'         => $hero_title,
             'hero_subtitle'      => $hero_subtitle,
             'specs'              => $specs,
-            'overview'           => "{$desc} Part of the HackersShikkhok {$label} suite, this utility is engineered for fast, distraction-free diagnostics on both desktop and mobile browsers. " . ( $domain_notes[ $pillar ] ?? '' ),
-            'architecture_title' => $arch_title,
-            'architecture_body'  => $arch_body,
-            'standards_title'    => $std_title,
-            'standards_body'     => $std_body,
+            'aliases'            => (array) ( $bp['aliases'] ?? array() ),
+            'quick_answer'       => (string) ( $bp['quick_answer'] ?? $desc ),
+            'why_matter'         => (string) ( $bp['why_matter'] ?? '' ),
+            'samples'            => (array) ( $bp['samples'] ?? self::get_sample_presets( $id ) ),
+            'companions'         => (array) ( $bp['companions'] ?? array() ),
+            'rfc'                => (string) ( $bp['rfc'] ?? '' ),
+            'overview'           => ! empty( $deep_guide['what_is'] ) ? (string) $deep_guide['what_is'] : ( "{$desc} Part of the HackersShikkhok {$label} suite." ),
+            'architecture_title' => 'Browser-Native Execution Architecture',
+            'architecture_body'  => (string) ( $deep_guide['quick_answer'] ?? $hero_subtitle ),
+            'standards_title'    => 'UTF-8 Fidelity & Engineering Specification',
+            'standards_body'     => (string) ( $bp['rfc'] ?? 'Strict UTF-8 / Modern RFC parity' ),
             'how_to_steps'       => $steps,
-            'use_cases'          => array(
-                'Security Auditing & Pre-Deployment Verification: Validate configuration strings, tokens, or sanitized snippets before shipping code to production servers.',
-                'Educational Labs & CTF Practice: Test encoding layers, hash signatures, and text artifacts side-by-side while studying inside HackersShikkhok Cyber Academy.',
-                'API & WordPress Debugging: Cleanly format, minify, export, or inspect structured payloads during REST API integration and troubleshooting.',
-            ),
-            'audiences'          => $audiences,
-            'comparison'         => $comparison,
+            'audiences'          => (array) ( $deep_guide['who_uses'] ?? array() ),
+            'comparison'         => (array) ( $deep_guide['why_hs'] ?? array() ),
             'security_guarantee' => 'Privacy-First & Zero-Telemetry Architecture: HackersShikkhok never stores, logs, or sells the payloads you enter into our interactive tools. Sensitive secrets, drafts, and schemas stay strictly inside your active session.',
             'faqs'               => $faqs,
+            'deep_guide'         => $deep_guide,
         );
     }
 }

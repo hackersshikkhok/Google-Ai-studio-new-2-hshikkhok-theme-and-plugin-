@@ -389,6 +389,12 @@ function hs_normalize_card_item( int|\WP_Post|array $source ): array {
 
     $thumb_id = (int) get_post_thumbnail_id( $pid );
     $thumb    = get_the_post_thumbnail_url( $pid, 'medium' ) ?: '';
+    if ( '' === $thumb && class_exists( '\\HackersShikkhok\\Theme\\Modules\\SEO\\SocialShareImageEngine' ) ) {
+        $og_card = \HackersShikkhok\Theme\Modules\SEO\SocialShareImageEngine::resolve_post_og_image( $pid );
+        if ( ! empty( $og_card['url'] ) ) {
+            $thumb = (string) $og_card['url'];
+        }
+    }
     $read_min = hs_calculate_reading_minutes( (string) $post->post_content );
     $uid      = (int) $post->post_author;
     $auth     = get_userdata( $uid );

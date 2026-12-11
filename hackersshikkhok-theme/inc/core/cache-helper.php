@@ -55,6 +55,9 @@ function hs_purge_all_caches(): void {
         );
     }
     wp_cache_flush();
+    if ( class_exists( '\\HackersShikkhok\\Theme\\Modules\\SEO\\SocialShareImageEngine' ) ) {
+        \HackersShikkhok\Theme\Modules\SEO\SocialShareImageEngine::invalidate_all_cache();
+    }
     do_action( 'hs_lscache_external_purge_all' );
 }
 

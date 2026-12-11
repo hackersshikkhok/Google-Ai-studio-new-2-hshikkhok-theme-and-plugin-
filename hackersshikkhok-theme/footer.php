@@ -14,14 +14,21 @@ if ( function_exists( 'hs_get_tools_catalog_summary_cached' ) ) {
 }
 ?>
 
-<footer class="hs-site-footer">
+<footer class="hs-site-footer" role="contentinfo">
     <div class="hs-footer-container">
 
         <!-- Column 1: Brand & Defensive Cyber Mission -->
         <div class="hs-footer-col hs-footer-brand-col">
             <div class="hs-footer-brand">
-                <span class="hs-logo-icon" aria-hidden="true">🛡️</span>
-                <span class="hs-logo-text" style="color:var(--hs-text-main);">Hackers<span style="color:var(--hs-accent-primary);">Shikkhok</span></span>
+                <span class="hs-brand-mark hs-brand-mark--sm" aria-hidden="true">
+                    <svg viewBox="0 0 28 32" width="16" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2.5L24 6.6v8.1c0 6.7-4.3 12.2-10 14.8C8.3 26.9 4 21.4 4 14.7V6.6L14 2.5z" fill="currentColor" fill-opacity="0.16"/>
+                        <path d="M10.5 12.6L7.8 15.5l2.7 2.9"/>
+                        <path d="M17.5 12.6L20.2 15.5l-2.7 2.9"/>
+                        <path d="M15.1 11.4l-2.2 8.2"/>
+                    </svg>
+                </span>
+                <span class="hs-logo-text" style="color:var(--hs-text-main);">Hackers<span class="hs-brand-accent">Shikkhok</span></span>
             </div>
             <p class="hs-footer-desc" data-i18n="footer_about_desc">
                 Practical Cybersecurity research, free engineering courses, and <?php echo esc_html( (string) $hs_verified_tools_count ); ?>+ privacy-first browser utilities built for learners &amp; practitioners.
@@ -36,7 +43,7 @@ if ( function_exists( 'hs_get_tools_catalog_summary_cached' ) ) {
 
         <!-- Column 2: Knowledge & Academy Tracks -->
         <div class="hs-footer-col">
-            <h3 class="hs-footer-heading" data-i18n="footer_faculties_title">Academy &amp; Topics</h3>
+            <h2 class="hs-footer-heading" data-i18n="footer_faculties_title">Academy &amp; Topics</h2>
             <ul class="hs-footer-links">
                 <li><a href="<?php echo esc_url( home_url( '/courses/faculty/cyber-defense/' ) ); ?>">Cybersecurity &amp; Defense</a></li>
                 <li><a href="<?php echo esc_url( home_url( '/courses/faculty/fullstack-wordpress/' ) ); ?>">WordPress &amp; Full-Stack</a></li>
@@ -49,7 +56,7 @@ if ( function_exists( 'hs_get_tools_catalog_summary_cached' ) ) {
 
         <!-- Column 3: Platform Hubs & Tools -->
         <div class="hs-footer-col">
-            <h3 class="hs-footer-heading" data-i18n="footer_platform_title">Platform Hubs</h3>
+            <h2 class="hs-footer-heading" data-i18n="footer_platform_title">Platform Hubs</h2>
             <ul class="hs-footer-links">
                 <li><a href="<?php echo esc_url( home_url( '/tools/' ) ); ?>" class="hs-footer-link-accent">Verified Tools (<?php echo esc_html( (string) $hs_verified_tools_count ); ?>+)</a></li>
                 <li><a href="<?php echo esc_url( home_url( '/courses/' ) ); ?>">Cyber Academy Courses</a></li>
@@ -62,7 +69,7 @@ if ( function_exists( 'hs_get_tools_catalog_summary_cached' ) ) {
 
         <!-- Column 4: Legal & Trust Governance -->
         <div class="hs-footer-col hs-footer-legal-col">
-            <h3 class="hs-footer-heading" data-i18n="footer_legal_title">Trust &amp; Governance</h3>
+            <h2 class="hs-footer-heading" data-i18n="footer_legal_title">Trust &amp; Governance</h2>
             <ul class="hs-footer-links hs-footer-links--legal">
                 <li><a href="<?php echo esc_url( home_url( '/about-us/' ) ); ?>">About Us</a></li>
                 <li><a href="<?php echo esc_url( home_url( '/contact-us/' ) ); ?>">Contact Us</a></li>

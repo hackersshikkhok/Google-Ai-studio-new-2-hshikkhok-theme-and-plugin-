@@ -269,6 +269,26 @@ $hub_faqs = array(
                     </button>
                 </div>
             </div>
+            <?php
+            if ( class_exists( '\\HackersShikkhok\\Theme\\Modules\\SEO\\SocialShareImageEngine' ) ) :
+                $tools_sub = ( 'all' !== $requested_cat && '' !== $requested_cat )
+                    ? $requested_cat
+                    : ( ( 'all' !== $active_view ) ? $active_view : '' );
+                $tools_og  = \HackersShikkhok\Theme\Modules\SEO\SocialShareImageEngine::resolve_hub_og_image( 'tools', $tools_sub );
+                if ( ! empty( $tools_og['url'] ) ) :
+            ?>
+                <figure style="margin:0 0 18px;max-width:380px;">
+                    <img src="<?php echo esc_url( (string) $tools_og['url'] ); ?>"
+                         alt="<?php echo esc_attr( $active_cat_def ? (string) $active_cat_def['name'] . ' — Online Developer Tools' : 'HackersShikkhok Free Online Tools Center' ); ?>"
+                         width="<?php echo (int) ( $tools_og['width'] ?? 1200 ); ?>"
+                         height="<?php echo (int) ( $tools_og['height'] ?? 630 ); ?>"
+                         decoding="async"
+                         style="width:100%;height:auto;aspect-ratio:1200/630;border-radius:14px;object-fit:cover;display:block;border:1px solid var(--hs-border-line);" />
+                </figure>
+            <?php
+                endif;
+            endif;
+            ?>
 
             <!-- Route Sub-Navigation -->
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
@@ -520,7 +540,12 @@ $hub_faqs = array(
                                     <?php echo $tool['saved'] ? '★' : '☆'; ?>
                                 </button>
                             </div>
-                            <h3 class="hs-card__title">
+                            <h3 class="hs-card__title" style="display:flex;align-items:center;gap:8px;">
+                                <?php
+                                if ( class_exists( '\\HackersShikkhok\\Theme\\Modules\\Tools\\ToolSeoContentEngine' ) ) {
+                                    echo \HackersShikkhok\Theme\Modules\Tools\ToolSeoContentEngine::get_tool_icon_svg( $tool, 20 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                                }
+                                ?>
                                 <a href="<?php echo esc_url( $tool['url'] ); ?>"><?php echo esc_html( $tool['name'] ); ?></a>
                             </h3>
                             <p class="hs-card__excerpt"><?php echo esc_html( $tool['desc'] ); ?></p>

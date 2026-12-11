@@ -93,6 +93,29 @@ while ( have_posts() ) :
                                 <?php the_content(); ?>
                             </div>
 
+                            <?php
+                            $q_topics = get_the_terms( $qid, 'hs_topic' );
+                            $q_tags   = get_the_terms( $qid, 'post_tag' );
+                            if ( ( ! empty( $q_topics ) && ! is_wp_error( $q_topics ) ) || ( ! empty( $q_tags ) && ! is_wp_error( $q_tags ) ) ) :
+                            ?>
+                            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:16px;">
+                                <?php if ( ! empty( $q_topics ) && ! is_wp_error( $q_topics ) ) : foreach ( $q_topics as $tp ) :
+                                    $t_link = get_term_link( $tp );
+                                    if ( ! is_wp_error( $t_link ) ) : ?>
+                                    <a href="<?php echo esc_url( $t_link ); ?>" style="padding:3px 10px; border-radius:6px; background:var(--hs-platform-community-soft); color:var(--hs-platform-community); font-size:11.5px; font-weight:700; text-decoration:none;">
+                                        # <?php echo esc_html( $tp->name ); ?>
+                                    </a>
+                                <?php endif; endforeach; endif; ?>
+                                <?php if ( ! empty( $q_tags ) && ! is_wp_error( $q_tags ) ) : foreach ( $q_tags as $tg ) :
+                                    $tg_link = get_term_link( $tg );
+                                    if ( ! is_wp_error( $tg_link ) ) : ?>
+                                    <a href="<?php echo esc_url( $tg_link ); ?>" style="padding:3px 9px; border-radius:6px; background:var(--hs-surface-sub, rgba(148,163,184,0.12)); color:var(--hs-text-muted); font-size:11.5px; font-weight:600; text-decoration:none;">
+                                        🏷️ <?php echo esc_html( $tg->name ); ?>
+                                    </a>
+                                <?php endif; endforeach; endif; ?>
+                            </div>
+                            <?php endif; ?>
+
                             <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
                                 <button type="button" id="hs-follow-q-btn" onclick="hsFollowQuestion(<?php echo $qid; ?>)" class="hs-btn-ghost <?php echo $is_following ? 'is-following' : ''; ?>" style="min-height:36px; padding:6px 14px; font-size:12px; <?php echo $is_following ? 'background:var(--hs-platform-community);color:#FFFFFF;border-color:var(--hs-platform-community);' : 'color:var(--hs-platform-community);'; ?>">
                                     <?php echo $is_following ? '✓ Following Thread' : '🔔 Follow Thread'; ?> (<span id="hs-q-followers"><?php echo (int) $followers_cnt; ?></span>)

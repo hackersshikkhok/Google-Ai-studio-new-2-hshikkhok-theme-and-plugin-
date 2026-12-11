@@ -198,6 +198,35 @@ final class TranslationLedger {
                 setcookie( 'hs_preferred_lang', $chosen, time() + ( 86400 * 365 ), '/' );
             }
         }
+
+        // Prevent thin duplicate indexing when /en/, /ar/, or /es/ prefix targets an untranslated singular page
+        $req_lang = sanitize_key( (string) get_query_var( 'hs_lang' ) );
+        if ( '' !== $req_lang && 'bn' !== $req_lang && is_singular() ) {
+            $pid = (int) get_queried_object_id();
+            if ( $pid > 0 && ! self::has_post_translation( $pid, $req_lang ) && ! headers_sent() ) {
+                header( 'X-Robots-Tag: noindex, follow', true );
+            }
+        }
+    }
+
+    /**
+     * Check whether a post has a verified translation for the requested language code.
+     */
+    public static function has_post_translation( int $post_id, string $lang ): bool {
+        $lang = sanitize_key( $lang );
+        if ( '' === $lang || 'bn' === $lang ) {
+            return true;
+        }
+        if ( $post_id <= 0 ) {
+            return false;
+        }
+        $t_title   = get_post_meta( $post_id, '_hs_title_' . $lang, true );
+        $t_content = get_post_meta( $post_id, '_hs_content_' . $lang, true );
+        if ( ( is_string( $t_title ) && '' !== trim( $t_title ) ) || ( is_string( $t_content ) && '' !== trim( $t_content ) ) ) {
+            return true;
+        }
+        $alternates = self::get_translation_alternates( $post_id );
+        return isset( $alternates[ $lang ] );
     }
 
     public static function filter_runtime_locale( mixed $locale ): string {

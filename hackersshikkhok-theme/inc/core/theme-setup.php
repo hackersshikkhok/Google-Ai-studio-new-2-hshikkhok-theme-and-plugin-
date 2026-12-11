@@ -88,6 +88,30 @@ add_action( 'after_setup_theme', static function (): void {
     ) );
 } );
 
+add_filter( 'get_site_icon_url', static function ( string $url, int $size = 512 ): string {
+    if ( class_exists( '\\HackersShikkhok\\Theme\\Modules\\SEO\\SocialShareImageEngine' ) ) {
+        $override = \HackersShikkhok\Theme\Modules\SEO\SocialShareImageEngine::resolve_override_attachment( 'brand_logo' );
+        if ( is_array( $override ) && ! empty( $override['url'] ) ) {
+            return (string) $override['url'];
+        }
+    }
+    if ( '' !== $url ) {
+        return $url;
+    }
+    if ( $size >= 256 && file_exists( HS_THEME_DIR . '/assets/images/icon-512x512.png' ) ) {
+        return HS_THEME_URI . '/assets/images/icon-512x512.png';
+    }
+    if ( $size <= 180 && $size > 64 && file_exists( HS_THEME_DIR . '/assets/images/apple-touch-icon.png' ) ) {
+        return HS_THEME_URI . '/assets/images/apple-touch-icon.png';
+    }
+    if ( $size <= 64 && file_exists( HS_THEME_DIR . '/assets/images/favicon-48x48.png' ) ) {
+        return HS_THEME_URI . '/assets/images/favicon-48x48.png';
+    }
+    return file_exists( HS_THEME_DIR . '/assets/images/icon-256x256.png' )
+        ? HS_THEME_URI . '/assets/images/icon-256x256.png'
+        : $url;
+}, 10, 2 );
+
 add_action( 'widgets_init', static function (): void {
     $sidebars = array(
         'cyber-primary-sidebar'    => array( 'Primary Cyber Sidebar', 'Appears on tutorials, single posts, and archives.' ),
