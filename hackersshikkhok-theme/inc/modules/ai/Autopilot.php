@@ -172,7 +172,9 @@ final class Autopilot {
                     'description'         => 'OWASP Top 10 নিরাপত্তা, SQL Injection ও XSS প্রতিরোধ, এবং নিরাপদ অথেনটিকেশন শেখার সম্পূর্ণ প্র্যাকটিক্যাল কোর্স।',
                     'level'               => 'intermediate',
                     'price_bdt'           => 0.00, // Free Starter Access
-                    'thumbnail'           => ( defined( 'HS_THEME_URI' ) ? HS_THEME_URI : home_url( '/wp-content/themes/hackersshikkhok-theme' ) ) . '/assets/images/og-preview.png',
+                    'thumbnail'           => class_exists( '\HackersShikkhok\Theme\Modules\SEO\SocialShareImageEngine' )
+                        ? (string) ( \HackersShikkhok\Theme\Modules\SEO\SocialShareImageEngine::resolve_hub_og_image( 'courses', $c1_slug )['url'] ?? '' )
+                        : ( defined( 'HS_THEME_URI' ) ? HS_THEME_URI : home_url( '/wp-content/themes/hackersshikkhok-theme' ) ) . '/assets/images/hub-courses-og.png',
                     'xp_reward'           => 650,
                     'certificate_enabled' => 1,
                     'instructor'          => 'Hackers Shikkhok Cyber Faculty',
@@ -427,7 +429,9 @@ MD;
                     'description'         => 'DMZ সেগমেন্টেশন, রিভার্স প্রক্সি এবং লিনাক্স ফায়ারওয়াল (iptables/nftables) দিয়ে সার্ভার সুরক্ষার অ্যাডভান্সড কোর্স।',
                     'level'               => 'advanced',
                     'price_bdt'           => 100.00, // Premium Tier Access
-                    'thumbnail'           => ( defined( 'HS_THEME_URI' ) ? HS_THEME_URI : home_url( '/wp-content/themes/hackersshikkhok-theme' ) ) . '/assets/images/banner-772x250.png',
+                    'thumbnail'           => class_exists( '\HackersShikkhok\Theme\Modules\SEO\SocialShareImageEngine' )
+                        ? (string) ( \HackersShikkhok\Theme\Modules\SEO\SocialShareImageEngine::resolve_hub_og_image( 'courses', $c2_slug )['url'] ?? '' )
+                        : ( defined( 'HS_THEME_URI' ) ? HS_THEME_URI : home_url( '/wp-content/themes/hackersshikkhok-theme' ) ) . '/assets/images/hub-courses-og.png',
                     'xp_reward'           => 1200,
                     'certificate_enabled' => 1,
                     'instructor'          => 'Hackers Shikkhok Cyber Faculty',

@@ -1236,4 +1236,148 @@ final class VerifiedCoursesSeed {
 
         return '<div class="hs-lesson-md">' . implode( "\n", $out ) . '</div>';
     }
+
+    /**
+     * Return practical skill outcomes for a single course (used by UI and Course schema `teaches`).
+     *
+     * @param array<string,mixed> $course
+     * @return array<int,string>
+     */
+    public static function get_course_outcomes( array $course ): array {
+        $slug     = sanitize_key( (string) ( $course['slug'] ?? ( $course['courseId'] ?? '' ) ) );
+        $faculty  = sanitize_key( (string) ( $course['categoryId'] ?? ( $course['faculty'] ?? 'cyber-defense' ) ) );
+        $title    = trim( (string) ( $course['titleEn'] ?? ( $course['title'] ?? 'this course' ) ) );
+
+        $by_slug = array(
+            'cyber-defense-foundations' => array(
+                'Audit open listening network ports (`ss -tulpn`) and enforce Least Privilege user isolation on Linux servers',
+                'Harden SSH with Ed25519 keys, disable password brute-forcing, and configure UFW default-deny firewall policies',
+                'Eliminate SQL Injection permanently using `$wpdb->prepare()` and PDO parameterized query binding',
+                'Verify webhooks and certificates safely with constant-time `hash_equals()` HMAC checks',
+            ),
+            'owasp-web-app-defense' => array(
+                'Prevent Insecure Direct Object Reference (IDOR / A01) via strict server-side ownership checks',
+                'Eliminate Reflected and Stored XSS using context-aware escaping and strict Content-Security-Policy (CSP)',
+                'Protect state-changing routes with cryptographic CSRF nonces and `SameSite` HttpOnly cookies',
+                'Block SSRF internal metadata probes and enforce strict algorithm allowlists on JWT tokens',
+            ),
+            'wordpress-plugin-engineering' => array(
+                'Build modular OOP WordPress plugins with clean capability checks, nonces, and Custom Post Types',
+                'Sanitize inputs early and escape outputs late across HTML, attributes, URLs, and inline scripts',
+                'Author secure REST API routes with explicit `permission_callback` authorization and input schemas',
+            ),
+            'fullstack-js-security' => array(
+                'Eliminate DOM XSS sinks by replacing unsafe HTML injection with `textContent` and safe DOM builders',
+                'Enforce strict CORS allowlists, Helmet security headers, and session hygiene in full-stack JS apps',
+                'Audit frontend state and avoid exposing private credentials in client JavaScript bundles',
+            ),
+            'python-security-automation' => array(
+                'Parse Nginx, auth, and firewall logs in Python to detect anomalous login bursts and scanner traffic',
+                'Write rate-limited, SSRF-safe HTTP security header and TLS certificate expiry auditors',
+                'Automate defensive alerting and daily security compliance reports without shell-injection flaws',
+            ),
+            'linux-docker-devsecops' => array(
+                'Configure multi-stage minimal Docker containers running strictly as unprivileged non-root users',
+                'Drop unnecessary Linux kernel capabilities (`CAP_NET_RAW`, etc.) and lock root filesystems read-only',
+                'Integrate automated dependency, secret-leak, and image vulnerability checks into CI/CD pipelines',
+            ),
+            'applied-ai-prompt-defense' => array(
+                'Isolate system instructions from untrusted user input to prevent direct and indirect prompt injection',
+                'Validate and schema-check structured JSON model outputs before writing to databases or DOM',
+                'Apply PII redaction and strict output rate-limiting around LLM API integration routes',
+            ),
+            'seo-adsense-web-architecture' => array(
+                'Implement structured JSON-LD Knowledge Graphs (`Article`, `Course`, `SoftwareApplication`, `FAQPage`)',
+                'Prevent crawl-budget waste using `noindex` governance, `robots.txt` rules, and canonical URL consolidation',
+                'Structure E-E-A-T signals, transparent policies, and high-utility pages compliant with AdSense quality checks',
+            ),
+        );
+
+        if ( isset( $by_slug[ $slug ] ) ) {
+            return $by_slug[ $slug ];
+        }
+
+        $by_faculty = array(
+            'cyber-defense' => array(
+                'Analyze attack surfaces and implement defensive threat modeling across web and server tiers',
+                'Verify input/output handling in server code and inspect security headers via sandboxed lab tools',
+                "Complete hands-on lab validation and earn a verifiable certificate for {$title}",
+            ),
+            'fullstack-wordpress' => array(
+                'Design clean full-stack and WordPress architectures adhering to capability and nonce safeguards',
+                'Enforce context-aware escaping, parameterized SQL queries, and secure REST permissions',
+                "Pass practical assessment quizzes to unlock credential verification for {$title}",
+            ),
+            'python-automation' => array(
+                'Build reproducible DevSecOps automation and log triage pipelines in Python & Docker',
+                'Harden container runtimes using least-privilege non-root users and read-only filesystems',
+                'Validate defensive checklists inside the sandboxed terminal workspace',
+            ),
+            'ai-systems' => array(
+                'Architect reliable, security-audited AI workflows with strict schema validation and safety filters',
+                'Optimize technical publishing pipelines for search intent, crawl efficiency, and E-E-A-T trust',
+                'Verify core mastery through interactive quizzes and practical implementation reviews',
+            ),
+        );
+
+        return $by_faculty[ $faculty ] ?? $by_faculty['cyber-defense'];
+    }
+
+    /**
+     * Return 4 tailored FAQs per course (rendered in UI and emitted as Schema.org FAQPage).
+     *
+     * @param array<string,mixed> $course
+     * @return array<int,array{q:string,a:string}>
+     */
+    public static function get_course_faqs( array $course ): array {
+        $title     = trim( (string) ( $course['titleEn'] ?? ( $course['title'] ?? 'this course' ) ) );
+        $lessons   = max( 1, (int) ( $course['total_lessons'] ?? 6 ) );
+        $duration  = max( 1, (int) ( $course['duration'] ?? ( $course['durationWeeks'] ?? 4 ) ) );
+
+        return array(
+            array(
+                'q' => "Is {$title} completely free to study and practice?",
+                'a' => "Yes. All {$lessons} written lessons, code walkthroughs, architecture diagrams, and sandboxed practice quizzes in {$title} are 100% free with zero paywalls or credit card requirements.",
+            ),
+            array(
+                'q' => 'Can I complete the lessons without watching high-bandwidth video?',
+                'a' => 'Yes. Every module is written as a complete bilingual technical guide with copyable command/code blocks and SVG defense diagrams, so you can finish the entire track via reading and interactive terminal exercises.',
+            ),
+            array(
+                'q' => "How do I earn the SHA-256 verifiable certificate for {$title}?",
+                'a' => "Sign in to your free HackersShikkhok student account, mark all {$lessons} curriculum lessons complete, and pass the course Practice Quiz with at least 70%. The HMAC-SHA256 credential is issued automatically and can be checked anytime on /verify-certificate/.",
+            ),
+            array(
+                'q' => 'How long does it take to finish the labs and quiz?',
+                'a' => "The curriculum is paced for approximately {$duration} weeks of part-time study, though self-paced learners with prior programming or Linux experience typically finish all chapters and lab checks within a weekend.",
+            ),
+        );
+    }
+
+    /**
+     * Return 4 Academy hub FAQs for `/courses/` and `/courses/faculty/{slug}/` SEO + UX.
+     *
+     * @return array<int,array{q:string,a:string}>
+     */
+    public static function get_academy_hub_faqs(): array {
+        return array(
+            array(
+                'q' => 'Are HackersShikkhok Cyber Academy courses free and self-paced?',
+                'a' => 'Yes. Every course across our 4 engineering faculties is free and self-paced, pairing Bengali/English written guides with copyable code snippets, architecture diagrams, and browser-based practice labs.',
+            ),
+            array(
+                'q' => 'How are course certificates verified for authenticity?',
+                'a' => 'Each completed course certificate is signed on the server using HMAC-SHA256 tied to the recipient ID, course snapshot, and timestamp. Employers or institutions can confirm any Credential ID or SHA-256 hash on our public Verify Certificate page.',
+            ),
+            array(
+                'q' => 'Do I need to install heavy virtual machines to try the labs?',
+                'a' => 'No. Every course includes an interactive server-validated sandbox console and defensive SVG schematics right inside the browser, while still showing real Linux and Docker commands you can run locally.',
+            ),
+            array(
+                'q' => 'How do I choose between the 3-Column LMS Player and individual course pages?',
+                'a' => 'Individual course pages let you browse curriculum chapters, outcomes, and quizzes directly via search engines or bookmarks. Switching into the 3-Column LMS Player adds side-by-side cloud study notes, text-to-speech playback, and streamlined next-lesson navigation.',
+            ),
+        );
+    }
 }
+

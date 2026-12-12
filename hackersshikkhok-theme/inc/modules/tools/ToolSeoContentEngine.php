@@ -319,7 +319,7 @@ final class ToolSeoContentEngine {
 		};
 
 		// Top-to-bottom 4-node connected architectural SVG layout with topology-distinct styling
-		$svg = '<svg viewBox="0 0 960 284" width="100%" height="auto" role="img" aria-label="' . esc_attr( $name . ' Architecture & Data Flow Diagram' ) . '" style="display:block;max-width:100%;border-radius:12px;background:#080d17;border:1px solid rgba(255,255,255,0.12);">' .
+		$svg = '<svg viewBox="0 0 960 284" width="960" height="284" role="img" aria-label="' . esc_attr( $name . ' Architecture & Data Flow Diagram' ) . '" style="display:block;width:100%;max-width:100%;height:auto;border-radius:12px;background:#080d17;border:1px solid rgba(255,255,255,0.12);">' .
 			'<defs>' .
 			'<linearGradient id="' . $grad_id . '" x1="0%" y1="0%" x2="100%" y2="0%">' .
 			'<stop offset="0%" stop-color="' . $accent . '" />' .

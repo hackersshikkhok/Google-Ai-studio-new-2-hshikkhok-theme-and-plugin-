@@ -69,7 +69,7 @@ $studios = class_exists( '\HackersShikkhok\Theme\Modules\Platform\PlatformHubEng
                 </span>
             </div>
 
-            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:22px;">
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap:22px;">
                 <?php foreach ( $studios as $s ) : 
                     $s_color = (string) ( $s['color'] ?? '#0D9488' );
                 ?>
@@ -116,7 +116,7 @@ $studios = class_exists( '\HackersShikkhok\Theme\Modules\Platform\PlatformHubEng
                 </a>
             </div>
 
-            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:16px;">
+            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap:16px;">
                 <?php foreach ( $centers as $c ) : 
                     $c_slug = (string) ( $c['slug'] ?? 'center' );
                     $c_accent = (string) ( $c['accent'] ?? '#0D9488' );
@@ -153,8 +153,8 @@ $studios = class_exists( '\HackersShikkhok\Theme\Modules\Platform\PlatformHubEng
                     Visit the dedicated HackersShikkhok Cyber Academy for 8 engineering faculties, live CTF terminal flags, and cryptographic certificates.
                 </p>
             </div>
-            <a href="<?php echo esc_url( home_url( '/academy/' ) ); ?>" style="padding:12px 24px; background:var(--hs-platform-academy, #4F46E5); color:#FFFFFF; font-weight:800; font-size:13px; border-radius:10px; text-decoration:none;">
-                Go to Cyber Academy ➔
+            <a href="<?php echo esc_url( home_url( '/courses/' ) ); ?>" style="padding:12px 24px; background:var(--hs-platform-academy, #4F46E5); color:#FFFFFF; font-weight:800; font-size:13px; border-radius:10px; text-decoration:none;">
+                Explore Cyber Academy ➔
             </a>
         </section>
 

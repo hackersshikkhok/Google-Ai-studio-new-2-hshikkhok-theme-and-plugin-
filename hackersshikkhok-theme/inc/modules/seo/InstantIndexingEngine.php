@@ -126,7 +126,47 @@ final class InstantIndexingEngine {
             return;
         }
 
-        $private_slugs = array( 'dashboard', 'messages', 'notifications', 'auth', 'login', 'register', 'withdraw', 'new-post', 'profile', 'balance', 'wallet', 'cyber-command', 'verify-email' );
+        $private_slugs = array(
+            'dashboard',
+            'messages',
+            'notifications',
+            'auth',
+            'login',
+            'register',
+            'withdraw',
+            'cashout',
+            'new-post',
+            'add-new-post',
+            'post-new',
+            'profile',
+            'my-profile',
+            'balance',
+            'wallet',
+            'my-balance',
+            'cyber-command',
+            'verify-email',
+            'checkout',
+            'cart',
+            'academy',
+            'tools-lab',
+            'desktop',
+            'app-maker',
+            'app-studio',
+            'sample-page',
+            'explore',
+            'platform-center',
+            'center',
+            'centers',
+            'ai-assistant',
+            'privacy-policy',
+            'terms-of-service',
+            'dmca-policy',
+            'about',
+            'contact',
+            'cookies',
+            'help-center',
+            'help',
+        );
         if ( 'page' === $post->post_type && in_array( $post->post_name, $private_slugs, true ) ) {
             return;
         }

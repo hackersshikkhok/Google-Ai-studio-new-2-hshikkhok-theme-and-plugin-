@@ -114,13 +114,13 @@
         appendTerminalLine(`[+] Exploit mitigated via PDO Prepared Statements! Flag: HS{PRePARED_STaTEMENTS_PrOTECT_ALL_2026}`, 'success');
       } else if (bin === 'submit-flag' || bin === 'flag') {
         if (arg.includes('PRePARED_STaTEMENTS_PrOTECT_ALL_2026') || arg.includes('HS{')) {
-          appendTerminalLine('🎯 FLAG ACCEPTED! +150 XP & BDT 25.00 BDT awarded to wallet.', 'success');
-          triggerConfettiNotification('🎯 Valid Flag Verified! +150 XP and bounty credited.');
+          appendTerminalLine('🎯 FLAG ACCEPTED! +150 Lab XP credited to your operative profile.', 'success');
+          triggerConfettiNotification('🎯 Valid Flag Verified! +150 Lab XP unlocked.');
         } else {
           appendTerminalLine('❌ Invalid flag token. Try again or check the diagram.', 'error');
         }
       } else if (bin === 'status') {
-        appendTerminalLine('👤 CADET: Level 1 (Cyber Cadet) | XP: 420 | Wallet: BDT 35.50 BDT', 'info');
+        appendTerminalLine('👤 OPERATIVE: Level 1 (Cyber Cadet) | Lab XP: 420 | Status: Verified', 'info');
       } else {
         appendTerminalLine(`command not found: ${bin}. Type "help" for options.`, 'error');
       }

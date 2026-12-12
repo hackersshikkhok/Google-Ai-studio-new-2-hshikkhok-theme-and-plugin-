@@ -81,7 +81,7 @@ while ( have_posts() ) :
 
                             <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; font-size:12px; color:var(--hs-text-muted); margin-bottom:16px; padding-bottom:12px; border-bottom:1px solid var(--hs-border-line);">
                                 <a href="<?php echo esc_url( get_author_posts_url( $author_id ) ); ?>" style="display:inline-flex; align-items:center; gap:7px; color:var(--hs-text-main); text-decoration:none; font-weight:700;">
-                                    <img src="<?php echo esc_url( get_avatar_url( $author_id, array( 'size' => 28 ) ) ); ?>" alt="<?php echo esc_attr( $author_name ); ?>" style="width:24px; height:24px; border-radius:50%; object-fit:cover;" />
+                                    <img src="<?php echo esc_url( get_avatar_url( $author_id, array( 'size' => 28 ) ) ); ?>" alt="<?php echo esc_attr( $author_name ); ?>" width="24" height="24" loading="lazy" decoding="async" style="width:24px; height:24px; border-radius:50%; object-fit:cover;" />
                                     <span><?php echo esc_html( $author_name ); ?></span>
                                 </a>
                                 <span>• <?php echo esc_html( human_time_diff( get_the_time( 'U' ), current_time( 'timestamp' ) ) ); ?> ago</span>
@@ -162,7 +162,7 @@ while ( have_posts() ) :
                                         <div style="flex:1; min-width:220px;">
                                             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
                                                 <div style="display:flex; align-items:center; gap:8px; font-size:12px;">
-                                                    <img src="<?php echo esc_url( get_avatar_url( $c_uid > 0 ? $c_uid : $c->comment_author_email, array( 'size' => 28 ) ) ); ?>" alt="" style="width:24px; height:24px; border-radius:50%;" />
+                                                    <img src="<?php echo esc_url( get_avatar_url( $c_uid > 0 ? $c_uid : $c->comment_author_email, array( 'size' => 28 ) ) ); ?>" alt="" width="24" height="24" loading="lazy" decoding="async" style="width:24px; height:24px; border-radius:50%;" />
                                                     <strong style="color:var(--hs-text-main);"><?php echo esc_html( $c->comment_author ); ?></strong>
                                                     <span style="color:var(--hs-text-muted);">• <?php echo esc_html( human_time_diff( strtotime( $c->comment_date_gmt ), time() ) ); ?> ago</span>
                                                 </div>

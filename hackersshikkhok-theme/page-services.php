@@ -25,7 +25,7 @@ get_header();
         </div>
 
         <!-- 6 Core Services Grid -->
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:24px; margin-bottom:60px;">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap:24px; margin-bottom:60px;">
             <!-- Service 1 -->
             <div style="background:var(--hs-card-bg); border:1px solid var(--hs-border-line); border-radius:16px; padding:28px; box-shadow:var(--hs-shadow-card);">
                 <div style="font-size:32px; margin-bottom:12px;">🔍</div>

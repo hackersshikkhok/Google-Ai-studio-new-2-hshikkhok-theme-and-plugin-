@@ -115,7 +115,7 @@ $faculty_defs = class_exists( '\\HackersShikkhok\\Theme\\Modules\\Platform\\Cate
             </p>
         </header>
 
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:20px; margin-bottom:24px;">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap:20px; margin-bottom:24px;">
             <!-- Content Hubs -->
             <section class="hs-surface-card" style="padding:22px; border-radius:16px;">
                 <h2 style="font-size:17px; font-weight:800; color:var(--hs-platform-tools); margin:0 0 14px; border-bottom:1px solid var(--hs-border-line); padding-bottom:10px;">
@@ -142,7 +142,7 @@ $faculty_defs = class_exists( '\\HackersShikkhok\\Theme\\Modules\\Platform\\Cate
                     🎯 Academy Faculties &amp; Tool Suites
                 </h2>
                 <ul style="list-style:none; padding:0; margin:0 0 16px; display:grid; gap:8px; font-size:14px;">
-                    <li><a href="<?php echo esc_url( home_url( '/academy/' ) ); ?>" style="color:var(--hs-platform-academy); text-decoration:none; font-weight:700;">🎓 Cyber Defense Academy Portal</a></li>
+                    <li><a href="<?php echo esc_url( home_url( '/courses/' ) ); ?>" style="color:var(--hs-platform-academy); text-decoration:none; font-weight:700;">🎓 Cyber Defense Academy &amp; Courses</a></li>
                     <li><a href="<?php echo esc_url( home_url( '/tools/' ) ); ?>" style="color:var(--hs-platform-tools); text-decoration:none; font-weight:700;">🧪 Verified Browser Developer Tools</a></li>
                     <?php foreach ( $faculty_defs as $fslug => $fdef ) : ?>
                         <li><a href="<?php echo esc_url( home_url( '/courses/faculty/' . rawurlencode( (string) $fslug ) . '/' ) ); ?>" style="color:var(--hs-text-main); text-decoration:none;"><?php echo esc_html( ( $fdef['icon'] ?? '📚' ) . ' ' . ( $fdef['name'] ?? $fslug ) ); ?></a></li>
@@ -156,8 +156,12 @@ $faculty_defs = class_exists( '\\HackersShikkhok\\Theme\\Modules\\Platform\\Cate
                     <a href="<?php echo esc_url( home_url( '/about-us/' ) ); ?>" style="color:var(--hs-text-muted); text-decoration:none;">About Us</a>
                     <a href="<?php echo esc_url( home_url( '/contact-us/' ) ); ?>" style="color:var(--hs-text-muted); text-decoration:none;">Contact</a>
                     <a href="<?php echo esc_url( home_url( '/services/' ) ); ?>" style="color:var(--hs-text-muted); text-decoration:none;">Security Services</a>
-                    <a href="<?php echo esc_url( home_url( '/privacy-policy/' ) ); ?>" style="color:var(--hs-text-muted); text-decoration:none;">Privacy Policy</a>
-                    <a href="<?php echo esc_url( home_url( '/terms-of-service/' ) ); ?>" style="color:var(--hs-text-muted); text-decoration:none;">Terms</a>
+                    <a href="<?php echo esc_url( home_url( '/verify-certificate/' ) ); ?>" style="color:var(--hs-text-muted); text-decoration:none;">Verify Certificate</a>
+                    <a href="<?php echo esc_url( home_url( '/editorial-guidelines/' ) ); ?>" style="color:var(--hs-text-muted); text-decoration:none;">Editorial Guidelines</a>
+                    <a href="<?php echo esc_url( home_url( '/privacy/' ) ); ?>" style="color:var(--hs-text-muted); text-decoration:none;">Privacy Policy</a>
+                    <a href="<?php echo esc_url( home_url( '/terms/' ) ); ?>" style="color:var(--hs-text-muted); text-decoration:none;">Terms</a>
+                    <a href="<?php echo esc_url( home_url( '/cookie-policy/' ) ); ?>" style="color:var(--hs-text-muted); text-decoration:none;">Cookie Policy</a>
+                    <a href="<?php echo esc_url( home_url( '/disclaimer/' ) ); ?>" style="color:var(--hs-text-muted); text-decoration:none;">Disclaimer</a>
                     <a href="<?php echo esc_url( home_url( '/dmca/' ) ); ?>" style="color:var(--hs-text-muted); text-decoration:none;">DMCA</a>
                 </div>
             </section>
@@ -180,7 +184,7 @@ $faculty_defs = class_exists( '\\HackersShikkhok\\Theme\\Modules\\Platform\\Cate
             </section>
         </div>
 
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:20px;">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap:20px;">
             <?php if ( ! empty( $courses ) ) : ?>
             <section class="hs-surface-card" style="padding:22px; border-radius:16px;">
                 <h2 style="font-size:17px; font-weight:800; color:var(--hs-text-main); margin:0 0 14px; border-bottom:1px solid var(--hs-border-line); padding-bottom:10px;">

@@ -196,6 +196,7 @@ function hs_clean_excerpt_candidate( string $raw ): string {
     $txt = (string) preg_replace( '/\s*```\s*$/u', '', $txt );
     $txt = wp_strip_all_tags( $txt, true );
     $txt = html_entity_decode( $txt, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+    $txt = str_replace( array( "''", "\\'", '\\"' ), array( "'", "'", '"' ), $txt );
     $txt = trim( $txt );
 
     if ( '' === $txt ) {

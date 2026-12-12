@@ -45,7 +45,7 @@ final class PurgeEngine {
      */
     public static function purge_all( string $reason = 'Manual Purge All' ): array {
         $pages_removed  = self::purge_pages( false );
-        $assets_removed = self::purge_css_js( false );
+        $assets_removed = self::purge_css_js( false, false );
         $trans_removed  = self::purge_object_transients( false );
         $opcache_ok     = self::purge_opcache( false );
 
@@ -101,12 +101,19 @@ final class PurgeEngine {
     }
 
     /**
-     * Purge minified/combined CSS & JS cache files and rotate asset salt.
+     * Purge minified/combined CSS & JS cache files, rotate asset salt, and invalidate HTML referencing old hashes.
      */
-    public static function purge_css_js( bool $log = true ): int {
+    public static function purge_css_js( bool $log = true, bool $purge_html_pages = true ): int {
         $dir   = CacheEngine::get_assets_dir();
         $count = self::delete_dir_files( $dir );
         update_option( 'hs_lscache_asset_salt', substr( md5( (string) microtime( true ) ), 0, 8 ), false );
+
+        if ( $purge_html_pages ) {
+            self::purge_pages( false );
+            if ( ! headers_sent() && CacheEngine::is_litespeed_server() ) {
+                header( 'X-LiteSpeed-Purge: *' );
+            }
+        }
 
         if ( $log ) {
             Logger::add( 'PURGE', "Purged Minified/Combined CSS & JS Cache ({$count} files)." );

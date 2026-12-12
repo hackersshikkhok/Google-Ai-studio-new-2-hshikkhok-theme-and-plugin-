@@ -23,7 +23,7 @@ $user_info = get_userdata( $aid );
 if ( ! $user_info ) : ?>
     <main id="primary" class="hs-fb-profile-page" style="padding:48px 16px;">
         <div class="hs-fb-card" style="max-width:560px; margin:0 auto; text-align:center; padding:34px;">
-            <h1 style="margin:0 0 10px; color:var(--hs-text-main);">Operative Not Found</h1>
+            <h1 style="margin:0 0 10px; color:var(--hs-text-main);">Member Not Found</h1>
             <p style="color:var(--hs-text-muted); margin:0 0 18px;">This profile could not be located.</p>
             <a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="hs-fb-btn hs-fb-btn--primary">Back to Home</a>
         </div>
@@ -70,7 +70,7 @@ if ( $xp >= 2000 ) {
 } elseif ( $xp >= 800 ) {
     $rank = 'Senior Researcher';
 } elseif ( $xp >= 250 ) {
-    $rank = 'Cyber Operative';
+    $rank = 'Cyber Researcher';
 }
 
 $default_privacy = class_exists( '\HackersShikkhok\Theme\Modules\Platform\UserEcosystem' )
@@ -206,9 +206,9 @@ $share_url  = get_author_posts_url( $aid );
         <div class="hs-fb-cover-inner">
             <div class="hs-fb-cover-banner" id="hs-fb-cover-wrap">
                 <?php if ( ! empty( $cover_url ) ) : ?>
-                    <img id="hs-fb-cover-img" src="<?php echo esc_url( $cover_url ); ?>" alt="<?php echo esc_attr( $name ); ?> cover photo" />
+                    <img id="hs-fb-cover-img" src="<?php echo esc_url( $cover_url ); ?>" alt="<?php echo esc_attr( $name ); ?> cover photo" width="1200" height="320" decoding="async" />
                 <?php else : ?>
-                    <img id="hs-fb-cover-img" src="" alt="" style="display:none;" />
+                    <img id="hs-fb-cover-img" src="" alt="" width="1200" height="320" style="display:none;" />
                 <?php endif; ?>
 
                 <?php if ( $is_own ) : ?>
@@ -236,6 +236,7 @@ $share_url  = get_author_posts_url( $aid );
                         <img id="hs-fb-avatar-img"
                              src="<?php echo esc_url( get_avatar_url( $aid, array( 'size' => 160 ) ) ); ?>"
                              alt="<?php echo esc_attr( $name ); ?>"
+                             width="160" height="160" decoding="async"
                              class="hs-fb-avatar-img" />
 
                         <?php if ( $is_own ) : ?>
@@ -244,7 +245,7 @@ $share_url  = get_author_posts_url( $aid );
                                 📷
                             </button>
                         <?php else : ?>
-                            <span class="hs-fb-active-dot" title="Community Operative"></span>
+                            <span class="hs-fb-active-dot" title="Community Member"></span>
                         <?php endif; ?>
                     </div>
 
@@ -443,13 +444,13 @@ $share_url  = get_author_posts_url( $aid );
                                     $fname = $fu->display_name ?: $fu->user_login;
                                 ?>
                                     <a href="<?php echo esc_url( get_author_posts_url( $f_uid ) ); ?>" class="hs-fb-friend-tile">
-                                        <img src="<?php echo esc_url( get_avatar_url( $f_uid, array( 'size' => 110 ) ) ); ?>" alt="<?php echo esc_attr( $fname ); ?>" />
+                                        <img src="<?php echo esc_url( get_avatar_url( $f_uid, array( 'size' => 110 ) ) ); ?>" alt="<?php echo esc_attr( $fname ); ?>" width="110" height="110" loading="lazy" decoding="async" />
                                         <span><?php echo esc_html( $fname ); ?></span>
                                     </a>
                                 <?php endforeach; ?>
                             </div>
                         <?php else : ?>
-                            <p style="margin:0; color:#929FB2; font-size:12.5px;">Not following any operatives yet.</p>
+                            <p style="margin:0; color:var(--hs-text-muted); font-size:12.5px;">Not following any authors yet.</p>
                         <?php endif; ?>
                     </div>
                 </aside>
@@ -459,7 +460,7 @@ $share_url  = get_author_posts_url( $aid );
                     <?php if ( $is_own ) : ?>
                     <div class="hs-fb-card">
                         <div class="hs-fb-composer-bar">
-                            <img src="<?php echo esc_url( get_avatar_url( $aid, array( 'size' => 48 ) ) ); ?>" alt="" style="width:42px; height:42px; border-radius:50%; object-fit:cover; border:1px solid #20DCC5;" />
+                            <img src="<?php echo esc_url( get_avatar_url( $aid, array( 'size' => 48 ) ) ); ?>" alt="" width="42" height="42" loading="lazy" decoding="async" style="width:42px; height:42px; border-radius:50%; object-fit:cover; border:1px solid #20DCC5;" />
                             <a href="<?php echo esc_url( home_url( '/new-post/' ) ); ?>" class="hs-fb-composer-input-link">
                                 What's on your mind, <?php echo esc_html( wp_trim_words( $name, 1, '' ) ); ?>? Write an article or tutorial...
                             </a>
@@ -481,7 +482,7 @@ $share_url  = get_author_posts_url( $aid );
                         <article class="hs-fb-post-card" id="hs-prof-post-<?php echo $pid; ?>">
                             <div class="hs-fb-post-head">
                                 <div class="hs-fb-post-author">
-                                    <img src="<?php echo esc_url( get_avatar_url( $aid, array( 'size' => 48 ) ) ); ?>" alt="" />
+                                    <img src="<?php echo esc_url( get_avatar_url( $aid, array( 'size' => 48 ) ) ); ?>" alt="" width="48" height="48" loading="lazy" decoding="async" />
                                     <div>
                                         <div style="font-weight:800; font-size:14px; color:var(--hs-text-main);"><?php echo esc_html( $name ); ?></div>
                                         <div style="font-size:11.5px; color:var(--hs-text-muted);">
@@ -639,7 +640,7 @@ $share_url  = get_author_posts_url( $aid );
                     <?php foreach ( $inbox_msgs as $im ) : ?>
                         <div class="hs-surface-sub" style="padding:12px 14px;">
                             <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
-                                <strong style="color:var(--hs-platform-community);"><?php echo esc_html( (string) ( $im['from_name'] ?? 'Operative' ) ); ?> · <?php echo esc_html( (string) ( $im['subject'] ?? 'Message' ) ); ?></strong>
+                                <strong style="color:var(--hs-platform-community);"><?php echo esc_html( (string) ( $im['from_name'] ?? 'Member' ) ); ?> · <?php echo esc_html( (string) ( $im['subject'] ?? 'Message' ) ); ?></strong>
                                 <span style="color:var(--hs-text-muted);"><?php echo esc_html( (string) ( $im['sent_at'] ?? '' ) ); ?></span>
                             </div>
                             <p style="margin:0; color:var(--hs-text-main); font-size:13px;"><?php echo esc_html( (string) ( $im['message'] ?? '' ) ); ?></p>

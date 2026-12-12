@@ -429,7 +429,7 @@ add_action( 'wp_enqueue_scripts', static function (): void {
     }
 
     // Conditional Editorial Article Blocks CSS
-    if ( is_singular( array( 'post', 'tutorials', 'cyber', 'device_review', 'device_price', 'tech_news', 'troubleshooting', 'code', 'projects' ) ) ) {
+    if ( is_singular( array( 'post', 'tutorials', 'cyber', 'device_review', 'device_price', 'tech_news', 'troubleshooting', 'code', 'projects', 'hs_resource', 'hs_video', 'hs_cyber_lab' ) ) ) {
         wp_enqueue_style( 'hs-article-blocks', HS_THEME_URI . '/assets/css/hs-article-blocks.css', array( 'hs-design-tokens' ), $asset_ver( '/assets/css/hs-article-blocks.css' ) );
     }
 
@@ -776,7 +776,8 @@ add_filter( 'style_loader_tag', static function ( string $tag, string $handle, s
         if ( ! is_string( $async_tag ) || $async_tag === $tag ) {
             $async_tag = str_replace( '<link ', '<link media="print" onload="this.onload=null;this.media=\'all\'" ', $tag );
         }
-        return $async_tag . '<noscript>' . $tag . "</noscript>\n";
+        $noscript_tag = preg_replace( '/\bid=([\'"])[^\'"]*\1\s*/i', '', $tag ) ?? $tag;
+        return $async_tag . '<noscript>' . $noscript_tag . "</noscript>\n";
     }
     return $tag;
 }, 10, 3 );

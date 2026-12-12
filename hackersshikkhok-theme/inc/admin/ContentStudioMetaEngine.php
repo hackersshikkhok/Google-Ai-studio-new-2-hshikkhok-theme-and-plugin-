@@ -636,35 +636,35 @@ final class ContentStudioMetaEngine {
                     <tr>
                         <th scope="row"><label for="hs_seo_title_review">Device Review Title Pattern</label></th>
                         <td>
-                            <input type="text" id="hs_seo_title_review" name="hs_seo_title_review" value="<?php echo esc_attr( get_option( 'hs_seo_title_review', '{name} Review: Features, Pros, Cons & Verdict | Hackers শিক্ষক' ) ); ?>" class="regular-text" style="width:100%;" />
+                            <input type="text" id="hs_seo_title_review" name="hs_seo_title_review" value="<?php echo esc_attr( get_option( 'hs_seo_title_review', '{name} Review: Features, Pros, Cons & Verdict | HackersShikkhok' ) ); ?>" class="regular-text" style="width:100%;" />
                             <p class="description">Variables: <code>{name}</code>, <code>{brand}</code>, <code>{site_name}</code></p>
                         </td>
                     </tr>
                     <tr>
                         <th scope="row"><label for="hs_seo_title_price">Device Price Title Pattern</label></th>
                         <td>
-                            <input type="text" id="hs_seo_title_price" name="hs_seo_title_price" value="<?php echo esc_attr( get_option( 'hs_seo_title_price', '{name} Price in Bangladesh: Variants & Specs | Hackers শিক্ষক' ) ); ?>" class="regular-text" style="width:100%;" />
+                            <input type="text" id="hs_seo_title_price" name="hs_seo_title_price" value="<?php echo esc_attr( get_option( 'hs_seo_title_price', '{name} Price in Bangladesh: Variants & Specs | HackersShikkhok' ) ); ?>" class="regular-text" style="width:100%;" />
                             <p class="description">Variables: <code>{name}</code>, <code>{brand}</code>, <code>{price}</code>, <code>{site_name}</code></p>
                         </td>
                     </tr>
                     <tr>
                         <th scope="row"><label for="hs_seo_title_news">Tech News Title Pattern</label></th>
                         <td>
-                            <input type="text" id="hs_seo_title_news" name="hs_seo_title_news" value="<?php echo esc_attr( get_option( 'hs_seo_title_news', '{title}: Features & Launch Details | Hackers শিক্ষক' ) ); ?>" class="regular-text" style="width:100%;" />
+                            <input type="text" id="hs_seo_title_news" name="hs_seo_title_news" value="<?php echo esc_attr( get_option( 'hs_seo_title_news', '{title} | Tech & Cybersecurity News | HackersShikkhok' ) ); ?>" class="regular-text" style="width:100%;" />
                             <p class="description">Variables: <code>{title}</code>, <code>{category}</code>, <code>{site_name}</code></p>
                         </td>
                     </tr>
                     <tr>
                         <th scope="row"><label for="hs_seo_title_tutorial">Tutorial Title Pattern</label></th>
                         <td>
-                            <input type="text" id="hs_seo_title_tutorial" name="hs_seo_title_tutorial" value="<?php echo esc_attr( get_option( 'hs_seo_title_tutorial', '{title}: Beginner\'s Guide | Hackers শিক্ষক' ) ); ?>" class="regular-text" style="width:100%;" />
+                            <input type="text" id="hs_seo_title_tutorial" name="hs_seo_title_tutorial" value="<?php echo esc_attr( get_option( 'hs_seo_title_tutorial', '{title}: Beginner\'s Guide | HackersShikkhok' ) ); ?>" class="regular-text" style="width:100%;" />
                             <p class="description">Variables: <code>{title}</code>, <code>{site_name}</code></p>
                         </td>
                     </tr>
                     <tr>
                         <th scope="row"><label for="hs_seo_title_article">General Article Title Pattern</label></th>
                         <td>
-                            <input type="text" id="hs_seo_title_article" name="hs_seo_title_article" value="<?php echo esc_attr( get_option( 'hs_seo_title_article', '{title} | Hackers শিক্ষক' ) ); ?>" class="regular-text" style="width:100%;" />
+                            <input type="text" id="hs_seo_title_article" name="hs_seo_title_article" value="<?php echo esc_attr( get_option( 'hs_seo_title_article', '{title} | HackersShikkhok' ) ); ?>" class="regular-text" style="width:100%;" />
                             <p class="description">Variables: <code>{title}</code>, <code>{site_name}</code></p>
                         </td>
                     </tr>

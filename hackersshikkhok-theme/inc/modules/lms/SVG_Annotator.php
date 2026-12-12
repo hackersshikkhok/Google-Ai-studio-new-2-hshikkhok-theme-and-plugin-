@@ -67,7 +67,7 @@ final class SVG_Annotator {
 <div class="hs-svg-container" style="background:#0a0e17;border:1px solid #00f5d4;border-radius:14px;padding:20px;margin:20px 0;position:relative;overflow:hidden;box-shadow:0 0 25px rgba(0,245,212,0.15);">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;border-bottom:1px solid #1e293b;padding-bottom:10px;">
         <span style="color:#00f5d4;font-family:monospace;font-size:13px;font-weight:700;">📐 DEFENSIVE ARCHITECTURE DIAGRAM</span>
-        <span style="background:#ff3366;color:#ffffff;font-size:11px;font-weight:bold;padding:2px 8px;border-radius:4px;font-family:monospace;">RED ARROWS: CRITICAL DEFENSE POINTS</span>
+        <span style="color:#ff6b8b;font-size:11px;font-weight:700;font-family:monospace;letter-spacing:0.04em;">RED ARROWS · CRITICAL CHECKPOINT</span>
     </div>
     <svg viewBox="0 0 900 420" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block;">
         <defs>
@@ -109,10 +109,7 @@ final class SVG_Annotator {
         <g transform="translate(40, 90)">
             <rect width="200" height="150" rx="10" fill="#111827" stroke="#374151" stroke-width="2" />
             <rect width="200" height="32" rx="10" fill="#1f2937" />
-            <circle cx="20" cy="16" r="5" fill="#ef4444" />
-            <circle cx="36" cy="16" r="5" fill="#f59e0b" />
-            <circle cx="52" cy="16" r="5" fill="#10b981" />
-            <text x="80" y="21" fill="#9ca3af" font-family="monospace" font-size="11">CLIENT INPUT</text>
+            <text x="16" y="21" fill="#9ca3af" font-family="monospace" font-size="11" font-weight="bold">CLIENT INPUT</text>
             
             <text x="15" y="60" fill="#e5e7eb" font-family="monospace" font-size="12" font-weight="bold">User Login Payload:</text>
             <rect x="15" y="70" width="170" height="28" rx="5" fill="#030712" stroke="#4b5563" />
@@ -208,7 +205,7 @@ SVG;
 <div class="hs-svg-container" style="background:#0a0e17;border:1px solid #7c3aed;border-radius:14px;padding:20px;margin:20px 0;position:relative;overflow:hidden;box-shadow:0 0 25px rgba(124,58,237,0.15);">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;border-bottom:1px solid #1e293b;padding-bottom:10px;">
         <span style="color:#a78bfa;font-family:monospace;font-size:13px;font-weight:700;">📐 CRYPTOGRAPHIC TOKEN VERIFICATION</span>
-        <span style="background:#ff3366;color:#ffffff;font-size:11px;font-weight:bold;padding:2px 8px;border-radius:4px;font-family:monospace;">RED ARROWS: TAMPERING CHECK</span>
+        <span style="color:#ff6b8b;font-size:11px;font-weight:700;font-family:monospace;letter-spacing:0.04em;">RED ARROWS · TAMPERING CHECK</span>
     </div>
     <svg viewBox="0 0 900 400" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block;">
         <defs>
@@ -282,7 +279,7 @@ SVG;
 <div class="hs-svg-container" style="background:#0a0e17;border:1px solid #10b981;border-radius:14px;padding:20px;margin:20px 0;position:relative;overflow:hidden;box-shadow:0 0 25px rgba(16,185,129,0.15);">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;border-bottom:1px solid #1e293b;padding-bottom:10px;">
         <span style="color:#34d399;font-family:monospace;font-size:13px;font-weight:700;">📐 NETWORK TOPOLOGY DEFENSE</span>
-        <span style="background:#ff3366;color:#ffffff;font-size:11px;font-weight:bold;padding:2px 8px;border-radius:4px;font-family:monospace;">RED ARROWS: SEGREGATION BARRIERS</span>
+        <span style="color:#ff6b8b;font-size:11px;font-weight:700;font-family:monospace;letter-spacing:0.04em;">RED ARROWS · SEGREGATION BARRIERS</span>
     </div>
     <svg viewBox="0 0 900 380" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block;">
         <defs>
@@ -355,7 +352,7 @@ SVG;
 <div class="hs-svg-container" style="background:#0a0e17;border:1px solid #f59e0b;border-radius:14px;padding:20px;margin:20px 0;position:relative;overflow:hidden;box-shadow:0 0 25px rgba(245,158,11,0.15);">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;border-bottom:1px solid #1e293b;padding-bottom:10px;">
         <span style="color:#fbbf24;font-family:monospace;font-size:13px;font-weight:700;">📐 CLIENT-SIDE SCRIPT INJECTION DEFENSE</span>
-        <span style="background:#ff3366;color:#ffffff;font-size:11px;font-weight:bold;padding:2px 8px;border-radius:4px;font-family:monospace;">RED ARROWS: SANITIZATION BARRIER</span>
+        <span style="color:#ff6b8b;font-size:11px;font-weight:700;font-family:monospace;letter-spacing:0.04em;">RED ARROWS · SANITIZATION BARRIER</span>
     </div>
     <svg viewBox="0 0 900 360" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block;">
         <defs>

@@ -1036,7 +1036,7 @@ final class VisualAssetFactory {
     }
 
     /**
-     * Build a crisp, zero-HTTP Inline SVG Architecture Flowchart (< 2.5KB).
+     * Build a crisp, zero-HTTP Light/Dark Adaptive Inline SVG Architecture Flowchart (< 2.5KB).
      */
     public static function build_inline_svg_diagram( string $diagram_title, array $steps, string $accent = '#10B981' ): string {
         $steps = array_values( array_filter( array_map( static function ( string $s ): string {
@@ -1061,8 +1061,8 @@ final class VisualAssetFactory {
             $x     = 24 + ( $i * ( $box_w + $gap ) );
             $label = esc_html( $steps[ $i ] );
             $nodes_svg .= sprintf(
-                '<g><rect x="%d" y="44" width="%d" height="58" rx="10" fill="rgba(15,23,42,0.92)" stroke="%s" stroke-width="1.6"/>' .
-                '<text x="%d" y="78" text-anchor="middle" fill="#F8FAFC" font-size="12.5" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">%s</text></g>',
+                '<g><rect class="hs-svg-node" x="%d" y="44" width="%d" height="58" rx="10" fill="#FFFFFF" stroke="%s" stroke-width="1.6"/>' .
+                '<text class="hs-svg-ink" x="%d" y="78" text-anchor="middle" fill="#0F172A" font-size="12.5" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">%s</text></g>',
                 $x,
                 $box_w,
                 $acc,
@@ -1087,9 +1087,10 @@ final class VisualAssetFactory {
         }
 
         return sprintf(
-            '<figure class="hs-art-diagram"><svg viewBox="0 0 %d 126" width="100%%" height="auto" role="img" aria-label="%s" xmlns="http://www.w3.org/2000/svg">' .
-            '<rect width="%d" height="126" rx="14" fill="#0B1120" stroke="#1E293B" stroke-width="1.2"/>' .
-            '<text x="24" y="26" fill="%s" font-size="11.5" font-weight="800" font-family="ui-monospace,monospace">ARCHITECTURE FLOW · %s</text>%s</svg></figure>',
+            '<figure class="hs-art-diagram"><svg viewBox="0 0 %d 126" width="%d" height="126" style="display:block;width:100%%;max-width:100%%;height:auto;" role="img" aria-label="%s" xmlns="http://www.w3.org/2000/svg">' .
+            '<rect class="hs-svg-canvas" width="%d" height="126" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>' .
+            '<text class="hs-svg-accent" x="24" y="26" fill="%s" font-size="11.5" font-weight="800" font-family="ui-monospace,monospace">ARCHITECTURE FLOW · %s</text>%s</svg></figure>',
+            $total_w,
             $total_w,
             esc_attr( $title ),
             $total_w,
@@ -1100,7 +1101,7 @@ final class VisualAssetFactory {
     }
 
     /**
-     * Build a responsive Inline SVG Benchmark / Metric Bar Chart Graphic (< 2.5KB) for deep articles & reviews.
+     * Build a responsive Light/Dark Adaptive Inline SVG Benchmark / Metric Bar Chart Graphic (< 2.5KB).
      *
      * @param string                         $chart_title
      * @param array<int,array<string,mixed>> $bars [ ['label' => '...', 'score' => 88] ]
@@ -1132,10 +1133,10 @@ final class VisualAssetFactory {
             $y     = 48 + ( $idx * $row_h );
             $bar_w = (int) round( 380 * ( $item['score'] / 100 ) );
             $rows_svg .= sprintf(
-                '<text x="24" y="%d" fill="#E2E8F0" font-size="12" font-weight="700" font-family="ui-monospace,monospace">%s</text>' .
-                '<rect x="250" y="%d" width="380" height="14" rx="7" fill="#1E293B"/>' .
-                '<rect x="250" y="%d" width="%d" height="14" rx="7" fill="%s"/>' .
-                '<text x="646" y="%d" fill="%s" font-size="12" font-weight="800" font-family="ui-monospace,monospace">%d%%</text>',
+                '<text class="hs-svg-ink" x="24" y="%d" fill="#0F172A" font-size="12" font-weight="700" font-family="ui-monospace,monospace">%s</text>' .
+                '<rect class="hs-svg-track" x="250" y="%d" width="380" height="14" rx="7" fill="#E2E8F0"/>' .
+                '<rect class="hs-svg-bar" x="250" y="%d" width="%d" height="14" rx="7" fill="%s"/>' .
+                '<text class="hs-svg-accent" x="646" y="%d" fill="%s" font-size="12" font-weight="800" font-family="ui-monospace,monospace">%d%%</text>',
                 $y + 11,
                 esc_html( $item['label'] ),
                 $y,
@@ -1149,9 +1150,11 @@ final class VisualAssetFactory {
         }
 
         return sprintf(
-            '<figure class="hs-art-diagram"><svg viewBox="0 0 %d %d" width="100%%" height="auto" role="img" aria-label="%s" xmlns="http://www.w3.org/2000/svg">' .
-            '<rect width="%d" height="%d" rx="14" fill="#0B1120" stroke="#1E293B" stroke-width="1.2"/>' .
-            '<text x="24" y="28" fill="%s" font-size="11.5" font-weight="800" font-family="ui-monospace,monospace">BENCHMARK &amp; METRIC MATRIX · %s</text>%s</svg></figure>',
+            '<figure class="hs-art-diagram"><svg viewBox="0 0 %d %d" width="%d" height="%d" style="display:block;width:100%%;max-width:100%%;height:auto;" role="img" aria-label="%s" xmlns="http://www.w3.org/2000/svg">' .
+            '<rect class="hs-svg-canvas" width="%d" height="%d" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>' .
+            '<text class="hs-svg-accent" x="24" y="28" fill="%s" font-size="11.5" font-weight="800" font-family="ui-monospace,monospace">BENCHMARK &amp; METRIC MATRIX · %s</text>%s</svg></figure>',
+            $w,
+            $h,
             $w,
             $h,
             esc_attr( $title ),
@@ -1164,7 +1167,7 @@ final class VisualAssetFactory {
     }
 
     /**
-     * Build a 3-pillar visual matrix card SVG for checklists, comparison breakdowns, or decision tiers.
+     * Build a Light/Dark Adaptive 3-pillar visual matrix card SVG for checklists, comparison breakdowns, or decision tiers.
      *
      * @param string                         $title
      * @param array<int,array<string,string>> $cards [ ['tag' => '...', 'title' => '...', 'note' => '...'] ]
@@ -1196,10 +1199,10 @@ final class VisualAssetFactory {
         foreach ( $clean as $i => $item ) {
             $x = 24 + ( $i * ( $cw + $gap ) );
             $cards_svg .= sprintf(
-                '<rect x="%d" y="44" width="%d" height="86" rx="10" fill="#111C33" stroke="#1E293B" stroke-width="1.2"/>' .
-                '<text x="%d" y="64" fill="%s" font-size="10.5" font-weight="800" font-family="ui-monospace,monospace">%s</text>' .
-                '<text x="%d" y="88" fill="#F8FAFC" font-size="13" font-weight="800" font-family="ui-sans-serif,system-ui,sans-serif">%s</text>' .
-                '<text x="%d" y="110" fill="#94A3B8" font-size="11" font-family="ui-sans-serif,system-ui,sans-serif">%s</text>',
+                '<rect class="hs-svg-node" x="%d" y="44" width="%d" height="86" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>' .
+                '<text class="hs-svg-accent" x="%d" y="64" fill="%s" font-size="10.5" font-weight="800" font-family="ui-monospace,monospace">%s</text>' .
+                '<text class="hs-svg-ink" x="%d" y="88" fill="#0F172A" font-size="13" font-weight="800" font-family="ui-sans-serif,system-ui,sans-serif">%s</text>' .
+                '<text class="hs-svg-muted" x="%d" y="110" fill="#475569" font-size="11" font-family="ui-sans-serif,system-ui,sans-serif">%s</text>',
                 $x,
                 $cw,
                 $x + 14,
@@ -1213,9 +1216,10 @@ final class VisualAssetFactory {
         }
 
         return sprintf(
-            '<figure class="hs-art-diagram"><svg viewBox="0 0 %d 148" width="100%%" height="auto" role="img" aria-label="%s" xmlns="http://www.w3.org/2000/svg">' .
-            '<rect width="%d" height="148" rx="14" fill="#0B1120" stroke="#1E293B" stroke-width="1.2"/>' .
-            '<text x="24" y="27" fill="%s" font-size="11.5" font-weight="800" font-family="ui-monospace,monospace">VISUAL SNAPSHOT · %s</text>%s</svg></figure>',
+            '<figure class="hs-art-diagram"><svg viewBox="0 0 %d 148" width="%d" height="148" style="display:block;width:100%%;max-width:100%%;height:auto;" role="img" aria-label="%s" xmlns="http://www.w3.org/2000/svg">' .
+            '<rect class="hs-svg-canvas" width="%d" height="148" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>' .
+            '<text class="hs-svg-accent" x="24" y="27" fill="%s" font-size="11.5" font-weight="800" font-family="ui-monospace,monospace">VISUAL SNAPSHOT · %s</text>%s</svg></figure>',
+            $w,
             $w,
             esc_attr( $t_str ),
             $w,

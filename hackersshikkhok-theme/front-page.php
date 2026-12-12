@@ -944,7 +944,7 @@ if ( class_exists( '\HackersShikkhok\Theme\Modules\Monetization\AdSenseAutomatio
         var renderMedia = (variant !== 'compact' && variant !== 'minimal') || usesSpotlight;
 
         var mediaInner = p.thumb
-            ? '<img src="' + esc(p.thumb) + '" alt="' + esc(p.title) + '" loading="lazy" decoding="async" />'
+            ? '<img src="' + esc(p.thumb) + '" alt="' + esc(p.title) + '" width="1200" height="630" loading="lazy" decoding="async" />'
             : '<div class="hs-card__thumb-fallback"><span class="hs-card__thumb-fallback-icon" aria-hidden="true">' + esc(catIcon) + '</span><span class="hs-card__thumb-fallback-label">' + esc(catName) + '</span></div>';
 
         var mediaCls = 'hs-card__media' + ((variant === 'compact' || variant === 'minimal') ? ' hs-card__media--spotlight-only' : '');

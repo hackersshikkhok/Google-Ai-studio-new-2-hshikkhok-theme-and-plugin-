@@ -2347,7 +2347,7 @@ final class ControlCenter {
                 </div>
             </div>
 
-            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(360px, 1fr)); gap:16px; margin-bottom:20px;">
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap:16px; margin-bottom:20px;">
                 <div style="background:#0b1120; border:1px solid #1e293b; border-radius:12px; padding:20px;">
                     <h2 style="color:#00f5d4; margin:0 0 10px; font-size:16px;">⏱ Automated Daily SEO Drip Scheduler (WP-Cron)</h2>
                     <p style="color:#94a3b8; font-size:12.5px; margin:0 0 14px;">Gradually publishes new tools daily, clears XML sitemaps, updates <code>/llms.txt</code>, and pings IndexNow automatically.</p>
@@ -2506,12 +2506,12 @@ final class ControlCenter {
         }
         global $wpdb;
 
-        $posts_count     = (int) wp_count_posts( 'post' )->publish + (int) wp_count_posts( 'tutorials' )->publish;
-        $pending_posts   = (int) wp_count_posts( 'post' )->pending + (int) wp_count_posts( 'tools' )->pending;
-        $qa_count        = (int) wp_count_posts( 'hs_question' )->publish;
-        $courses_count   = (int) wp_count_posts( 'hs_course' )->publish;
+        $posts_count     = (int) ( wp_count_posts( 'post' )->publish ?? 0 ) + (int) ( wp_count_posts( 'tutorials' )->publish ?? 0 );
+        $pending_posts   = (int) ( wp_count_posts( 'post' )->pending ?? 0 ) + (int) ( wp_count_posts( 'tools' )->pending ?? 0 );
+        $qa_count        = (int) ( wp_count_posts( 'hs_question' )->publish ?? 0 );
+        $courses_count   = (int) ( wp_count_posts( 'hs_course' )->publish ?? 0 );
         $users_count     = (int) ( count_users()['total_users'] ?? 0 );
-        $comments_count  = (int) wp_count_comments()->approved;
+        $comments_count  = (int) ( wp_count_comments()->approved ?? 0 );
         $certs_table     = $wpdb->prefix . 'hs_certificates';
         $certs_issued    = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $certs_table ) ) ? (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$certs_table}" ) : 0;
         $tools_stats     = class_exists( UniversalToolRegistry::class )
@@ -2578,7 +2578,7 @@ final class ControlCenter {
                 <p style="color:#94a3b8; margin:0; font-size:13px;">Manage site caching, regenerate 1200×630 social preview cards for Facebook/TikTok/WhatsApp, and inspect live meta tags.</p>
             </div>
             <?php echo $msg; ?>
-            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:18px; margin-bottom:20px;">
+            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 300px),1fr)); gap:18px; margin-bottom:20px;">
                 <div style="background:#0b1120; padding:24px; border-radius:14px; border:1px solid #1e293b; text-align:center;">
                     <form method="post" action="">
                         <?php wp_nonce_field( 'hs_purge_cache_nonce' ); ?>
@@ -2614,10 +2614,12 @@ final class ControlCenter {
                 <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px;">
                     <?php
                     $hubs = array(
-                        'Homepage'     => home_url( '/wp-content/themes/hackersshikkhok-theme/assets/images/og-preview.png' ),
-                        'Tools Center' => rest_url( 'hackersshikkhok/v1/og/hub/tools' ),
-                        'Courses Hub'  => rest_url( 'hackersshikkhok/v1/og/hub/courses' ),
-                        'Forum Center' => rest_url( 'hackersshikkhok/v1/og/hub/forum' ),
+                        'Homepage'       => home_url( '/wp-content/themes/hackersshikkhok-theme/assets/images/og-preview.png' ),
+                        'Tools Center'   => rest_url( 'hackersshikkhok/v1/og/hub/tools' ),
+                        'Courses Hub'    => rest_url( 'hackersshikkhok/v1/og/hub/courses' ),
+                        'Forum Center'   => rest_url( 'hackersshikkhok/v1/og/hub/forum' ),
+                        'Categories Dir' => rest_url( 'hackersshikkhok/v1/og/hub/categories' ),
+                        'Tech News Hub'  => rest_url( 'hackersshikkhok/v1/og/hub/news' ),
                     );
                     foreach ( $hubs as $label => $img_src ) :
                     ?>
@@ -2691,7 +2693,7 @@ final class ControlCenter {
                 $notice_html = '<div class="notice notice-success is-dismissible"><p><strong>✓ Saved Image SEO Studio overrides, auto-featured-image rule, and term thumbnails! Fresh 1200×630 cards are active immediately.</strong></p></div>';
             } elseif ( 'rebuild_social_cache' === $action ) {
                 $removed = SocialShareImageEngine::invalidate_all_cache();
-                $notice_html = '<div class="notice notice-success is-dismissible"><p><strong>✓ Cleared ' . (int) $removed . ' cached PNG social cards. Every URL will render a crisp v2 card on next request or share.</strong></p></div>';
+                $notice_html = '<div class="notice notice-success is-dismissible"><p><strong>✓ Cleared ' . (int) $removed . ' cached PNG social cards. Every URL will render a crisp v3 card on next request or share.</strong></p></div>';
             }
         }
 
@@ -2781,7 +2783,7 @@ final class ControlCenter {
             <?php echo $notice_html; ?>
 
             <!-- 1-Click Missing Featured Image Backfill + Validation Tools -->
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;margin-bottom:20px;">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%, 300px),1fr));gap:16px;margin-bottom:20px;">
                 <div style="background:#0b1120;border:1px solid #1e293b;border-radius:14px;padding:20px;">
                     <h2 style="color:#00f5d4;margin:0 0 8px;font-size:16px;">⚡ 1-Click Missing Featured Image Backfill</h2>
                     <p style="color:#94a3b8;font-size:12.5px;margin:0 0 12px;">Generates real bespoke WordPress Media Library Featured Images (<code>_thumbnail_id</code>) for every published Post, Course, Q&amp;A, Review &amp; Price that currently lacks one.</p>

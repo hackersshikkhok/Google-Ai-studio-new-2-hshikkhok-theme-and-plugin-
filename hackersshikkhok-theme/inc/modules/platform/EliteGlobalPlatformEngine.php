@@ -20,6 +20,105 @@ final class EliteGlobalPlatformEngine {
             return;
         }
         self::$registered = true;
+        add_action( 'rest_api_init', array( self::class, 'register_rest_routes' ) );
+    }
+
+    public static function register_rest_routes(): void {
+        register_rest_route( 'hackersshikkhok/v1', '/contact/submit', array(
+            'methods'             => 'POST',
+            'permission_callback' => '__return_true',
+            'callback'            => array( self::class, 'handle_contact_submission' ),
+        ) );
+    }
+
+    public static function handle_contact_submission( \WP_REST_Request $request ): \WP_REST_Response {
+        // Silent honeypot check for spam bots
+        $honeypot = trim( (string) $request->get_param( 'website' ) );
+        if ( '' !== $honeypot ) {
+            return new \WP_REST_Response( array(
+                'success' => true,
+                'message' => 'Thank you. Your inquiry has been received.',
+            ), 200 );
+        }
+
+        // IP-based transient rate limit (max 3 submissions per 10 minutes)
+        $ip_raw   = sanitize_text_field( wp_unslash( (string) ( $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0' ) ) );
+        $rl_key   = 'hs_contact_rl_' . md5( $ip_raw );
+        $rl_count = (int) get_transient( $rl_key );
+        if ( $rl_count >= 3 ) {
+            return new \WP_REST_Response( array(
+                'success' => false,
+                'error'   => 'Too many contact requests from this network. Please try again in 10 minutes.',
+            ), 429 );
+        }
+
+        $name    = sanitize_text_field( (string) $request->get_param( 'name' ) );
+        $email   = sanitize_email( (string) $request->get_param( 'email' ) );
+        $topic   = sanitize_text_field( (string) ( $request->get_param( 'topic' ) ?: 'General Inquiry' ) );
+        $message = sanitize_textarea_field( (string) $request->get_param( 'message' ) );
+
+        if ( mb_strlen( $name ) < 2 || mb_strlen( $name ) > 120 ) {
+            return new \WP_REST_Response( array( 'success' => false, 'error' => 'Please enter your name (2–120 characters).' ), 400 );
+        }
+        if ( ! is_email( $email ) ) {
+            return new \WP_REST_Response( array( 'success' => false, 'error' => 'Please provide a valid email address.' ), 400 );
+        }
+        if ( mb_strlen( $message ) < 12 || mb_strlen( $message ) > 4000 ) {
+            return new \WP_REST_Response( array( 'success' => false, 'error' => 'Message must be between 12 and 4,000 characters.' ), 400 );
+        }
+
+        set_transient( $rl_key, $rl_count + 1, 10 * MINUTE_IN_SECONDS );
+
+        $allowed_topics = array( 'General Support', 'Course & Certificate Help', 'Security Disclosure / Bug Report', 'Editorial Correction / DMCA', 'Partnership & Advertising' );
+        if ( ! in_array( $topic, $allowed_topics, true ) ) {
+            $topic = 'General Inquiry';
+        }
+
+        $inquiries = get_option( 'hs_contact_inquiries', array() );
+        if ( ! is_array( $inquiries ) ) {
+            $inquiries = array();
+        }
+        $ticket_id = 'HS-' . strtoupper( wp_generate_password( 6, false, false ) );
+        array_unshift( $inquiries, array(
+            'ticket_id'   => $ticket_id,
+            'name'        => $name,
+            'email'       => $email,
+            'topic'       => $topic,
+            'message'     => wp_html_excerpt( $message, 1500, '...' ),
+            'submitted'   => gmdate( 'c' ),
+            'remote_hash' => substr( md5( $ip_raw ), 0, 12 ),
+        ) );
+        update_option( 'hs_contact_inquiries', array_slice( $inquiries, 0, 100 ), false );
+
+        $recipients = array_values( array_unique( array_filter( array(
+            (string) get_option( 'admin_email', '' ),
+            'hshikkhok@gmail.com',
+        ), 'is_email' ) ) );
+
+        $subject = sprintf( '[HackersShikkhok %s] %s — from %s', $ticket_id, $topic, $name );
+        $body    = sprintf(
+            "Reference ID: %s\nSender: %s <%s>\nTopic: %s\nSubmitted (UTC): %s\n\nMessage:\n%s\n",
+            $ticket_id,
+            $name,
+            $email,
+            $topic,
+            gmdate( 'Y-m-d H:i:s' ),
+            $message
+        );
+        $headers = array(
+            'Content-Type: text/plain; charset=UTF-8',
+            'Reply-To: ' . $name . ' <' . $email . '>',
+        );
+
+        if ( ! empty( $recipients ) ) {
+            @wp_mail( $recipients, $subject, $body, $headers ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+        }
+
+        return new \WP_REST_Response( array(
+            'success'   => true,
+            'ticket_id' => $ticket_id,
+            'message'   => "Dispatch recorded ({$ticket_id}). Our team responds to verified inquiries within 24–48 business hours.",
+        ), 200 );
     }
 
     public static function ensure_elite_footer_pages_exist(): void {
@@ -55,8 +154,8 @@ final class EliteGlobalPlatformEngine {
                 'template' => 'page-desktop.php',
             ],
             'dashboard' => [
-                'title' => 'Student Portal & Wallet Dashboard',
-                'content' => '<p>Track your enrolled courses, CTF submissions, wallet ledger, and certificates.</p>',
+                'title' => 'Student Learning Portal & Activity Dashboard',
+                'content' => '<p>Track your enrolled courses, CTF submissions, activity points ledger, and verified certificates.</p>',
                 'template' => 'page-dashboard.php',
             ],
             'services' => [
@@ -105,28 +204,34 @@ final class EliteGlobalPlatformEngine {
                 'template' => 'page-dmca.php',
             ],
             'cookie-policy' => [
-                'title' => 'Cookie Policy',
-                'content' => '<h1>Cookie Policy</h1><p>This is the Cookie Policy for HackersShikkhok.com. Cookies are used to store information including visitors preferences...</p>'
+                'title' => 'Cookie Policy & Browser Storage',
+                'content' => '<h1>Cookie Policy</h1><p>This is the Cookie Policy for HackersShikkhok.com. Essential functional storage and Google AdSense disclosures.</p>',
+                'template' => 'page-cookie-policy.php',
             ],
             'editorial-guidelines' => [
-                'title' => 'Editorial Guidelines',
-                'content' => '<h1>Editorial Guidelines</h1><p>Our commitment at HackersShikkhok.com is to provide 100% original, rigorous, and fact-checked cybersecurity, coding, and WordPress tutorials.</p>'
+                'title' => 'Editorial Guidelines & Corrections Policy',
+                'content' => '<h1>Editorial Guidelines</h1><p>Our commitment at HackersShikkhok.com is to provide 100% original, rigorous, and fact-checked cybersecurity, coding, and WordPress tutorials.</p>',
+                'template' => 'page-editorial-guidelines.php',
             ],
             'affiliate-disclosure' => [
                 'title' => 'Affiliate & Advertising Disclosure',
-                'content' => '<h1>Affiliate & Advertising Disclosure</h1><p>HackersShikkhok.com is supported by contextual advertisements, Google AdSense, and occasional curated affiliate recommendations.</p>'
+                'content' => '<h1>Affiliate & Advertising Disclosure</h1><p>HackersShikkhok.com is supported by contextual advertisements, Google AdSense, and transparent editorial standards.</p>',
+                'template' => 'page-editorial-guidelines.php',
             ],
             'contact-us' => [
-                'title' => 'Contact Us',
-                'content' => '<h1>Contact Us</h1><p>Have questions, security bug reports, or partnership inquiries? Get in touch with the HackersShikkhok team at hshikkhok@gmail.com.</p>'
+                'title' => 'Contact Us & Support Dispatch',
+                'content' => '<h1>Contact Us</h1><p>Have questions, security bug reports, or partnership inquiries? Get in touch with the HackersShikkhok team at hshikkhok@gmail.com.</p>',
+                'template' => 'page-contact-us.php',
             ],
             'about-us' => [
-                'title' => 'About Us',
-                'content' => '<h1>About Us</h1><p>HackersShikkhok.com is the ultimate premier platform for Cybersecurity Education, Ethical Hacking, Coding Tutorials, WordPress Development, and Interactive Developer Tools, connected with the official YouTube brand HackersShikkhok.</p>'
+                'title' => 'About HackersShikkhok & Mission',
+                'content' => '<h1>About Us</h1><p>HackersShikkhok.com is an independent platform for Cybersecurity Education, Defensive Coding Tutorials, and In-Browser Developer Tools.</p>',
+                'template' => 'page-about-us.php',
             ],
             'security-bounty' => [
                 'title' => 'Security & Bug Bounty',
-                'content' => '<h1>Security & Bug Bounty Program</h1><p>We take web security very seriously. If you discover a vulnerability on our platform, please report it responsibly through our secure disclosure program.</p>'
+                'content' => '<h1>Security & Bug Bounty Program</h1><p>We take web security very seriously. If you discover a vulnerability on our platform, please report it responsibly through our Contact Dispatch.</p>',
+                'template' => 'page-contact-us.php',
             ],
             'sitemap' => [
                 'title' => 'Complete Platform Sitemap',

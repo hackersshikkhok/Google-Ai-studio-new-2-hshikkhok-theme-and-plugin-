@@ -4893,10 +4893,9 @@ html[data-theme="dark"] .hs-sec-head-count--academy {
     padding: 3px 8px;
   }
   .hs-hero-quick-links {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding-bottom: 2px;
+    flex-wrap: wrap;
+    overflow-x: visible;
+    gap: 6px;
   }
   .hs-hero-quick-links::-webkit-scrollbar {
     display: none;

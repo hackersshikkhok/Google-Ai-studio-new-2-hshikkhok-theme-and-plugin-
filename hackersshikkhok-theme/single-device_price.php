@@ -150,14 +150,17 @@ while ( have_posts() ) :
                     </div>
                 </section>
 
-                <article class="entry-content hs-price-content hs-surface-card" style="padding:clamp(18px, 3vw, 32px); margin-bottom:24px; font-size:16px; line-height:1.8;">
+                <article class="entry-content hs-price-content hs-article-body hs-surface-card" style="padding:clamp(18px, 3vw, 32px); margin-bottom:24px; font-size:16px; line-height:1.8;">
                     <h2 style="color:var(--hs-text-main); font-size:1.3rem; font-weight:800; margin-top:0;">
                         <?php echo esc_html( $device_name ); ?> Price &amp; Market Analysis in Bangladesh
                     </h2>
                     <?php the_content(); ?>
 
                     <div class="hs-surface-sub" style="margin-top:22px; border-left:4px solid var(--hs-platform-tools);">
-                        <strong style="color:var(--hs-platform-tools); font-size:13.5px;">🔍 Price Verification Policy:</strong>
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                            <strong style="color:var(--hs-platform-tools); font-size:13.5px;">🔍 Price Verification Policy:</strong>
+                            <a href="<?php echo esc_url( home_url( '/editorial-guidelines/' ) ); ?>" style="font-size:11.5px; font-weight:700; color:var(--hs-platform-editorial); text-decoration:none;">Editorial Guidelines ➔</a>
+                        </div>
                         <p style="color:var(--hs-text-muted); font-size:13px; margin:6px 0 0; line-height:1.6;">
                             HackersShikkhok regularly verifies pricing across authorized showrooms, official brand stores, and trusted retailers in Bangladesh.
                         </p>

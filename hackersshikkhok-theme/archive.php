@@ -151,7 +151,7 @@ $total_pages = $archive_query ? (int) $archive_query->max_num_pages : (int) $wp_
                             Explore our Academic Faculties or launch our Verified Browser Tools Lab below.
                         </p>
                         <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
-                            <a href="<?php echo esc_url( home_url( '/academy/' ) ); ?>" class="hs-btn-pillar hs-btn-pillar--academy">🎓 Explore Academy</a>
+                            <a href="<?php echo esc_url( home_url( '/courses/' ) ); ?>" class="hs-btn-pillar hs-btn-pillar--academy">🎓 Explore Academy</a>
                             <a href="<?php echo esc_url( home_url( '/tools/' ) ); ?>" class="hs-btn-pillar hs-btn-pillar--tools">⚡ Verified Tools</a>
                             <a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="hs-btn-ghost">🏠 Home</a>
                         </div>

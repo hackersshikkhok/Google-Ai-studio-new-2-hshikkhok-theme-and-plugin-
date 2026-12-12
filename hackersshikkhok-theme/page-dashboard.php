@@ -33,7 +33,7 @@ if ( ! $is_logged_in ) : ?>
     <main id="primary" class="hs-dashboard-page" style="background:var(--hs-bg); color:var(--hs-text-main); min-height:80vh; padding:48px 16px;">
         <div style="max-width:620px; margin:0 auto; background:var(--hs-card-bg); border:1px solid var(--hs-border-line); border-radius:20px; padding:36px; text-align:center; box-shadow:var(--hs-shadow-card);">
             <div style="font-size:44px; margin-bottom:12px;">🛡️</div>
-            <h1 style="margin:0 0 10px; font-size:1.8rem; color:var(--hs-text-main);">Operative Dashboard</h1>
+            <h1 style="margin:0 0 10px; font-size:1.8rem; color:var(--hs-text-main);">Member Dashboard</h1>
             <p style="color:var(--hs-text-muted); font-size:14px; line-height:1.6; margin:0 0 24px;">
                 Sign in to manage your published articles, Q&amp;A topics &amp; answers, enrolled Academy courses, bookmarks, notifications, wallet ledger, and researcher profile.
             </p>
@@ -264,7 +264,7 @@ if ( ! in_array( $active_tab, $valid_tabs, true ) ) {
         <nav class="hs-breadcrumbs" aria-label="Breadcrumb" style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--hs-text-muted); margin-bottom:20px; font-family:var(--font-mono);">
             <a href="<?php echo esc_url( home_url( '/' ) ); ?>" style="color:var(--hs-accent-primary); text-decoration:none;">Home</a>
             <span>/</span>
-            <span style="color:var(--hs-text-main); font-weight:700;">Operative Dashboard</span>
+            <span style="color:var(--hs-text-main); font-weight:700;">Member Dashboard</span>
         </nav>
 
         <!-- Profile Header Card -->
@@ -334,7 +334,7 @@ if ( ! in_array( $active_tab, $valid_tabs, true ) ) {
 
         <!-- TAB 1: OVERVIEW -->
         <div class="hs-dash-tab-content" id="tab-overview" style="<?php echo ( 'overview' === $active_tab ) ? 'display:block;' : 'display:none;'; ?>">
-            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:16px; margin-bottom:24px;">
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap:16px; margin-bottom:24px;">
                 <div style="background:var(--hs-card-bg); border:1px solid var(--hs-border-line); border-radius:16px; padding:20px; box-shadow:var(--hs-shadow-card);">
                     <span style="font-size:11px; font-weight:700; color:var(--hs-text-muted); text-transform:uppercase;">Wallet Balance</span>
                     <div class="hs-tabular" style="font-size:1.8rem; font-weight:900; color:var(--hs-platform-tools, #0D9488); margin-top:6px;">BDT <?php echo number_format( $balance, 2 ); ?></div>
@@ -481,7 +481,7 @@ if ( ! in_array( $active_tab, $valid_tabs, true ) ) {
                     <?php if ( empty( $my_courses ) ) : ?>
                         <p style="color:var(--hs-text-muted); font-size:13px; margin:0;">You are not enrolled in any courses yet. Browse the <a href="<?php echo esc_url( home_url( '/academy/' ) ); ?>" style="color:var(--hs-platform-academy, #4F46E5);">Cyber Academy</a> to start learning.</p>
                     <?php else : ?>
-                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:16px;">
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap:16px;">
                             <?php foreach ( $my_courses as $c ) : ?>
                                 <div style="background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); border-radius:14px; padding:18px;">
                                     <span style="font-size:11px; color:var(--hs-platform-community, #D97706); font-family:var(--font-mono); font-weight:800;"><?php echo esc_html( $c['level'] ); ?></span>
@@ -505,7 +505,7 @@ if ( ! in_array( $active_tab, $valid_tabs, true ) ) {
                     <?php if ( empty( $my_certificates ) ) : ?>
                         <p style="color:var(--hs-text-muted); font-size:13px; margin:0;">Complete 100% of a course's lessons and pass its module quiz to earn a cryptographically signed certificate.</p>
                     <?php else : ?>
-                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px;">
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap:14px;">
                             <?php foreach ( $my_certificates as $cert ) : ?>
                                 <div style="background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); border-radius:12px; padding:16px;">
                                     <div style="color:var(--hs-platform-tools, #0D9488); font-size:11px; font-family:var(--font-mono); font-weight:800;"><?php echo esc_html( (string) $cert['cert_code'] ); ?></div>
@@ -655,7 +655,7 @@ if ( ! in_array( $active_tab, $valid_tabs, true ) ) {
                 <p style="color:var(--hs-text-muted); font-size:13px; margin:0 0 20px;">Manage your public researcher profile, social links, and preferred voice reader.</p>
 
                 <?php if ( ! empty( $earned_badges ) ) : ?>
-                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:12px; margin-bottom:24px;">
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap:12px; margin-bottom:24px;">
                         <?php foreach ( $earned_badges as $bd ) : ?>
                             <div style="background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); border-radius:12px; padding:12px; display:flex; align-items:center; gap:10px;">
                                 <span style="font-size:24px;"><?php echo esc_html( $bd['icon'] ); ?></span>

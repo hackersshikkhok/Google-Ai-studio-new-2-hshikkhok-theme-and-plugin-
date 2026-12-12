@@ -156,6 +156,7 @@ final class ModuleBootstrap {
         self::safe_boot( 'NativeClassicEditorEngine', array( \HackersShikkhok\Theme\Modules\Platform\NativeClassicEditorEngine::class, 'register' ) );
         self::safe_boot( 'UserEcosystem', array( \HackersShikkhok\Theme\Modules\Platform\UserEcosystem::class, 'register' ) );
         self::safe_boot( 'MetricsManager', array( \HackersShikkhok\Theme\Modules\Platform\MetricsManager::class, 'register' ) );
+        self::safe_boot( 'EliteGlobalPlatformEngine', array( \HackersShikkhok\Theme\Modules\Platform\EliteGlobalPlatformEngine::class, 'register' ) );
 
         // 9. Admin-Only Modules
         if ( is_admin() ) {

@@ -441,7 +441,8 @@ $search_fallback_url    = home_url( '/?s=' );
                         <a class="dropdown-item hs-tap-red" role="menuitem" href="<?php echo esc_url( home_url( '/tools/' ) ); ?>">⚡ All Browser Tools</a>
                         <a class="dropdown-item hs-tap-red" role="menuitem" href="<?php echo esc_url( home_url( '/courses/' ) ); ?>">🎓 Academy Courses</a>
                         <a class="dropdown-item hs-tap-red" role="menuitem" href="<?php echo esc_url( home_url( '/forum/' ) ); ?>">💬 Q&amp;A Forum</a>
-                        <a class="dropdown-item hs-tap-red" role="menuitem" href="<?php echo esc_url( home_url( '/balance/' ) ); ?>">৳ Balance &amp; Rewards</a>
+                        <a class="dropdown-item hs-tap-red" role="menuitem" href="<?php echo esc_url( home_url( '/verify-certificate/' ) ); ?>">🏅 Verify Certificate</a>
+                        <a class="dropdown-item hs-tap-red" role="menuitem" href="<?php echo esc_url( home_url( '/editorial-guidelines/' ) ); ?>">🛡️ Editorial Standards</a>
                         <div class="hs-dropdown-divider" role="separator"></div>
                         <button type="button" id="hs-theme-toggle-btn" class="dropdown-item dropdown-item--btn hs-tap-red" role="menuitem" onclick="toggleHsColorTheme()">
                             <span id="hs-theme-toggle-icon" aria-hidden="true">🌙</span>
@@ -593,16 +594,21 @@ $search_fallback_url    = home_url( '/?s=' );
                     <span class="hs-subbar-yt-pill" aria-hidden="true">▶</span>
                     <span>YouTube</span>
                 </a>
+                <?php if ( $is_logged_in ) : ?>
                 <a href="<?php echo esc_url( home_url( '/balance/' ) ); ?>"
                    class="hs-subbar-balance-btn hs-tap-red <?php echo $is_balance_pg ? 'is-active' : ''; ?>"
                    title="View Balance &amp; Points Breakdown">
                     <span class="hs-taka-circle" aria-hidden="true">৳</span>
-                    <?php if ( $is_logged_in ) : ?>
-                        <span class="hs-balance-amount-txt hs-tabular">BDT <?php echo esc_html( number_format( $balance, 2 ) ); ?></span>
-                    <?php else : ?>
-                        <span class="hs-balance-amount-txt">BDT</span>
-                    <?php endif; ?>
+                    <span class="hs-balance-amount-txt hs-tabular">BDT <?php echo esc_html( number_format( $balance, 2 ) ); ?></span>
                 </a>
+                <?php else : ?>
+                <a href="<?php echo esc_url( home_url( '/verify-certificate/' ) ); ?>"
+                   class="hs-subbar-item hs-tap-red"
+                   title="Verify HackersShikkhok Academy Certificate">
+                    <span aria-hidden="true">🏅</span>
+                    <span>Verify Cert</span>
+                </a>
+                <?php endif; ?>
             </div>
         </div>
     </nav>

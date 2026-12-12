@@ -25,7 +25,7 @@ get_header();
         </div>
 
         <!-- 3 Pillars Grid -->
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:24px; margin-bottom:50px;">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap:24px; margin-bottom:50px;">
             <!-- Pillar 1 -->
             <div style="background:var(--hs-card-bg); border:1px solid var(--hs-border-line); border-radius:16px; padding:28px; box-shadow:var(--hs-shadow-card);">
                 <div style="font-size:30px; margin-bottom:12px;">👨‍💻</div>
@@ -66,7 +66,7 @@ get_header();
                 Complete the brief form below. Our senior cybersecurity advisory council responds within 24 business hours.
             </p>
 
-            <form action="mailto:support@hackersshikkhok.com" method="post" enctype="text/plain" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:16px;">
+            <form action="mailto:support@hackersshikkhok.com" method="post" enctype="text/plain" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap:16px;">
                 <div>
                     <label style="display:block; font-size:12px; color:var(--hs-text-main); font-weight:600; margin-bottom:6px;">Your Name *</label>
                     <input type="text" name="name" required placeholder="e.g. Alex Morgan" style="width:100%; box-sizing:border-box; padding:10px 14px; background:var(--hs-bg); border:1px solid var(--hs-border-line); border-radius:8px; color:var(--hs-text-main); font-size:13px;">

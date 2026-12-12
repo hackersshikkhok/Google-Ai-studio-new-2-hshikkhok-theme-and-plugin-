@@ -4,58 +4,83 @@
  * Description: AdSense, GDPR & CCPA compliant privacy policy with browser sandbox zero-telemetry guarantee.
  * Package: HackersShikkhok Theme
  */
-
 declare(strict_types=1);
+
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
 
 get_header();
 ?>
-<main id="primary" class="hs-legal-page" style="background:var(--hs-bg); color:var(--hs-text-main); min-height:100vh; padding:50px 20px;">
-    <div style="margin:0 auto; max-width:900px; background:var(--hs-card-bg); border:1px solid var(--hs-border-line); border-radius:20px; padding:40px; box-shadow:var(--hs-shadow-card);">
-        <div style="border-bottom:1px solid var(--hs-border-line); padding-bottom:20px; margin-bottom:30px;">
-            <span style="font-size:12px; color:var(--hs-platform-tools); font-family:monospace; text-transform:uppercase; letter-spacing:1px;">🔒 Official Legal Charter</span>
-            <h1 style="font-size:32px; font-weight:900; color:var(--hs-text-main); margin:10px 0;">Privacy Policy &amp; Data Protection Charter</h1>
-            <p style="font-size:13px; color:var(--hs-text-muted);">Last Updated: October 2026 · Google AdSense, GDPR &amp; CCPA Compliant</p>
-        </div>
+<main id="primary" class="hs-legal-shell">
+    <div class="hs-legal-container">
 
-        <div style="font-size:14px; line-height:1.8; color:var(--hs-text-muted);">
-            <section style="margin-bottom:25px;">
-                <h3 style="color:var(--hs-platform-tools); font-size:18px; margin-bottom:8px;">1. Introduction &amp; Privacy Commitment</h3>
-                <p>
-                    At <strong style="color:var(--hs-text-main);">HackersShikkhok (HackersShikkhok.com)</strong>, your data privacy and digital sovereignty are paramount. We practice strict Zero-Trust privacy architecture. We never sell, harvest, or monetize unauthorized personal identifying information from visitors or academy students.
-                </p>
-            </section>
+        <nav class="hs-breadcrumb" aria-label="Breadcrumb">
+            <a href="<?php echo esc_url( home_url( '/' ) ); ?>">Home</a>
+            <span aria-hidden="true">/</span>
+            <span style="color:var(--hs-text-main);font-weight:700;">Privacy Policy</span>
+        </nav>
 
-            <section style="margin-bottom:25px;">
-                <h3 style="color:var(--hs-platform-tools); font-size:18px; margin-bottom:8px;">2. Client-Side Browser Sandbox Execution</h3>
-                <p>
-                    Our verified client-side developer utilities, cryptographic decoders, CSS neon generators, and APK scaffolding tools execute entirely inside your local browser runtime via Web Workers and WebAssembly. Your payloads, certificates, and code inputs never leave your device or touch our remote servers.
+        <article class="hs-legal-card" style="border-top:3px solid var(--hs-platform-tools);">
+            <header class="hs-legal-head">
+                <span class="hs-legal-kicker">Official Legal &amp; Data Protection Charter</span>
+                <h1 class="hs-legal-title">Privacy Policy &amp; Data Protection</h1>
+                <p class="hs-legal-meta">
+                    Last Updated: December 2026 · Google AdSense, GDPR &amp; CCPA Compliant
                 </p>
-            </section>
+            </header>
 
-            <section style="margin-bottom:25px;">
-                <h3 style="color:var(--hs-platform-tools); font-size:18px; margin-bottom:8px;">3. Cookies &amp; Google AdSense Compliance</h3>
-                <p>
-                    To sustain our free educational mission and open-source infrastructure, we partner with verified networks like Google AdSense. Third-party vendors, including Google, utilize cookies (such as the DART cookie) to serve relevant context-aware advertisements. Users may manage cookie preferences or opt out via Google Ads Settings.
-                </p>
-            </section>
+            <div class="hs-legal-body">
+                <section>
+                    <h2>1. Introduction &amp; Privacy Commitment</h2>
+                    <p>
+                        At <strong style="color:var(--hs-text-main);">HackersShikkhok (hackersshikkhok.com)</strong>, your data privacy and digital sovereignty come first. We follow a Zero-Trust privacy model and never sell, harvest, or broker personal identifying information from visitors, Academy learners, or tool users.
+                    </p>
+                </section>
 
-            <section style="margin-bottom:25px;">
-                <h3 style="color:var(--hs-platform-tools); font-size:18px; margin-bottom:8px;">4. Account Credentials &amp; Ledger Security</h3>
-                <p>
-                    Student credentials, CTF bounty points, and ledger transactions are protected using cryptographic hashing and strict row-level access controls. Registered users retain the absolute Right to Erasure (GDPR Right to be Forgotten) and may export or delete their profile at any time.
-                </p>
-            </section>
+                <section>
+                    <h2>2. Client-Side Browser Sandbox Execution</h2>
+                    <p>
+                        Our online developer utilities, cryptographic encoders/decoders, CSS generators, JSON validators, and network calculators execute locally inside your browser runtime via client-side JavaScript, Web Workers, and WebAssembly. Your text inputs, hashes, certificates, and source code never leave your device or upload to our servers.
+                    </p>
+                </section>
 
-            <section style="margin-bottom:25px;">
-                <h3 style="color:var(--hs-platform-tools); font-size:18px; margin-bottom:8px;">5. Data Protection Officer (DPO) Contact</h3>
-                <p>
-                    For inquiries regarding data privacy compliance, access requests, or policy verifications, contact our security council:<br>
-                    <strong style="color:var(--hs-text-main);">Chief Data Protection Officer</strong><br>
-                    HackersShikkhok Security Governance<br>
-                    Email: <a href="mailto:support@hackersshikkhok.com" style="color:var(--hs-accent-primary);">support@hackersshikkhok.com</a> / <a href="mailto:hshikkhok@gmail.com" style="color:var(--hs-accent-primary);">hshikkhok@gmail.com</a>
-                </p>
-            </section>
-        </div>
+                <section>
+                    <h2>3. Cookies, Local Storage &amp; Google AdSense</h2>
+                    <p>
+                        To sustain free open-access tutorials, developer tools, and cybersecurity education, we partner with verified advertising providers including Google AdSense. Third-party vendors, including Google, use cookies (such as the DART cookie) to serve ads based on prior visits to this site or other sites across the web.
+                    </p>
+                    <p>
+                        You can inspect or clear locally stored UI keys anytime via our <a href="<?php echo esc_url( home_url( '/cookie-policy/' ) ); ?>">Cookie &amp; Browser Storage Manager</a> or manage ad personalization directly in <a href="https://myadcenter.google.com/" target="_blank" rel="noopener noreferrer">Google My Ad Center</a>.
+                    </p>
+                </section>
+
+                <section>
+                    <h2>4. Student Accounts, Certificates &amp; Ledger Security</h2>
+                    <p>
+                        Registered learner accounts, course completion records, and HMAC-SHA256 certificate verifications store only minimal profile metadata needed to preserve your learning progress and validate issued credentials. Registered users retain the right to export or request account deletion anytime in accordance with GDPR and CCPA standards.
+                    </p>
+                </section>
+
+                <section>
+                    <h2>5. Contact Dispatch &amp; Server Logs</h2>
+                    <p>
+                        Messages submitted through our <a href="<?php echo esc_url( home_url( '/contact-us/' ) ); ?>">Contact Page</a> are used strictly to answer editorial inquiries, technical bug reports, or legal requests. Routine web server security logs (IP rate-limiting transients to stop spam or brute-force traffic) rotate automatically and are never shared with marketing brokers.
+                    </p>
+                </section>
+
+                <section>
+                    <h2>6. Data Protection Officer (DPO) Contact</h2>
+                    <p>
+                        For data access requests, erasure inquiries, or privacy questions, contact our security compliance desk:<br />
+                        <strong style="color:var(--hs-text-main);">HackersShikkhok Security &amp; Privacy Governance</strong><br />
+                        Email: <a href="mailto:hshikkhok@gmail.com">hshikkhok@gmail.com</a> / <a href="mailto:support@hackersshikkhok.com">support@hackersshikkhok.com</a>
+                    </p>
+                </section>
+            </div>
+
+            <?php get_template_part( 'template-parts/sections/trust-governance-nav', null, array( 'active' => 'privacy' ) ); ?>
+        </article>
     </div>
 </main>
 <?php get_footer(); ?>

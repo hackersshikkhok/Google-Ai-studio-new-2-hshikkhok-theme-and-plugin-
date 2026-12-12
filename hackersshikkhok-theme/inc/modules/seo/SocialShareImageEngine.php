@@ -32,7 +32,7 @@ final class SocialShareImageEngine {
 	public const CACHE_SUBDIR     = 'hs-og-cache';
 	public const CARD_WIDTH       = 1200;
 	public const CARD_HEIGHT      = 630;
-	public const VERSION_TAG      = 'v2';
+	public const VERSION_TAG      = 'v3';
 	public const OVERRIDES_OPTION = 'hs_social_image_overrides';
 	public const TERM_IMAGE_META  = '_hs_term_image_id';
 
@@ -184,6 +184,57 @@ final class SocialShareImageEngine {
 			return HS_THEME_URI . $theme_rel;
 		}
 		return home_url( '/wp-content/themes/hackersshikkhok-theme/assets/images/og-preview.png' );
+	}
+
+	/**
+	 * Dedicated static 1200x630 PNG fallback per Hub so different platform areas never collapse to one thumbnail.
+	 */
+	public static function get_hub_static_fallback_url( string $hub, string $sub = '' ): string {
+		$hub_clean = sanitize_key( $hub ?: 'home' );
+		$map       = array(
+			'tools'           => '/assets/images/hub-tools-og.png',
+			'courses'         => '/assets/images/hub-courses-og.png',
+			'academy'         => '/assets/images/hub-courses-og.png',
+			'hs_course'       => '/assets/images/hub-courses-og.png',
+			'hs_cyber_lab'    => '/assets/images/hub-courses-og.png',
+			'forum'           => '/assets/images/hub-forum-og.png',
+			'questions'       => '/assets/images/hub-forum-og.png',
+			'hs_question'     => '/assets/images/hub-forum-og.png',
+			'categories'      => '/assets/images/hub-categories-og.png',
+			'category'        => '/assets/images/hub-categories-og.png',
+			'tutorials'       => '/assets/images/hub-categories-og.png',
+			'code'            => '/assets/images/hub-tools-og.png',
+			'projects'        => '/assets/images/hub-tools-og.png',
+			'troubleshooting' => '/assets/images/hub-forum-og.png',
+		);
+		$rel = $map[ $hub_clean ] ?? '';
+		if ( '' !== $rel && file_exists( HS_THEME_DIR . $rel ) ) {
+			return HS_THEME_URI . $rel;
+		}
+		return self::get_default_brand_og_url();
+	}
+
+	/**
+	 * Local filesystem path to bespoke 1200x630 artwork for GD compositor embedding.
+	 */
+	private static function get_hub_feature_artwork_path( string $hub ): string {
+		$hub_clean = sanitize_key( $hub ?: 'home' );
+		$map       = array(
+			'tools'           => '/assets/images/hub-tools-og.png',
+			'courses'         => '/assets/images/hub-courses-og.png',
+			'academy'         => '/assets/images/hub-courses-og.png',
+			'forum'           => '/assets/images/hub-forum-og.png',
+			'categories'      => '/assets/images/hub-categories-og.png',
+			'home'            => '/assets/images/og-preview.png',
+			'cyber'           => '/assets/images/og-preview.png',
+			'tutorials'       => '/assets/images/hub-categories-og.png',
+			'code'            => '/assets/images/hub-tools-og.png',
+			'projects'        => '/assets/images/hub-categories-og.png',
+			'troubleshooting' => '/assets/images/hub-forum-og.png',
+		);
+		$rel  = $map[ $hub_clean ] ?? '';
+		$path = '' !== $rel ? HS_THEME_DIR . $rel : '';
+		return ( '' !== $path && file_exists( $path ) && is_readable( $path ) ) ? $path : '';
 	}
 
 	/**
@@ -359,8 +410,14 @@ final class SocialShareImageEngine {
 			}
 		}
 
+		$cpt_fallback_hub = match ( (string) $post->post_type ) {
+			'hs_course', 'hs_cyber_lab', 'hs_elite_challenge' => 'courses',
+			'hs_question', 'hs_tech_question', 'troubleshooting' => 'forum',
+			'tools', 'code', 'projects' => 'tools',
+			default => 'categories',
+		};
 		return array(
-			'url'    => self::get_default_brand_og_url(),
+			'url'    => self::get_hub_static_fallback_url( $cpt_fallback_hub ),
 			'width'  => self::CARD_WIDTH,
 			'height' => self::CARD_HEIGHT,
 			'mime'   => 'image/png',
@@ -422,8 +479,14 @@ final class SocialShareImageEngine {
 			);
 		}
 
+		$tax_hub = match ( (string) $term->taxonomy ) {
+			'hs_faculty'   => 'courses',
+			'hs_tool_type' => 'tools',
+			'hs_topic'     => 'forum',
+			default        => 'categories',
+		};
 		return array(
-			'url'    => self::get_default_brand_og_url(),
+			'url'    => self::get_hub_static_fallback_url( $tax_hub, $slug ),
 			'width'  => self::CARD_WIDTH,
 			'height' => self::CARD_HEIGHT,
 			'mime'   => 'image/png',
@@ -536,7 +599,7 @@ final class SocialShareImageEngine {
 		}
 
 		return array(
-			'url'    => self::get_default_brand_og_url(),
+			'url'    => self::get_hub_static_fallback_url( $hub_clean, $sub_clean ),
 			'width'  => self::CARD_WIDTH,
 			'height' => self::CARD_HEIGHT,
 			'mime'   => 'image/png',
@@ -555,7 +618,13 @@ final class SocialShareImageEngine {
 				self::output_png_binary( $bin, 'post-' . $id . '.png' );
 			}
 		}
-		self::serve_static_fallback_png();
+		$post_hub = ( $post instanceof WP_Post ) ? match ( (string) $post->post_type ) {
+			'hs_course', 'hs_cyber_lab', 'hs_elite_challenge' => 'courses',
+			'hs_question', 'hs_tech_question', 'troubleshooting' => 'forum',
+			'tools', 'code', 'projects' => 'tools',
+			default => 'categories',
+		} : 'home';
+		self::serve_static_fallback_png( $post_hub );
 	}
 
 	/**
@@ -583,7 +652,13 @@ final class SocialShareImageEngine {
 				self::output_png_binary( $bin, 'hackersshikkhok-category-' . $slug . '.png' );
 			}
 		}
-		self::serve_static_fallback_png();
+		$term_hub = ( $term instanceof WP_Term ) ? match ( (string) $term->taxonomy ) {
+			'hs_faculty'   => 'courses',
+			'hs_tool_type' => 'tools',
+			'hs_topic'     => 'forum',
+			default        => 'categories',
+		} : 'categories';
+		self::serve_static_fallback_png( $term_hub );
 	}
 
 	/**
@@ -598,7 +673,7 @@ final class SocialShareImageEngine {
 				self::output_png_binary( $bin, 'hackersshikkhok-' . $hub . ( $sub ? '-' . $sub : '' ) . '.png' );
 			}
 		}
-		self::serve_static_fallback_png();
+		self::serve_static_fallback_png( $hub );
 	}
 
 	/**
@@ -888,12 +963,23 @@ final class SocialShareImageEngine {
 		$accent_rgb  = self::hex_to_rgb( (string) ( $cls['accent'] ?? '#00f5d4' ), array( 0, 245, 212 ) );
 		$accent2_rgb = self::hex_to_rgb( (string) ( $cls['accent2'] ?? '#38bdf8' ), array( 56, 189, 248 ) );
 
+		$pillar_slug = class_exists( VerifiedToolsCatalog::class )
+			? VerifiedToolsCatalog::resolve_pillar_slug( $slug, (string) ( $tool['category'] ?? '' ) )
+			: 'generators-utils';
+		$scene_map = array(
+			'security-crypto'  => 'shield',
+			'web-json'         => 'code',
+			'encoding-data'    => 'tool_pipeline',
+			'network-dns'      => 'neural',
+			'text-docs'        => 'cards',
+			'generators-utils' => 'chart',
+		);
 		$palette = array(
 			'bg1'     => array( 7, 13, 28 ),
 			'bg2'     => array( max( 8, (int) ( $accent2_rgb[0] * 0.28 ) ), max( 24, (int) ( $accent2_rgb[1] * 0.34 ) ), max( 48, (int) ( $accent2_rgb[2] * 0.45 ) ) ),
 			'accent'  => $accent_rgb,
 			'accent2' => $accent2_rgb,
-			'scene'   => 'tool_pipeline',
+			'scene'   => $scene_map[ $pillar_slug ] ?? 'tool_pipeline',
 		);
 
 		return self::compose_pro_social_card_png( array(
@@ -1211,6 +1297,28 @@ final class SocialShareImageEngine {
 					'feature_img' => '',
 				) );
 			}
+
+			if ( class_exists( '\\HackersShikkhok\\Theme\\Modules\\LMS\\VerifiedCoursesSeed' ) ) {
+				foreach ( \HackersShikkhok\Theme\Modules\LMS\VerifiedCoursesSeed::get_courses() as $sc ) {
+					if ( sanitize_title( (string) ( $sc['courseId'] ?? '' ) ) === $sub ) {
+						$c_title  = self::clean_gd_ascii( (string) ( $sc['titleEn'] ?? ucwords( str_replace( '-', ' ', $sub ) ) ), 'Academy Course' );
+						$c_fac    = sanitize_key( (string) ( $sc['categoryId'] ?? 'cyber-defense' ) );
+						$c_wks    = max( 1, (int) ( $sc['durationWeeks'] ?? 4 ) );
+						$c_price  = (float) ( $sc['priceBdt'] ?? 0 );
+						$c_pal    = $fac_designs[ $c_fac ]['palette'] ?? array( 'bg1' => array( 17, 15, 48 ), 'bg2' => array( 79, 70, 229 ), 'accent' => array( 167, 139, 250 ), 'accent2' => array( 0, 245, 212 ), 'scene' => 'academy' );
+						return self::compose_pro_social_card_png( array(
+							'badge'       => 'ACADEMY COURSE  ·  ' . strtoupper( str_replace( '-', ' ', $c_fac ) ),
+							'headline'    => $c_title,
+							'subtitle'    => 'Structured hands-on video modules, practical security labs & verifiable HMAC-SHA256 certificate.',
+							'meta_left'   => $c_wks . ' Weeks Track  ·  Verified Certificate',
+							'meta_right'  => 'hackersshikkhok.com/courses/' . $sub,
+							'pill_items'  => array( $c_wks . ' Weeks', $c_price <= 0 ? 'Free Track' : 'BDT ' . number_format( $c_price ), 'Verified Cert' ),
+							'palette'     => $c_pal,
+							'feature_img' => '',
+						) );
+					}
+				}
+			}
 		}
 
 		$cards = array(
@@ -1245,6 +1353,54 @@ final class SocialShareImageEngine {
 				'meta'     => $post_cnt . '+ Published Guides Across All Pillars',
 				'pills'    => array( 'Cybersecurity', 'Web & WordPress', 'AI & Linux' ),
 				'palette'  => array( 'bg1' => array( 9, 17, 38 ), 'bg2' => array( 14, 116, 144 ), 'accent' => array( 0, 245, 212 ), 'accent2' => array( 167, 139, 250 ), 'scene' => 'cards' ),
+			),
+			'tutorials' => array(
+				'badge'    => 'STEP-BY-STEP ENGINEERING GUIDES',
+				'headline' => 'Practical Linux, Cyber & Dev Tutorials',
+				'subtitle' => 'Production-grade walkthroughs, command references, secure configurations & verified code labs.',
+				'meta'     => 'Verified Technical Playbooks',
+				'pills'    => array( 'Command Labs', 'Security Hardening', 'Copy-Ready Code' ),
+				'palette'  => array( 'bg1' => array( 12, 32, 74 ), 'bg2' => array( 14, 116, 144 ), 'accent' => array( 56, 189, 248 ), 'accent2' => array( 0, 245, 212 ), 'scene' => 'academy' ),
+			),
+			'cyber' => array(
+				'badge'    => 'DEFENSIVE CYBERSECURITY RESEARCH',
+				'headline' => 'Defensive Security & Ethical Hacking Hub',
+				'subtitle' => 'OWASP Top 10 defenses, incident response playbooks, SIEM rules & vulnerability analysis.',
+				'meta'     => 'White-Hat Defensive Intelligence',
+				'pills'    => array( 'OWASP Defense', 'SOC Playbooks', 'Zero-Trust' ),
+				'palette'  => array( 'bg1' => array( 6, 36, 32 ), 'bg2' => array( 13, 148, 136 ), 'accent' => array( 110, 231, 183 ), 'accent2' => array( 56, 189, 248 ), 'scene' => 'shield' ),
+			),
+			'code' => array(
+				'badge'    => 'VERIFIED CODE SNIPPETS & PATTERNS',
+				'headline' => 'Secure Code Vault & Engineering Snippets',
+				'subtitle' => 'Hardened PHP, WordPress, Python, Bash & TypeScript patterns reviewed for production safety.',
+				'meta'     => 'Clean Audited Snippets',
+				'pills'    => array( 'PHP & Python', 'TypeScript APIs', 'Audited Patterns' ),
+				'palette'  => array( 'bg1' => array( 14, 24, 54 ), 'bg2' => array( 37, 99, 235 ), 'accent' => array( 147, 197, 253 ), 'accent2' => array( 0, 245, 212 ), 'scene' => 'code' ),
+			),
+			'projects' => array(
+				'badge'    => 'OPEN SOURCE SECURITY & DEV BUILDS',
+				'headline' => 'Real-World Open Source Engineering Projects',
+				'subtitle' => 'Full architecture breakdowns, defensive tools & practical capstone builds for modern engineers.',
+				'meta'     => 'End-to-End Architecture',
+				'pills'    => array( 'Open Source', 'Architecture', 'Practical Builds' ),
+				'palette'  => array( 'bg1' => array( 28, 22, 68 ), 'bg2' => array( 79, 70, 229 ), 'accent' => array( 199, 210, 254 ), 'accent2' => array( 56, 189, 248 ), 'scene' => 'cards' ),
+			),
+			'troubleshooting' => array(
+				'badge'    => 'ROOT CAUSE & SERVER DIAGNOSTICS',
+				'headline' => 'Linux, WordPress & Network Troubleshooting',
+				'subtitle' => 'Step-by-step error fixes, database recovery checklists, SSL/DNS debugging & server stability guides.',
+				'meta'     => 'Rapid Incident Resolution',
+				'pills'    => array( 'Root Cause Fix', 'Linux & Nginx', 'WP Diagnostics' ),
+				'palette'  => array( 'bg1' => array( 54, 24, 8 ), 'bg2' => array( 180, 83, 9 ), 'accent' => array( 253, 224, 71 ), 'accent2' => array( 251, 146, 60 ), 'scene' => 'tool_pipeline' ),
+			),
+			'author' => array(
+				'badge'    => 'INSTRUCTOR & CONTRIBUTOR PROFILE',
+				'headline' => '' !== $sub ? ucwords( str_replace( '-', ' ', $sub ) ) . ' — Author' : 'HackersShikkhok Instructor Profile',
+				'subtitle' => 'Verified published tutorials, security advisories, open engineering solutions & academy contributions.',
+				'meta'     => 'Verified Platform Contributor',
+				'pills'    => array( 'Verified Author', 'Peer Reviewed', 'Technical Guides' ),
+				'palette'  => array( 'bg1' => array( 10, 24, 50 ), 'bg2' => array( 30, 64, 175 ), 'accent' => array( 56, 189, 248 ), 'accent2' => array( 0, 245, 212 ), 'scene' => 'academy' ),
 			),
 			'reviews' => array(
 				'badge'    => 'INDEPENDENT HARDWARE BENCHMARKS',
@@ -1289,6 +1445,8 @@ final class SocialShareImageEngine {
 			'palette'  => array( 'bg1' => array( 7, 13, 28 ), 'bg2' => array( 14, 88, 118 ), 'accent' => array( 0, 245, 212 ), 'accent2' => array( 56, 189, 248 ), 'scene' => 'shield' ),
 		);
 
+		$hub_artwork = '' === $sub ? self::get_hub_feature_artwork_path( $hub ) : '';
+
 		return self::compose_pro_social_card_png( array(
 			'badge'       => $cfg['badge'],
 			'headline'    => $cfg['headline'],
@@ -1297,7 +1455,7 @@ final class SocialShareImageEngine {
 			'meta_right'  => 'hackersshikkhok.com/' . ( 'home' === $hub ? '' : $hub . ( '' !== $sub ? '/' . $sub : '' ) ),
 			'pill_items'  => $cfg['pills'],
 			'palette'     => $cfg['palette'],
-			'feature_img' => '',
+			'feature_img' => $hub_artwork,
 		) );
 	}
 
@@ -1811,12 +1969,15 @@ final class SocialShareImageEngine {
 		exit;
 	}
 
-	private static function serve_static_fallback_png(): void {
-		$path = HS_THEME_DIR . '/assets/images/og-preview.png';
+	private static function serve_static_fallback_png( string $hub = 'home' ): void {
+		$path = self::get_hub_feature_artwork_path( $hub );
+		if ( '' === $path ) {
+			$path = HS_THEME_DIR . '/assets/images/og-preview.png';
+		}
 		if ( file_exists( $path ) ) {
 			$bin = (string) @file_get_contents( $path );
 			if ( '' !== $bin ) {
-				self::output_png_binary( $bin, 'og-preview.png' );
+				self::output_png_binary( $bin, basename( $path ) );
 			}
 		}
 		status_header( 404 );

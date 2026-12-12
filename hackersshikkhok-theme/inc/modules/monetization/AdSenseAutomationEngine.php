@@ -133,7 +133,10 @@ final class AdSenseAutomationEngine {
     }
 
     public static function inject_adsense_head_code(): void {
-        if ( is_admin() || is_404() || is_search() || is_page( array( 'dashboard', 'auth', 'messages' ) ) ) {
+        $req_uri  = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( wp_unslash( (string) $_SERVER['REQUEST_URI'] ) ) : '';
+        $req_path = trim( (string) wp_parse_url( $req_uri, PHP_URL_PATH ), '/' );
+        $excluded = array( 'dashboard', 'auth', 'login', 'register', 'messages', 'balance', 'wallet', 'withdraw', 'cashout', 'new-post', 'profile', 'cyber-command', 'academy', 'app-maker', 'app-studio', 'desktop' );
+        if ( is_admin() || is_404() || is_search() || is_page( $excluded ) || in_array( $req_path, $excluded, true ) || str_starts_with( $req_path, 'auth/' ) || str_starts_with( $req_path, 'cyber-command/' ) ) {
             return;
         }
 

@@ -190,6 +190,7 @@ $first_lesson = $active_modules[0]['lessons'][0] ?? array(
 );
 $first_lesson_id  = (string) ( $first_lesson['id'] ?? 'l1' );
 $first_lesson_vid = (string) ( $lesson_map[ $first_lesson_id ]['videoUrl'] ?? $course_video_url );
+$first_diag_key   = sanitize_key( (string) ( $lesson_map[ $first_lesson_id ]['diagramKey'] ?? 'sqli_prevention' ) ) ?: 'sqli_prevention';
 
 // Load persisted progress, notes, and bookmark status
 $completed_lessons = array();
@@ -299,7 +300,7 @@ foreach ( $all_courses as $c ) {
     <header class="hs-academy-header">
         <div class="hs-academy-header-inner">
             <div class="hs-academy-brand">
-                <div class="hs-academy-badge">🛡️ ACADEMY PRO</div>
+                <div style="font-size:11.5px;font-weight:800;font-family:var(--font-mono);text-transform:uppercase;letter-spacing:0.05em;color:var(--hs-platform-academy);margin-bottom:2px;">Cyber Defense Academy</div>
                 <h1 class="hs-academy-title">HackersShikkhok Cyber Academy &amp; LMS Hub</h1>
             </div>
 
@@ -329,14 +330,19 @@ foreach ( $all_courses as $c ) {
             </div>
 
             <div class="hs-academy-stats">
-                <div class="hs-stat-chip">
-                    <span class="hs-stat-label">LEVEL XP</span>
-                    <span class="hs-stat-value hs-tabular" id="hs-user-xp"><?php echo esc_html( number_format( (float) $wallet_data['points'] ) ); ?> XP</span>
-                </div>
-                <div class="hs-stat-chip">
-                    <span class="hs-stat-label">WALLET</span>
-                    <span class="hs-stat-value hs-tabular">BDT <?php echo esc_html( number_format( (float) $wallet_data['balance_bdt'], 2 ) ); ?></span>
-                </div>
+                <?php if ( $is_logged_in ) : ?>
+                    <div class="hs-stat-chip">
+                        <span class="hs-stat-label">LEVEL XP</span>
+                        <span class="hs-stat-value hs-tabular" id="hs-user-xp"><?php echo esc_html( number_format( (float) $wallet_data['points'] ) ); ?> XP</span>
+                    </div>
+                    <div class="hs-stat-chip">
+                        <span class="hs-stat-label">WALLET</span>
+                        <span class="hs-stat-value hs-tabular">BDT <?php echo esc_html( number_format( (float) $wallet_data['balance_bdt'], 2 ) ); ?></span>
+                    </div>
+                <?php else : ?>
+                    <a href="<?php echo esc_url( $login_url ); ?>" class="hs-btn-ghost" style="min-height:36px;padding:6px 12px;font-size:12px;">Sign In to Save Progress</a>
+                <?php endif; ?>
+                <a href="<?php echo esc_url( home_url( '/courses/' ) ); ?>" class="hs-btn-ghost" style="min-height:36px;padding:6px 12px;font-size:12px;">All Courses</a>
                 <button type="button" class="hs-btn-verify-cert" onclick="HS_ACADEMY.openCertModal()">📜 Verify Certificate</button>
             </div>
         </div>
@@ -367,7 +373,7 @@ foreach ( $all_courses as $c ) {
                 </div>
             </div>
 
-            <div id="hs-catalog-grid-drawer" style="display:none;grid-template-columns:repeat(auto-fill, minmax(250px, 1fr));gap:12px;margin-top:12px;">
+            <div id="hs-catalog-grid-drawer" style="display:none;grid-template-columns:repeat(auto-fill, minmax(min(100%, 250px), 1fr));gap:12px;margin-top:12px;">
                 <?php foreach ( array_slice( $all_courses, 0, 24 ) as $c ) : ?>
                     <div class="hs-catalog-strip-card" data-cat="<?php echo esc_attr( $c['category_id'] ); ?>" data-pricing="<?php echo esc_attr( $c['pricing'] ); ?>" data-enrolled="<?php echo $c['enrolled'] ? '1' : '0'; ?>" data-title="<?php echo esc_attr( strtolower( $c['title'] ) ); ?>">
                         <div style="display:flex;justify-content:space-between;font-size:10px;font-family:var(--font-mono);">
@@ -400,7 +406,7 @@ foreach ( $all_courses as $c ) {
         <aside class="hs-col-curriculum hs-lms-pane is-mobile-hidden" id="hs-curriculum-col">
             <div class="hs-panel-header">
                 <h3>📚 Curriculum &amp; Modules</h3>
-                <span class="hs-pill" id="hs-course-progress-badge"><?php echo (int) $overall_percent; ?>% Complete</span>
+                <span class="hs-tabular" id="hs-course-progress-badge" style="font-size:12px;font-weight:800;font-family:var(--font-mono);color:var(--hs-platform-academy);"><?php echo (int) $overall_percent; ?>% Complete</span>
             </div>
             <div class="hs-curriculum-search">
                 <input type="text" id="hs-lesson-search" placeholder="🔍 Search curriculum..." oninput="HS_ACADEMY.filterLessons(this.value)" />
@@ -519,14 +525,14 @@ foreach ( $all_courses as $c ) {
                 <!-- Vector Diagrams Stage -->
                 <div class="hs-stage-content" id="hs-stage-diagram" style="display:none;">
                     <div class="hs-diagram-picker" style="margin-bottom:15px;display:flex;gap:8px;flex-wrap:wrap;">
-                        <button type="button" class="hs-btn-small active" onclick="HS_ACADEMY.switchDiagram('sqli_prevention', this)">🛡️ SQLi Prepared Statement</button>
-                        <button type="button" class="hs-btn-small" onclick="HS_ACADEMY.switchDiagram('jwt_auth_flow', this)">🔐 JWT Signature Flow</button>
-                        <button type="button" class="hs-btn-small" onclick="HS_ACADEMY.switchDiagram('network_dmz_defense', this)">🌐 DMZ Network Defense</button>
-                        <button type="button" class="hs-btn-small" onclick="HS_ACADEMY.switchDiagram('xss_defense', this)">⚡ XSS Output Encoding</button>
+                        <button type="button" class="hs-btn-small<?php echo 'sqli_prevention' === $first_diag_key ? ' active' : ''; ?>" onclick="HS_ACADEMY.switchDiagram('sqli_prevention', this)">🛡️ SQLi Prepared Statement</button>
+                        <button type="button" class="hs-btn-small<?php echo 'jwt_auth_flow' === $first_diag_key ? ' active' : ''; ?>" onclick="HS_ACADEMY.switchDiagram('jwt_auth_flow', this)">🔐 JWT Signature Flow</button>
+                        <button type="button" class="hs-btn-small<?php echo 'network_dmz_defense' === $first_diag_key ? ' active' : ''; ?>" onclick="HS_ACADEMY.switchDiagram('network_dmz_defense', this)">🌐 DMZ Network Defense</button>
+                        <button type="button" class="hs-btn-small<?php echo 'xss_defense' === $first_diag_key ? ' active' : ''; ?>" onclick="HS_ACADEMY.switchDiagram('xss_defense', this)">⚡ XSS Output Encoding</button>
                     </div>
                     <div id="hs-dynamic-diagram-wrapper">
                         <?php echo class_exists( '\HackersShikkhok\Theme\Modules\LMS\SVG_Annotator' )
-                            ? \HackersShikkhok\Theme\Modules\LMS\SVG_Annotator::render_diagram( 'sqli_prevention' )
+                            ? \HackersShikkhok\Theme\Modules\LMS\SVG_Annotator::render_diagram( $first_diag_key )
                             : '<p style="color:var(--hs-text-muted);">Diagram module active.</p>'; ?>
                     </div>
                 </div>
@@ -535,9 +541,6 @@ foreach ( $all_courses as $c ) {
                 <div class="hs-stage-content" id="hs-stage-terminal" style="display:none;">
                     <div class="hs-terminal-window">
                         <div class="hs-term-header">
-                            <span class="hs-term-dot red"></span>
-                            <span class="hs-term-dot yellow"></span>
-                            <span class="hs-term-dot green"></span>
                             <span class="hs-term-title">hs-lab-session@hackersshikkhok:~ (Server-Validated Sandbox)</span>
                         </div>
                         <div class="hs-term-body" id="hs-term-output">
@@ -615,8 +618,8 @@ foreach ( $all_courses as $c ) {
 
             <div class="hs-console-widget hs-ctf-box" style="border:1px solid rgba(244,63,94,0.4);padding:12px;border-radius:10px;margin-bottom:12px;">
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-                    <strong style="color:#f43f5e;font-size:12px;">🚩 ACTIVE CTF LAB</strong>
-                    <span style="background:#f43f5e;color:#fff;font-size:10px;padding:2px 6px;border-radius:4px;font-weight:bold;">+150 Scholar XP</span>
+                    <strong style="color:#f43f5e;font-size:12px;">🚩 Active CTF Lab</strong>
+                    <span class="hs-tabular" style="color:var(--hs-platform-tools);font-size:11px;font-family:var(--font-mono);font-weight:800;">+150 Scholar XP</span>
                 </div>
                 <p style="font-size:11px;color:var(--hs-text-muted);margin:0 0 8px 0;line-height:1.4;">
                     Open the <strong>Sandboxed Lab</strong> tab and run <code>exploit sqli</code> or <code>cat flag.txt</code>, then execute <code>submit-flag &lt;TOKEN&gt;</code>.
@@ -1002,7 +1005,10 @@ window.HS_ACADEMY = (function() {
                     let details = '';
                     if (Array.isArray(data.feedback) && data.feedback.length) {
                         details = '<ul style="margin:10px 0 0;padding-left:18px;font-size:13px;color:var(--hs-text-main);">' +
-                            data.feedback.map(f => `<li style="margin-bottom:4px;">${f.correct ? '✓' : '✗'} ${escapeHtml(f.explanation || f.id)}</li>`).join('') +
+                            data.feedback.map(f => {
+                                const ok = (f.is_correct !== undefined) ? f.is_correct : f.correct;
+                                return `<li style="margin-bottom:4px;">${ok ? '✓' : '✗'} ${escapeHtml(f.explanation || f.question_id || f.id)}</li>`;
+                            }).join('') +
                             '</ul>';
                     }
                     box.innerHTML = data.success

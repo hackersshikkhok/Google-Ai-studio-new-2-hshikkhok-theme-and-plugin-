@@ -42,7 +42,13 @@ final class CacheEngine {
     public static function maybe_purge_on_version_change(): void {
         $theme_ver   = defined( 'HS_THEME_VERSION' ) ? (string) HS_THEME_VERSION : '0';
         $core_ver    = defined( 'HS_CORE_VERSION' ) ? (string) HS_CORE_VERSION : '0';
-        $current_sig = $theme_ver . '|' . $core_ver;
+        $theme_mtime = ( defined( 'HS_THEME_DIR' ) && file_exists( HS_THEME_DIR . '/functions.php' ) )
+            ? (string) ( @filemtime( HS_THEME_DIR . '/functions.php' ) ?: 0 )
+            : '0';
+        $core_mtime  = ( defined( 'HS_CORE_PATH' ) && file_exists( HS_CORE_PATH . 'hackersshikkhok-core.php' ) )
+            ? (string) ( @filemtime( HS_CORE_PATH . 'hackersshikkhok-core.php' ) ?: 0 )
+            : '0';
+        $current_sig = $theme_ver . '|' . $core_ver . '|' . $theme_mtime . '|' . $core_mtime;
 
         $known_sig = (string) get_option( 'hs_lscache_known_versions', '' );
         $pending   = (string) get_option( 'hs_lscache_pending_purge', '' );

@@ -58,10 +58,13 @@ while ( have_posts() ) :
                         </p>
                     <?php endif; ?>
 
-                    <div style="display:flex; align-items:center; gap:12px; color:var(--hs-text-muted); font-size:12.5px; font-family:var(--font-mono); padding-top:12px; border-top:1px solid var(--hs-border-line); flex-wrap:wrap;">
-                        <span>👤 Reporter: <strong style="color:var(--hs-platform-editorial);"><?php echo esc_html( get_the_author() ); ?></strong></span>
-                        <span>•</span>
-                        <span>⏱ <?php echo esc_html( (string) $read_min ); ?> min read</span>
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--hs-text-muted); font-size:12.5px; font-family:var(--font-mono); padding-top:12px; border-top:1px solid var(--hs-border-line); flex-wrap:wrap;">
+                        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                            <span>👤 Reporter: <a href="<?php echo esc_url( get_author_posts_url( (int) get_the_author_meta( 'ID' ) ) ); ?>" style="color:var(--hs-platform-editorial); font-weight:700; text-decoration:none;"><?php echo esc_html( get_the_author() ); ?></a></span>
+                            <span>•</span>
+                            <span>⏱ <?php echo esc_html( (string) $read_min ); ?> min read</span>
+                        </div>
+                        <a href="<?php echo esc_url( home_url( '/editorial-guidelines/' ) ); ?>" style="color:var(--hs-accent-emerald); font-weight:700; font-size:11.5px; text-decoration:none;">✓ Editorial Policy</a>
                     </div>
                 </header>
 
@@ -109,7 +112,7 @@ while ( have_posts() ) :
                     </div>
                 <?php endif; ?>
 
-                <article class="entry-content hs-news-content hs-surface-card" style="padding:clamp(18px, 3vw, 32px); margin-bottom:24px; font-size:16px; line-height:1.8;">
+                <article class="entry-content hs-news-content hs-article-body hs-surface-card" style="padding:clamp(18px, 3vw, 32px); margin-bottom:24px; font-size:16px; line-height:1.8;">
                     <?php the_content(); ?>
                 </article>
 

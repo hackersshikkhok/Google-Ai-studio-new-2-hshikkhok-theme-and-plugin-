@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace HackersShikkhok\Theme\Modules\SEO;
 
+use HackersShikkhok\Theme\Modules\LMS\VerifiedCoursesSeed;
 use HackersShikkhok\Theme\Modules\Platform\CategoryArchitecture;
 use HackersShikkhok\Theme\Modules\Tools\ToolFactory;
 use HackersShikkhok\Theme\Modules\Tools\UniversalToolRegistry;
@@ -36,10 +37,25 @@ final class GlobalTechnicalSeoEngine {
         add_action( 'template_redirect', array( self::class, 'handle_301_consolidations_and_410_detox' ), 0 );
         add_action( 'template_redirect', array( self::class, 'redirect_legacy_questions_cpt_to_forum' ), 1 );
         add_action( 'pre_get_posts', array( self::class, 'expand_archive_queries_for_cpts' ) );
+        add_action( 'wp', array( self::class, 'disable_core_duplicate_robots_tag' ), 99 );
         add_action( 'wp_head', array( self::class, 'render_canonical_and_hreflang' ), 2 );
         add_action( 'wp_head', array( self::class, 'render_meta_and_opengraph' ), 3 );
         add_action( 'wp_head', array( self::class, 'render_google_compliant_schema' ), 4 );
-        add_filter( 'document_title_parts', array( self::class, 'optimize_high_intent_search_title' ) );
+        add_filter( 'document_title_parts', array( self::class, 'optimize_high_intent_search_title' ), 20 );
+    }
+
+    /**
+     * Prevent WordPress Core wp_robots() from emitting a second competing <meta name="robots"> tag.
+     */
+    public static function disable_core_duplicate_robots_tag(): void {
+        if ( is_admin() || is_feed() || is_trackback() ) {
+            return;
+        }
+        if ( class_exists( __NAMESPACE__ . '\SeoEngine' ) && SeoEngine::has_external_seo_plugin() ) {
+            return;
+        }
+        remove_action( 'wp_head', 'wp_robots', 1 );
+        add_filter( 'wp_robots', '__return_empty_array', PHP_INT_MAX );
     }
 
     /**
@@ -192,6 +208,7 @@ final class GlobalTechnicalSeoEngine {
             'cookies'          => '/cookie-policy/',
             'help-center'      => '/services/',
             'help'             => '/services/',
+            'sitemap-hub'      => '/sitemap/',
         );
         if ( isset( $static_redirects[ $path ] ) ) {
             wp_safe_redirect( home_url( $static_redirects[ $path ] ), 301 );
@@ -428,15 +445,31 @@ final class GlobalTechnicalSeoEngine {
         $post_id  = is_singular() ? (int) get_the_ID() : 0;
         $tool_ctx = self::resolve_active_tool_context();
 
+        $req_uri_path = isset( $_SERVER['REQUEST_URI'] )
+            ? trim( (string) wp_parse_url( sanitize_text_field( wp_unslash( (string) $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH ), '/' )
+            : trim( (string) ( $GLOBALS['wp']->request ?? '' ), '/' );
+        $private_virtual_slugs = array(
+            'dashboard', 'messages', 'notifications', 'auth', 'login', 'register',
+            'withdraw', 'cashout', 'new-post', 'add-new-post', 'post-new',
+            'profile', 'my-profile', 'balance', 'wallet', 'my-balance',
+            'cyber-command', 'verify-email', 'tools-lab', 'desktop',
+            'app-maker', 'app-studio', 'academy', 'sample-page', 'explore',
+            'platform-center', 'center', 'centers',
+        );
+        $is_private_virtual = in_array( $req_uri_path, $private_virtual_slugs, true )
+            || str_starts_with( $req_uri_path, 'auth/' )
+            || str_starts_with( $req_uri_path, 'cyber-command/' );
+
         $is_private = is_search()
             || is_404()
             || is_attachment()
             || is_paged()
             || is_date()
             || is_category( 'uncategorized' )
+            || $is_private_virtual
             || is_singular( array( 'hs_platform_center', 'hs_generated_app', 'hs_tech_question' ) )
             || is_post_type_archive( array( 'hs_platform_center', 'hs_generated_app', 'hs_tech_question' ) )
-            || is_page( array( 'dashboard', 'messages', 'notifications', 'auth', 'login', 'register', 'withdraw', 'new-post', 'add-new-post', 'profile', 'balance', 'wallet', 'cyber-command', 'verify-email', 'tools-lab', 'desktop', 'app-maker', 'app-studio', 'academy', 'sample-page', 'explore', 'platform-center', 'center', 'centers' ) );
+            || is_page( $private_virtual_slugs );
         $noindex    = $post_id ? ( '1' === (string) get_post_meta( $post_id, '_hs_seo_noindex', true ) ) : false;
 
         $has_filter_qs = isset( $_GET['s'] )
@@ -449,6 +482,7 @@ final class GlobalTechnicalSeoEngine {
             || isset( $_GET['tool'] )
             || isset( $_GET['hs_preview'] )
             || isset( $_GET['replytocom'] )
+            || isset( $_GET['tier'] )
             || ( is_page( 'academy' ) && isset( $_GET['faculty'] ) )
             || ( is_post_type_archive( 'tools' ) && isset( $_GET['cat'] ) );
 
@@ -570,11 +604,14 @@ final class GlobalTechnicalSeoEngine {
                 'https://github.com/HackersShikkhok',
                 'https://facebook.com/HackersShikkhokOfficial',
             ),
-            'contactPoint'  => array(
+            'contactPoint'         => array(
                 '@type'       => 'ContactPoint',
                 'email'       => 'hshikkhok@gmail.com',
                 'contactType' => 'customer support',
             ),
+            'publishingPrinciples' => $site_url . 'editorial-guidelines/',
+            'ethicsPolicy'         => $site_url . 'disclaimer/',
+            'correctionsPolicy'    => $site_url . 'editorial-guidelines/#corrections',
         );
 
         // 2. WebSite Node with SearchAction
@@ -608,7 +645,7 @@ final class GlobalTechnicalSeoEngine {
             $webpage_type = 'AboutPage';
         } elseif ( is_page( 'contact-us' ) ) {
             $webpage_type = 'ContactPage';
-        } elseif ( ! empty( $tool_ctx['is_hub'] ) || is_front_page() || is_home() || is_archive() || is_category() || is_tag() || is_tax() ) {
+        } elseif ( ! empty( $tool_ctx['is_hub'] ) || is_front_page() || is_home() || is_archive() || is_category() || is_tag() || is_tax() || '' !== sanitize_key( (string) get_query_var( 'hs_faculty_slug' ) ) ) {
             $webpage_type = 'CollectionPage';
         }
 
@@ -793,6 +830,7 @@ final class GlobalTechnicalSeoEngine {
             $img_obj     = self::resolve_post_image_object( $post_id, $og_default );
             $news_id     = $current_url . '#newsarticle';
 
+            $news_raw_body = (string) get_post_field( 'post_content', $post_id );
             $news_node = array(
                 '@type'               => 'NewsArticle',
                 '@id'                 => $news_id,
@@ -802,19 +840,32 @@ final class GlobalTechnicalSeoEngine {
                 'datePublished'       => get_the_date( 'c', $post_id ),
                 'dateModified'        => get_the_modified_date( 'c', $post_id ),
                 'articleSection'      => self::resolve_article_section( $post_id, 'Tech News' ),
-                'wordCount'           => str_word_count( wp_strip_all_tags( (string) get_post_field( 'post_content', $post_id ) ) ),
+                'wordCount'           => str_word_count( wp_strip_all_tags( $news_raw_body ) ),
                 'inLanguage'          => self::detect_content_language( $post_id ),
                 'isAccessibleForFree' => true,
                 'mainEntityOfPage'    => array( '@id' => $webpage_id ),
                 'author'              => self::resolve_person_node( $author_id, 'HackersShikkhok Tech Intelligence', $site_url ),
                 'publisher'           => array( '@id' => $org_id ),
+                'speakable'           => array(
+                    '@type'       => 'SpeakableSpecification',
+                    'cssSelector' => array( '.hs-art-verdict', '.hs-art-hero-lead', '.hs-article-lead', '.hs-news-summary' ),
+                ),
             );
+            $news_citations = self::extract_verified_citations_from_html( $news_raw_body );
+            if ( ! empty( $news_citations ) ) {
+                $news_node['citation'] = $news_citations;
+            }
             $news_reviewer_id = (int) get_post_meta( $post_id, '_hs_technical_reviewer_id', true );
             if ( $news_reviewer_id > 0 ) {
                 $news_node['reviewedBy'] = self::resolve_person_node( $news_reviewer_id, 'Senior Newsroom Editor', $site_url );
             }
             $graph[]                    = $news_node;
             $webpage_node['mainEntity'] = array( '@id' => $news_id );
+
+            $news_faq = self::extract_faq_schema_from_html( $news_raw_body, $current_url );
+            if ( null !== $news_faq ) {
+                $graph[] = $news_faq;
+            }
         }
 
         // 8A. Single Dedicated Tool Schema (SoftwareApplication + HowTo + FAQPage)
@@ -1304,8 +1355,50 @@ final class GlobalTechnicalSeoEngine {
                 $course_node['video'] = array( '@id' => $cvid );
             }
 
+            $course_ctx = array(
+                'slug'          => (string) ( get_post_meta( $post_id, '_hs_course_slug_id', true ) ?: get_post_field( 'post_name', $post_id ) ),
+                'categoryId'    => sanitize_key( (string) ( get_post_meta( $post_id, '_hs_category_id', true ) ?: 'cyber-defense' ) ),
+                'titleEn'       => $course_name,
+                'total_lessons' => max( 1, (int) ( get_post_meta( $post_id, '_hs_curriculum_total_lessons', true ) ?: 6 ) ),
+                'duration'      => $duration_wk,
+            );
+            if ( 'hs_course' === $pt && class_exists( VerifiedCoursesSeed::class ) ) {
+                $outcomes = VerifiedCoursesSeed::get_course_outcomes( $course_ctx );
+                if ( ! empty( $outcomes ) ) {
+                    $course_node['teaches'] = array_values( array_map( 'wp_strip_all_tags', $outcomes ) );
+                }
+            }
+
             $graph[]                    = $course_node;
             $webpage_node['mainEntity'] = array( '@id' => $course_id );
+
+            if ( 'hs_course' === $pt && class_exists( VerifiedCoursesSeed::class ) ) {
+                $course_faqs = VerifiedCoursesSeed::get_course_faqs( $course_ctx );
+                if ( ! empty( $course_faqs ) ) {
+                    $faq_entities = array();
+                    foreach ( $course_faqs as $cfq ) {
+                        $fq_q = trim( wp_strip_all_tags( (string) ( $cfq['q'] ?? '' ) ) );
+                        $fq_a = trim( wp_strip_all_tags( (string) ( $cfq['a'] ?? '' ) ) );
+                        if ( '' !== $fq_q && '' !== $fq_a ) {
+                            $faq_entities[] = array(
+                                '@type'          => 'Question',
+                                'name'           => $fq_q,
+                                'acceptedAnswer' => array(
+                                    '@type' => 'Answer',
+                                    'text'  => $fq_a,
+                                ),
+                            );
+                        }
+                    }
+                    if ( ! empty( $faq_entities ) ) {
+                        $graph[] = array(
+                            '@type'      => 'FAQPage',
+                            '@id'        => $current_url . '#faq',
+                            'mainEntity' => $faq_entities,
+                        );
+                    }
+                }
+            }
         }
 
         // 11. Video Resources (VideoObject Schema)
@@ -1420,7 +1513,15 @@ final class GlobalTechnicalSeoEngine {
                 'mainEntityOfPage'    => array( '@id' => $webpage_id ),
                 'author'              => self::resolve_person_node( $author_id, 'HackersShikkhok Editorial', $site_url ),
                 'publisher'           => array( '@id' => $org_id ),
+                'speakable'           => array(
+                    '@type'       => 'SpeakableSpecification',
+                    'cssSelector' => array( '.hs-art-verdict', '.hs-art-hero-lead', '.hs-article-lead' ),
+                ),
             );
+            $art_citations = self::extract_verified_citations_from_html( $raw_content );
+            if ( ! empty( $art_citations ) ) {
+                $article_schema['citation'] = $art_citations;
+            }
             $art_reviewer_id = (int) get_post_meta( $post_id, '_hs_technical_reviewer_id', true );
             if ( $art_reviewer_id > 0 ) {
                 $article_schema['reviewedBy'] = self::resolve_person_node( $art_reviewer_id, 'Senior Technical Reviewer', $site_url );
@@ -1467,6 +1568,11 @@ final class GlobalTechnicalSeoEngine {
             $graph[]                    = $article_schema;
             $webpage_node['mainEntity'] = array( '@id' => $article_id );
 
+            $art_faq = self::extract_faq_schema_from_html( $raw_content, $current_url );
+            if ( null !== $art_faq ) {
+                $graph[] = $art_faq;
+            }
+
             if ( 'code' === $pt ) {
                 $graph[] = array(
                     '@type'               => 'SoftwareSourceCode',
@@ -1478,6 +1584,91 @@ final class GlobalTechnicalSeoEngine {
                     'isAccessibleForFree' => true,
                     'author'              => self::resolve_person_node( $author_id, 'HackersShikkhok Code Library', $site_url ),
                 );
+            }
+        }
+
+        // 13b. Courses & Faculty Hub Archives (`ItemList` + Academy `FAQPage`)
+        elseif ( is_post_type_archive( 'hs_course' ) || is_tax( 'hs_faculty' ) || '' !== sanitize_key( (string) get_query_var( 'hs_faculty_slug' ) ) ) {
+            $fac_slug_schema = sanitize_key( (string) get_query_var( 'hs_faculty_slug' ) );
+            if ( '' === $fac_slug_schema && is_tax( 'hs_faculty' ) ) {
+                $q_term = get_queried_object();
+                if ( $q_term instanceof \WP_Term ) {
+                    $fac_slug_schema = sanitize_key( $q_term->slug );
+                }
+            }
+            $course_query_args = array(
+                'post_type'      => 'hs_course',
+                'post_status'    => 'publish',
+                'posts_per_page' => 24,
+                'orderby'        => 'date',
+                'order'          => 'ASC',
+                'no_found_rows'  => true,
+            );
+            if ( '' !== $fac_slug_schema && 'all' !== $fac_slug_schema ) {
+                $course_query_args['meta_key']   = '_hs_category_id';
+                $course_query_args['meta_value'] = $fac_slug_schema;
+            }
+            $course_posts = get_posts( $course_query_args );
+            if ( empty( $course_posts ) && '' !== $fac_slug_schema ) {
+                $course_posts = get_posts( array(
+                    'post_type'      => 'hs_course',
+                    'post_status'    => 'publish',
+                    'posts_per_page' => 24,
+                    'no_found_rows'  => true,
+                    'tax_query'      => array(
+                        array(
+                            'taxonomy' => 'hs_faculty',
+                            'field'    => 'slug',
+                            'terms'    => $fac_slug_schema,
+                        ),
+                    ),
+                ) );
+            }
+            $list_items = array();
+            $pos        = 1;
+            foreach ( $course_posts as $cp ) {
+                if ( $cp instanceof \WP_Post ) {
+                    $list_items[] = array(
+                        '@type'    => 'ListItem',
+                        'position' => $pos++,
+                        'name'     => get_the_title( $cp->ID ),
+                        'url'      => get_permalink( $cp->ID ),
+                    );
+                }
+            }
+            if ( ! empty( $list_items ) ) {
+                $webpage_node['mainEntity'] = array(
+                    '@type'           => 'ItemList',
+                    'numberOfItems'   => count( $list_items ),
+                    'itemListElement' => $list_items,
+                );
+            }
+            if ( class_exists( VerifiedCoursesSeed::class ) ) {
+                $hub_faqs = VerifiedCoursesSeed::get_academy_hub_faqs();
+                if ( ! empty( $hub_faqs ) ) {
+                    $faq_entities = array();
+                    foreach ( $hub_faqs as $hfq ) {
+                        $hq = trim( wp_strip_all_tags( (string) ( $hfq['q'] ?? '' ) ) );
+                        $ha = trim( wp_strip_all_tags( (string) ( $hfq['a'] ?? '' ) ) );
+                        if ( '' !== $hq && '' !== $ha ) {
+                            $faq_entities[] = array(
+                                '@type'          => 'Question',
+                                'name'           => $hq,
+                                'acceptedAnswer' => array(
+                                    '@type' => 'Answer',
+                                    'text'  => $ha,
+                                ),
+                            );
+                        }
+                    }
+                    if ( ! empty( $faq_entities ) ) {
+                        $graph[] = array(
+                            '@type'      => 'FAQPage',
+                            '@id'        => $current_url . '#faq',
+                            'mainEntity' => $faq_entities,
+                        );
+                    }
+                }
             }
         }
 
@@ -1550,7 +1741,7 @@ final class GlobalTechnicalSeoEngine {
             'creditText'         => 'HackersShikkhok',
             'copyrightNotice'    => '© ' . gmdate( 'Y' ) . ' HackersShikkhok',
             'creator'            => array( '@id' => $site_url . '#organization' ),
-            'license'            => home_url( '/terms-of-service/' ),
+            'license'            => home_url( '/terms/' ),
             'acquireLicensePage' => home_url( '/contact-us/' ),
         );
         if ( '' !== $id ) {
@@ -1609,10 +1800,18 @@ final class GlobalTechnicalSeoEngine {
         }
         $has_og = class_exists( SocialShareImageEngine::class );
         if ( $has_og ) {
-            $og_arr = array( 'url' => $fallback_url, 'width' => 1200, 'height' => 630, 'mime' => 'image/png' );
-            if ( ! empty( $tool_ctx['is_hub'] ) ) {
+            $fac_primary = sanitize_key( (string) get_query_var( 'hs_faculty_slug' ) );
+            if ( ! empty( $tool_ctx['is_single_tool'] ) && ! empty( $tool_ctx['slug'] ) ) {
+                $t_url  = SocialShareImageEngine::get_tool_banner_url( (string) $tool_ctx['slug'] );
+                $og_arr = array( 'url' => $t_url, 'width' => 1200, 'height' => 630, 'mime' => 'image/png' );
+            } elseif ( ! empty( $tool_ctx['is_hub'] ) ) {
                 $sub    = (string) ( $tool_ctx['hub_cat'] ?: $tool_ctx['hub_view'] );
                 $og_arr = SocialShareImageEngine::resolve_hub_og_image( 'tools', $sub );
+            } elseif ( is_tax( 'hs_faculty' ) || '' !== $fac_primary ) {
+                $fac_term = is_tax( 'hs_faculty' ) ? get_queried_object() : get_term_by( 'slug', $fac_primary, 'hs_faculty' );
+                $og_arr   = ( $fac_term instanceof \WP_Term )
+                    ? SocialShareImageEngine::resolve_term_og_image( $fac_term )
+                    : SocialShareImageEngine::resolve_hub_og_image( 'courses', $fac_primary );
             } elseif ( is_category() || is_tag() || is_tax() ) {
                 $term = get_queried_object();
                 if ( $term instanceof \WP_Term ) {
@@ -1622,24 +1821,37 @@ final class GlobalTechnicalSeoEngine {
                 $pt_obj = get_queried_object();
                 $pt_key = ( $pt_obj instanceof \WP_Post_Type ) ? $pt_obj->name : '';
                 $map    = array(
-                    'hs_course'        => 'courses',
-                    'hs_question'      => 'forum',
-                    'device_review'    => 'reviews',
-                    'device_price'     => 'prices',
-                    'tech_news'        => 'news',
+                    'hs_course'          => 'courses',
+                    'hs_cyber_lab'       => 'courses',
+                    'hs_elite_challenge' => 'courses',
+                    'hs_question'        => 'forum',
+                    'device_review'      => 'reviews',
+                    'device_price'       => 'prices',
+                    'tech_news'          => 'news',
                 );
                 $og_arr = SocialShareImageEngine::resolve_hub_og_image( $map[ $pt_key ] ?? ( $pt_key ?: 'home' ) );
+            } elseif ( is_author() ) {
+                $author = get_queried_object();
+                $og_arr = SocialShareImageEngine::resolve_hub_og_image( 'author', ( $author instanceof \WP_User ) ? (string) $author->user_nicename : '' );
             } elseif ( is_front_page() || is_home() ) {
                 $og_arr = SocialShareImageEngine::resolve_hub_og_image( 'home' );
             } else {
                 $req_path = trim( (string) ( $GLOBALS['wp']->request ?? '' ), '/' );
                 $hub      = 'home';
-                if ( str_starts_with( $req_path, 'courses' ) || str_starts_with( $req_path, 'academy' ) ) {
+                if ( str_starts_with( $req_path, 'courses' ) || str_starts_with( $req_path, 'academy' ) || 'verify-certificate' === $req_path ) {
                     $hub = 'courses';
                 } elseif ( str_starts_with( $req_path, 'forum' ) ) {
                     $hub = 'forum';
                 } elseif ( 'categories' === $req_path ) {
                     $hub = 'categories';
+                } elseif ( in_array( $req_path, array( 'tutorials', 'cyber', 'code', 'projects', 'troubleshooting' ), true ) ) {
+                    $hub = $req_path;
+                } elseif ( 'device-reviews' === $req_path ) {
+                    $hub = 'reviews';
+                } elseif ( 'device-prices' === $req_path ) {
+                    $hub = 'prices';
+                } elseif ( 'tech-news' === $req_path ) {
+                    $hub = 'news';
                 }
                 $og_arr = SocialShareImageEngine::resolve_hub_og_image( $hub );
             }
@@ -1800,6 +2012,68 @@ final class GlobalTechnicalSeoEngine {
     }
 
     /**
+     * Extract verified official external source URLs from editorial `.hs-art-sources` blocks for Schema `citation`.
+     *
+     * @return array<int,string>
+     */
+    private static function extract_verified_citations_from_html( string $html ): array {
+        if ( '' === $html || ! str_contains( $html, 'hs-art-sources' ) ) {
+            return array();
+        }
+        $urls = array();
+        if ( preg_match( '#<aside[^>]*hs-art-sources[^>]*>.*?</aside>#is', $html, $sec ) ) {
+            if ( preg_match_all( '#href=["\'](https://[^"\']+)["\']#i', $sec[0], $links ) ) {
+                foreach ( array_unique( $links[1] ) as $u ) {
+                    $clean = esc_url_raw( $u );
+                    if ( '' !== $clean && ! str_contains( $clean, 'hackersshikkhok.com' ) ) {
+                        $urls[] = $clean;
+                    }
+                    if ( count( $urls ) >= 4 ) {
+                        break;
+                    }
+                }
+            }
+        }
+        return $urls;
+    }
+
+    /**
+     * Extract structured FAQPage JSON-LD from editorial `<details>` / `.hs-art-faq` Q&A sections (min 2 pairs).
+     *
+     * @return array<string,mixed>|null
+     */
+    private static function extract_faq_schema_from_html( string $html, string $current_url ): ?array {
+        if ( '' === $html || ( ! str_contains( $html, '<details' ) && ! str_contains( $html, 'hs-art-faq' ) ) ) {
+            return null;
+        }
+        $entities = array();
+        if ( preg_match_all( '#<details[^>]*>\s*<summary[^>]*>(.*?)</summary>(.*?)</details>#is', $html, $matches, PREG_SET_ORDER ) ) {
+            foreach ( array_slice( $matches, 0, 6 ) as $m ) {
+                $q = trim( html_entity_decode( wp_strip_all_tags( $m[1] ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+                $a = trim( html_entity_decode( wp_strip_all_tags( $m[2] ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+                if ( mb_strlen( $q ) >= 10 && mb_strlen( $a ) >= 20 ) {
+                    $entities[] = array(
+                        '@type'          => 'Question',
+                        'name'           => $q,
+                        'acceptedAnswer' => array(
+                            '@type' => 'Answer',
+                            'text'  => wp_html_excerpt( $a, 600, '...' ),
+                        ),
+                    );
+                }
+            }
+        }
+        if ( count( $entities ) < 2 ) {
+            return null;
+        }
+        return array(
+            '@type'      => 'FAQPage',
+            '@id'        => $current_url . '#faq',
+            'mainEntity' => $entities,
+        );
+    }
+
+    /**
      * Build Google BreadcrumbList Schema across ALL CPTs, tools, archives & taxonomies.
      *
      * @param array<string,mixed> $tool_ctx
@@ -1873,6 +2147,20 @@ final class GlobalTechnicalSeoEngine {
                     $items[] = array( '@type' => 'ListItem', 'position' => $pos++, 'name' => get_the_title( $anc_id ), 'item' => get_permalink( $anc_id ) );
                 }
                 $items[] = array( '@type' => 'ListItem', 'position' => $pos, 'name' => get_the_title( $pid ), 'item' => get_permalink( $pid ) );
+            }
+        } elseif ( is_tax( 'hs_faculty' ) || '' !== sanitize_key( (string) get_query_var( 'hs_faculty_slug' ) ) ) {
+            $fac_bc_slug = sanitize_key( (string) get_query_var( 'hs_faculty_slug' ) );
+            $fac_bc_name = '' !== $fac_bc_slug ? ucwords( str_replace( array( '-', '_' ), ' ', $fac_bc_slug ) ) : 'Faculty';
+            if ( is_tax( 'hs_faculty' ) ) {
+                $term = get_queried_object();
+                if ( $term instanceof \WP_Term ) {
+                    $fac_bc_slug = sanitize_key( $term->slug );
+                    $fac_bc_name = $term->name;
+                }
+            }
+            $items[] = array( '@type' => 'ListItem', 'position' => 2, 'name' => 'Academy Courses', 'item' => $site_url . 'courses/' );
+            if ( '' !== $fac_bc_slug ) {
+                $items[] = array( '@type' => 'ListItem', 'position' => 3, 'name' => $fac_bc_name, 'item' => $site_url . 'courses/faculty/' . rawurlencode( $fac_bc_slug ) . '/' );
             }
         } elseif ( is_category() || is_tag() || is_tax() ) {
             $term = get_queried_object();
@@ -1966,6 +2254,54 @@ final class GlobalTechnicalSeoEngine {
             'troubleshooting' => 'troubleshooting',
             'code'            => 'code',
             'projects'        => 'projects',
+        );
+
+        $trust_seo_map = array(
+            'verify-certificate'   => array(
+                'Verify Academy Certificate (HMAC-SHA256) | ' . $site_name,
+                'Cryptographically verify HackersShikkhok Cyber Academy certificates and issued credential hashes using HMAC-SHA256 instant verification.',
+                'courses',
+            ),
+            'about-us'             => array(
+                'About HackersShikkhok — Cybersecurity Academy & Open Engineering Hub',
+                "Learn about HackersShikkhok: independent ethical cybersecurity education, {$tool_count}+ zero-upload browser tools, engineering guides, and editorial governance.",
+                'home',
+            ),
+            'contact-us'           => array(
+                'Contact HackersShikkhok — Support, Editorial & Security Desk',
+                'Reach HackersShikkhok editorial, technical support, responsible security disclosure, DMCA, or partnership desks via instant REST dispatch or email.',
+                'home',
+            ),
+            'privacy'              => array(
+                'Privacy Policy & Zero-Telemetry Architecture | ' . $site_name,
+                'Read HackersShikkhok privacy protections: client-side browser sandbox processing, GDPR/CCPA rights, and Google AdSense transparency.',
+                'home',
+            ),
+            'terms'                => array(
+                'Terms of Service & White-Hat Ethical Charter | ' . $site_name,
+                'Terms governing HackersShikkhok Cyber Academy courses, HMAC certificates, browser developer tools, and authorized ethical security learning.',
+                'home',
+            ),
+            'cookie-policy'        => array(
+                'Cookie & Local Storage Policy + Browser Controls | ' . $site_name,
+                'Inspect and clear local browser storage keys anytime and review essential session cookies and Google AdSense disclosures on HackersShikkhok.',
+                'home',
+            ),
+            'disclaimer'           => array(
+                'Legal Disclaimer & Defensive Fair Use Policy | ' . $site_name,
+                'Ethical cybersecurity scope, authorized testing rules, Bangladesh hardware market pricing disclaimer, and sandbox verification guidance.',
+                'home',
+            ),
+            'dmca'                 => array(
+                'DMCA & Intellectual Property Notice Protocol | ' . $site_name,
+                'Submit copyright and DMCA notices to HackersShikkhok with structured 24-48 hour review and remediation procedures.',
+                'home',
+            ),
+            'editorial-guidelines' => array(
+                'Editorial Guidelines, Review Standards & Corrections Policy | ' . $site_name,
+                'How HackersShikkhok authors, verifies, peer-reviews, and corrects cybersecurity tutorials, code guides, hardware reviews, and browser tools.',
+                'home',
+            ),
         );
 
         // 1. Single Tool Page (`/tools/{slug}/`)
@@ -2093,6 +2429,11 @@ final class GlobalTechnicalSeoEngine {
                 'device_review'      => array( 'reviews', 'Independent Tech & Hardware Reviews | ' . $site_name, 'In-depth benchmarks, pros/cons breakdowns, and real-world reviews for laptops & phones.' ),
                 'device_price'       => array( 'prices', 'Verified Device Prices in Bangladesh | ' . $site_name, 'Latest BDT prices, variants, retail availability, and technical specs across Bangladesh.' ),
                 'tech_news'          => array( 'news', 'Tech News & Cybersecurity Briefings | ' . $site_name, 'Breaking security advisories, zero-day alerts, AI engineering updates, and tech news.' ),
+                'tutorials'          => array( 'tutorials', 'Practical Cybersecurity, Linux & Dev Tutorials | ' . $site_name, 'Step-by-step engineering tutorials, server hardening guides & practical workshops.' ),
+                'cyber'              => array( 'cyber', 'Cybersecurity Defense & Ethical Hacking Guides | ' . $site_name, 'OWASP Top 10 defense, SOC workflows & ethical cybersecurity guides.' ),
+                'code'               => array( 'code', 'Verified Code Vault & Snippets Library | ' . $site_name, 'Audited PHP, Python, Bash & TypeScript snippets reviewed for production security.' ),
+                'projects'           => array( 'projects', 'Open Source Engineering & Security Projects | ' . $site_name, 'Practical open-source cybersecurity & software engineering project architectures.' ),
+                'troubleshooting'    => array( 'troubleshooting', 'Server, Linux & WordPress Troubleshooting Fixes | ' . $site_name, 'Root-cause diagnostics and production fixes for Linux, DNS, SSL & WordPress.' ),
             );
             $hub_id = $pt_hub_map[ $pt_key ][0] ?? ( $pt_key ?: 'home' );
             if ( isset( $pt_hub_map[ $pt_key ] ) ) {
@@ -2128,7 +2469,13 @@ final class GlobalTechnicalSeoEngine {
         // 9. Singular Posts, Courses, Q&As, Reviews, Prices, News & Pages
         elseif ( $post_id ) {
             $pt = (string) get_post_type( $post_id );
-            if ( 'page' === $pt && isset( $hub_page_map[ $req_path ] ) && ! has_post_thumbnail( $post_id ) ) {
+            if ( 'page' === $pt && isset( $trust_seo_map[ $req_path ] ) ) {
+                $og_title  = $trust_seo_map[ $req_path ][0];
+                $meta_desc = $trust_seo_map[ $req_path ][1];
+                if ( $has_og_engine && ! has_post_thumbnail( $post_id ) ) {
+                    $og_data = SocialShareImageEngine::resolve_hub_og_image( $trust_seo_map[ $req_path ][2] );
+                }
+            } elseif ( 'page' === $pt && isset( $hub_page_map[ $req_path ] ) && ! has_post_thumbnail( $post_id ) ) {
                 $hub_slug = $hub_page_map[ $req_path ];
                 if ( $has_og_engine ) {
                     $og_data = SocialShareImageEngine::resolve_hub_og_image( $hub_slug );
@@ -2172,8 +2519,14 @@ final class GlobalTechnicalSeoEngine {
                 }
             }
         }
-        // 10. Custom Rewrite Hubs Without Matching WP Query Post (e.g. `/courses/`, `/forum/`, `/categories/`)
-        elseif ( isset( $hub_page_map[ $req_path ] ) ) {
+        // 10. Custom Rewrite Hubs Without Matching WP Query Post (e.g. `/courses/`, `/forum/`, `/categories/`, trust pages)
+        elseif ( isset( $trust_seo_map[ $req_path ] ) ) {
+            $og_title  = $trust_seo_map[ $req_path ][0];
+            $meta_desc = $trust_seo_map[ $req_path ][1];
+            if ( $has_og_engine ) {
+                $og_data = SocialShareImageEngine::resolve_hub_og_image( $trust_seo_map[ $req_path ][2] );
+            }
+        } elseif ( isset( $hub_page_map[ $req_path ] ) ) {
             $hub_slug = $hub_page_map[ $req_path ];
             if ( $has_og_engine ) {
                 $og_data = SocialShareImageEngine::resolve_hub_og_image( $hub_slug );
@@ -2252,6 +2605,14 @@ final class GlobalTechnicalSeoEngine {
         $site_name = 'HackersShikkhok';
         $tool_ctx  = self::resolve_active_tool_context();
 
+        // Guard against legacy 280-char GPT/earn-money blogdescription leaking into document <title>
+        if ( isset( $title_parts['tagline'] ) ) {
+            $tl = strtolower( (string) $title_parts['tagline'] );
+            if ( str_contains( $tl, 'earn money' ) || str_contains( $tl, 'rewards' ) || mb_strlen( (string) $title_parts['tagline'] ) > 75 ) {
+                unset( $title_parts['tagline'] );
+            }
+        }
+
         if ( $tool_ctx['is_single_tool'] && ! empty( $tool_ctx['tool'] ) ) {
             $slug = $tool_ctx['slug'];
             if ( 'text-to-file' === $slug ) {
@@ -2261,7 +2622,7 @@ final class GlobalTechnicalSeoEngine {
                 $ht    = (string) ( $docs['hero_title'] ?? ( $tool_ctx['tool']['name'] ?? 'Developer Tool' ) );
                 $title_parts['title'] = $ht . ' — Free Online Tool (100% Browser Privacy) | ' . $site_name;
             }
-            unset( $title_parts['site'] );
+            unset( $title_parts['site'], $title_parts['tagline'] );
             return $title_parts;
         }
 
@@ -2278,7 +2639,7 @@ final class GlobalTechnicalSeoEngine {
             } else {
                 $title_parts['title'] = "HackersShikkhok Tools — {$tool_count} Free Online Tools (Bangladesh & Global) | " . $site_name;
             }
-            unset( $title_parts['site'] );
+            unset( $title_parts['site'], $title_parts['tagline'] );
             return $title_parts;
         }
 
@@ -2286,7 +2647,13 @@ final class GlobalTechnicalSeoEngine {
         if ( '' !== $fac_slug ) {
             $fac_label = ucwords( str_replace( array( '-', '_' ), ' ', $fac_slug ) );
             $title_parts['title'] = "{$fac_label} Courses — Cybersecurity Academy | " . $site_name;
-            unset( $title_parts['site'] );
+            unset( $title_parts['site'], $title_parts['tagline'] );
+            return $title_parts;
+        }
+
+        if ( is_front_page() || is_home() ) {
+            $title_parts['title'] = 'HackersShikkhok — Cybersecurity Academy, Free Browser Tools & Guides';
+            unset( $title_parts['site'], $title_parts['tagline'] );
             return $title_parts;
         }
 
@@ -2296,7 +2663,7 @@ final class GlobalTechnicalSeoEngine {
             $custom_title = get_post_meta( $post_id, '_hs_seo_custom_title', true );
             if ( ! empty( $custom_title ) ) {
                 $title_parts['title'] = (string) $custom_title;
-                unset( $title_parts['site'] );
+                unset( $title_parts['site'], $title_parts['tagline'] );
                 return $title_parts;
             }
         }
@@ -2313,20 +2680,92 @@ final class GlobalTechnicalSeoEngine {
             $title_parts['title'] = str_replace( array( '{name}', '{price}', '{site_name}' ), array( $dev_name, $bdt, $site_name ), $tpl );
             unset( $title_parts['site'] );
         } elseif ( is_singular( 'tech_news' ) && $post_id ) {
-            $headline             = get_the_title( $post_id );
-            $tpl                  = get_option( 'hs_seo_title_news', '{title}: Features & Launch Details | ' . $site_name );
-            $title_parts['title'] = str_replace( array( '{title}', '{site_name}' ), array( $headline, $site_name ), $tpl );
+            $headline = get_the_title( $post_id );
+            $tpl      = (string) get_option( 'hs_seo_title_news', '' );
+            if ( '' === trim( $tpl ) || str_contains( $tpl, 'Features & Launch Details' ) || str_contains( $tpl, 'Features &amp; Launch Details' ) ) {
+                $tpl = '{title} | Tech & Cybersecurity News | ' . $site_name;
+            }
+            $title_parts['title'] = str_replace( array( '{title}', '{site_name}', 'Hackers শিক্ষক' ), array( $headline, $site_name, $site_name ), $tpl );
             unset( $title_parts['site'] );
         } elseif ( is_singular( 'tutorials' ) && $post_id ) {
             $t                    = get_the_title( $post_id );
-            $tpl                  = get_option( 'hs_seo_title_tutorial', '{title}: Beginner\'s Guide | ' . $site_name );
-            $title_parts['title'] = str_replace( array( '{title}', '{site_name}' ), array( $t, $site_name ), $tpl );
+            $tpl                  = (string) get_option( 'hs_seo_title_tutorial', '{title}: Beginner\'s Guide | ' . $site_name );
+            $title_parts['title'] = str_replace( array( '{title}', '{site_name}', 'Hackers শিক্ষক' ), array( $t, $site_name, $site_name ), $tpl );
             unset( $title_parts['site'] );
         } elseif ( is_singular( 'hs_course' ) ) {
             $title_parts['title'] = ( $title_parts['title'] ?? '' ) . ' — Free Cybersecurity Academy Course';
         } elseif ( is_singular( 'hs_question' ) ) {
             $title_parts['title'] = ( $title_parts['title'] ?? '' ) . ' — Community Q&A | ' . $site_name;
             unset( $title_parts['site'] );
+        } else {
+            $req_title_path = trim( (string) ( $GLOBALS['wp']->request ?? '' ), '/' );
+            if ( is_post_type_archive() ) {
+                $pt_obj         = get_queried_object();
+                $pt_key         = ( $pt_obj instanceof \WP_Post_Type ) ? $pt_obj->name : '';
+                $archive_titles = array(
+                    'hs_course'          => 'Cybersecurity Academy & Free Hands-On Courses | ' . $site_name,
+                    'hs_cyber_lab'       => 'Interactive Cyber Defense Labs | ' . $site_name,
+                    'hs_elite_challenge' => 'Elite CTF & Security Challenges | ' . $site_name,
+                    'hs_question'        => 'Community Q&A & Cybersecurity Forum | ' . $site_name,
+                    'device_review'      => 'Independent Tech & Hardware Reviews | ' . $site_name,
+                    'device_price'       => 'Verified Device Prices in Bangladesh (BDT) | ' . $site_name,
+                    'tech_news'          => 'Tech News & Cybersecurity Briefings | ' . $site_name,
+                    'tutorials'          => 'Practical Cybersecurity, Linux & Dev Tutorials | ' . $site_name,
+                    'cyber'              => 'Cybersecurity Defense & Ethical Hacking Guides | ' . $site_name,
+                    'code'               => 'Verified Code Vault & Snippets Library | ' . $site_name,
+                    'projects'           => 'Open Source Engineering & Security Projects | ' . $site_name,
+                    'troubleshooting'    => 'Server, Linux & WordPress Troubleshooting Fixes | ' . $site_name,
+                    'hs_resource'        => 'Cybersecurity Checklists & Engineering Resources | ' . $site_name,
+                    'hs_notice'          => 'Platform Announcements & Security Notices | ' . $site_name,
+                );
+                if ( '' !== $pt_key && isset( $archive_titles[ $pt_key ] ) ) {
+                    $title_parts['title'] = $archive_titles[ $pt_key ];
+                    unset( $title_parts['site'] );
+                }
+            } else {
+                $trust_title_map = array(
+                    'verify-certificate'   => 'Verify Academy Certificate (HMAC-SHA256) | ' . $site_name,
+                    'about-us'             => 'About HackersShikkhok — Cybersecurity Academy & Open Engineering Hub',
+                    'contact-us'           => 'Contact HackersShikkhok — Support, Editorial & Security Desk',
+                    'privacy'              => 'Privacy Policy & Zero-Telemetry Architecture | ' . $site_name,
+                    'terms'                => 'Terms of Service & White-Hat Ethical Charter | ' . $site_name,
+                    'cookie-policy'        => 'Cookie & Local Storage Policy + Browser Controls | ' . $site_name,
+                    'disclaimer'           => 'Legal Disclaimer & Defensive Fair Use Policy | ' . $site_name,
+                    'dmca'                 => 'DMCA & Intellectual Property Notice Protocol | ' . $site_name,
+                    'editorial-guidelines' => 'Editorial Guidelines, Review Standards & Corrections Policy | ' . $site_name,
+                    'affiliate-disclosure' => 'Advertising & Editorial Independence Disclosure | ' . $site_name,
+                    'security-bounty'      => 'Responsible Security Disclosure & Bug Bounty | ' . $site_name,
+                    'categories'           => 'All Article Categories & Tech Pillars | ' . $site_name,
+                    'courses'              => 'Cybersecurity Academy & Free Hands-On Courses | ' . $site_name,
+                    'forum'                => 'Community Q&A & Cybersecurity Forum | ' . $site_name,
+                    'device-reviews'       => 'Independent Tech & Hardware Reviews | ' . $site_name,
+                    'device-prices'        => 'Verified Device Prices in Bangladesh (BDT) | ' . $site_name,
+                    'tech-news'            => 'Tech News & Cybersecurity Briefings | ' . $site_name,
+                    'academy'              => 'Cyber Defense Academy & LMS Hub | ' . $site_name,
+                    'services'             => 'Cybersecurity Advisory & Auditing Services | ' . $site_name,
+                    'members'              => 'Verified Instructors & Community Contributors | ' . $site_name,
+                    'sitemap'              => 'Complete Platform Sitemap & Index | ' . $site_name,
+                    'dashboard'            => 'Student Learning Portal & Activity Dashboard | ' . $site_name,
+                    'balance'              => 'Member Reputation Points & Activity Ledger | ' . $site_name,
+                    'new-post'             => 'Submit Technical Guide or Tutorial | ' . $site_name,
+                    'profile'              => 'Member Profile & Progress | ' . $site_name,
+                );
+                if ( isset( $trust_title_map[ $req_title_path ] ) ) {
+                    $title_parts['title'] = $trust_title_map[ $req_title_path ];
+                    unset( $title_parts['site'] );
+                }
+            }
+        }
+
+        if ( isset( $title_parts['site'] ) ) {
+            $title_parts['site'] = $site_name;
+        }
+        if ( ! empty( $title_parts['title'] ) ) {
+            $title_parts['title'] = str_ireplace(
+                array( 'Hackers শিক্ষক', 'Wallet Dashboard' ),
+                array( $site_name, 'Activity Dashboard' ),
+                (string) $title_parts['title']
+            );
         }
 
         return $title_parts;

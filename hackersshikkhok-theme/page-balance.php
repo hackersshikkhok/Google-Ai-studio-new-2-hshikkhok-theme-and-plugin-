@@ -93,10 +93,10 @@ $ppc_settings = class_exists( '\HackersShikkhok\Theme\Modules\Monetization\PostP
 
         <?php if ( ! $is_logged_in ) : ?>
             <section class="hs-bal-guest-card">
-                <div class="hs-bal-taka-hero" aria-hidden="true">৳</div>
-                <h1>Your Balance &amp; Points Ledger</h1>
+                <div class="hs-bal-taka-hero" aria-hidden="true">🎓</div>
+                <h1>Contributor &amp; Scholar Portal</h1>
                 <p>
-                    Sign in to view your live BDT monetary balance, Scholar XP points, and a detailed clickable breakdown of every reward you earned across articles, Q&amp;A solutions, tools, and Academy courses.
+                    Sign in to view your Scholar XP progress, course completion milestones, and contributor account activity across articles, Q&amp;A solutions, tools, and Academy tracks.
                 </p>
                 <div class="hs-bal-guest-actions">
                     <button type="button" class="hs-btn-solid-primary hs-tap-red" onclick="if(window.openHsAuthModal) openHsAuthModal('login');">
@@ -127,7 +127,7 @@ $ppc_settings = class_exists( '\HackersShikkhok\Theme\Modules\Monetization\PostP
                             💸 Withdraw BDT
                         </a>
                         <a href="<?php echo esc_url( home_url( '/new-post/' ) ); ?>" class="hs-btn-outline-secondary hs-tap-red">
-                            ✍️ Write &amp; Earn
+                            ✍️ Write Article
                         </a>
                     </div>
                 </div>

@@ -26,12 +26,38 @@ final class GoogleSearchConsoleAndSitemapManager {
 
     public static function register(): void {
         add_action( 'wp_head', array( self::class, 'render_verification_meta_tags' ), 1 );
+        add_action( 'template_redirect', array( self::class, 'serve_virtual_robots_txt' ), 0 );
         add_filter( 'robots_txt', array( self::class, 'filter_robots_txt' ), 10, 2 );
 
         if ( is_admin() ) {
             add_action( 'admin_menu', array( self::class, 'register_admin_menu' ), 20 );
             add_action( 'admin_init', array( self::class, 'handle_admin_actions' ) );
         }
+    }
+
+    /**
+     * Guarantee /robots.txt always returns HTTP 200 and text/plain; charset=utf-8
+     * even when WordPress rewrite/cache layers or virtual routing intercept the path.
+     */
+    public static function serve_virtual_robots_txt(): void {
+        $req_uri = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( wp_unslash( (string) $_SERVER['REQUEST_URI'] ) ) : '';
+        $path    = trim( (string) wp_parse_url( $req_uri, PHP_URL_PATH ), '/' );
+        if ( 'robots.txt' !== $path && ! is_robots() ) {
+            return;
+        }
+
+        while ( ob_get_level() > 0 ) {
+            ob_end_clean();
+        }
+
+        $public  = (string) get_option( 'blog_public', '1' );
+        $content = (string) apply_filters( 'robots_txt', self::filter_robots_txt( '', $public ), $public );
+
+        status_header( 200 );
+        header( 'Content-Type: text/plain; charset=utf-8' );
+        header( 'Cache-Control: public, max-age=3600' );
+        echo $content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        exit;
     }
 
     public static function register_admin_menu(): void {

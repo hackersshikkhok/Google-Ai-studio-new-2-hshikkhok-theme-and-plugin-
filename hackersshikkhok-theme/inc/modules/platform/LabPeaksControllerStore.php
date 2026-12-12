@@ -44,7 +44,7 @@ final class LabPeaksControllerStore {
                 'price_retail' => '$145.00',
                 'price_wholesale' => '$72.50 (MOQ 10 pcs)',
                 'badge' => 'Bestseller / Industrial Grade',
-                'image' => $asset_base . 'og-preview.png',
+                'image' => $asset_base . 'hub-tools-og.png',
                 'desc' => 'High-precision dual-loop PID controller with RS485 Modbus RTU, universal thermocouple/RTD inputs, and solid-state relay (SSR) outputs for precision incubators and climate chambers.',
                 'specs' => [
                     'Input' => 'PT100, K, J, E, T, Cu50, 4-20mA, 0-10V',
@@ -62,7 +62,7 @@ final class LabPeaksControllerStore {
                 'price_retail' => '$210.00',
                 'price_wholesale' => '$110.00 (MOQ 5 pcs)',
                 'badge' => 'New Release / Wi-Fi & MQTT',
-                'image' => $asset_base . 'banner-772x250.png',
+                'image' => $asset_base . 'hub-categories-og.png',
                 'desc' => 'Industrial PLC featuring 16 digital inputs, 12 relay outputs, 4 analog 0-10V inputs, onboard ESP32 Wi-Fi/Bluetooth/MQTT telemetry, and Arduino/MicroPython programming support.',
                 'specs' => [
                     'Digital I/O' => '16 Opto-isolated Inputs, 12 Relay Outputs (5A)',
@@ -80,7 +80,7 @@ final class LabPeaksControllerStore {
                 'price_retail' => '$185.00',
                 'price_wholesale' => '$95.00 (MOQ 10 pcs)',
                 'badge' => 'High Precision',
-                'image' => $asset_base . 'og-preview.png',
+                'image' => $asset_base . 'hub-courses-og.png',
                 'desc' => 'Advanced NDIR infrared carbon dioxide sensor with temperature compensation and built-in barometric pressure sensor for cell culture incubators and safety monitoring.',
                 'specs' => [
                     'Range' => '0 to 20% CO2 (±30 ppm + 3% of reading)',
@@ -98,7 +98,7 @@ final class LabPeaksControllerStore {
                 'price_retail' => '$95.00',
                 'price_wholesale' => '$48.00 (MOQ 15 pcs)',
                 'badge' => 'Zero-Loss Step',
-                'image' => $asset_base . 'banner-772x250.png',
+                'image' => $asset_base . 'hub-forum-og.png',
                 'desc' => 'Advanced 32-bit DSP-based closed-loop stepper driver with encoder feedback. Eliminates step loss, reduces motor heating, and delivers smooth high-speed torque.',
                 'specs' => [
                     'Voltage' => '24V to 50V DC',
@@ -193,11 +193,11 @@ final class LabPeaksControllerStore {
             </div>
 
             <!-- Product Grid -->
-            <div id="hs-product-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(360px, 1fr)); gap:25px; margin-bottom:40px;">
+            <div id="hs-product-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap:25px; margin-bottom:40px;">
                 <?php foreach ($products as $p): ?>
                 <div class="hs-product-card" data-category="<?php echo esc_attr($p['category']); ?>" data-title="<?php echo esc_attr(strtolower($p['title'])); ?>" style="background:#0d1322; border:1px solid rgba(59,130,246,0.3); border-radius:14px; overflow:hidden; display:flex; flex-direction:column; transition:transform 0.2s, border-color 0.2s;">
                     <div style="position:relative; height:200px; overflow:hidden; background:#000;">
-                        <img src="<?php echo esc_url($p['image']); ?>" alt="<?php echo esc_attr($p['title']); ?>" style="width:100%; height:100%; object-fit:cover; opacity:0.85; transition:opacity 0.2s;">
+                        <img src="<?php echo esc_url($p['image']); ?>" alt="<?php echo esc_attr($p['title']); ?>" width="1200" height="630" loading="lazy" decoding="async" style="width:100%; height:100%; object-fit:cover; opacity:0.85; transition:opacity 0.2s;">
                         <span style="position:absolute; top:12px; left:12px; background:#22c55e; color:#064e3b; padding:4px 10px; border-radius:6px; font-size:11px; font-weight:800; text-transform:uppercase;"><?php echo esc_html($p['badge']); ?></span>
                         <span style="position:absolute; bottom:12px; right:12px; background:rgba(15,23,42,0.85); color:#38bdf8; padding:4px 10px; border-radius:6px; font-size:12px; font-weight:700;"><?php echo esc_html($p['category']); ?></span>
                     </div>

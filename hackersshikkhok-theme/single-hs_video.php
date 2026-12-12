@@ -44,7 +44,7 @@ while ( have_posts() ) :
         <nav class="hs-breadcrumb" aria-label="Breadcrumb">
             <a href="<?php echo esc_url( home_url( '/' ) ); ?>">Home</a>
             <span>/</span>
-            <a href="<?php echo esc_url( home_url( '/academy/' ) ); ?>">Academy &amp; Video Labs</a>
+            <a href="<?php echo esc_url( home_url( '/courses/' ) ); ?>">Academy &amp; Courses</a>
             <span>/</span>
             <span style="color:var(--hs-text-main);font-weight:700;"><?php echo esc_html( wp_trim_words( get_the_title(), 7, '...' ) ); ?></span>
         </nav>

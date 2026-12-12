@@ -71,7 +71,7 @@ if ( ! in_array( $active_studio, array( 'web-to-app', 'pwa', 'card-maker', 'gift
 
         <!-- STUDIO 1: WEB TO ANDROID APK BUILDER -->
         <?php if ( 'web-to-app' === $active_studio ) : ?>
-            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:28px; align-items:start;">
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap:28px; align-items:start;">
                 <!-- Builder Form -->
                 <div style="background:var(--hs-card-bg); border:1px solid var(--hs-border-line); border-radius:20px; padding:28px; box-shadow:var(--hs-shadow-card);">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:8px;">
@@ -201,7 +201,7 @@ if ( ! in_array( $active_studio, array( 'web-to-app', 'pwa', 'card-maker', 'gift
                     </span>
                 </div>
 
-                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:20px; margin-bottom:24px;">
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap:20px; margin-bottom:24px;">
                     <div>
                         <label style="display:block; font-size:12px; font-weight:700; color:var(--hs-text-main); margin-bottom:6px;">App Name:</label>
                         <input type="text" id="hs-pwa-name" value="HackersShikkhok Progressive Web App" style="width:100%; box-sizing:border-box; background:var(--hs-bg); border:1px solid var(--hs-border-line); color:var(--hs-text-main); padding:10px 14px; border-radius:8px; font-size:13px;" />
@@ -225,8 +225,8 @@ if ( ! in_array( $active_studio, array( 'web-to-app', 'pwa', 'card-maker', 'gift
   "background_color": "#050811",
   "theme_color": "#2563EB",
   "icons": [
-    { "src": "/icons/icon-192x192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icons/icon-512x512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "<?php echo esc_url( HS_THEME_URI . '/assets/images/icon-192x192.png' ); ?>", "sizes": "192x192", "type": "image/png" },
+    { "src": "<?php echo esc_url( HS_THEME_URI . '/assets/images/icon-512x512.png' ); ?>", "sizes": "512x512", "type": "image/png" }
   ]
 }</pre>
                 </div>
@@ -303,7 +303,7 @@ if ( ! in_array( $active_studio, array( 'web-to-app', 'pwa', 'card-maker', 'gift
                 <div style="background:#000; border:2px solid #10b981; border-radius:14px; max-width:600px; height:240px; margin:0 auto 20px; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#10b981; font-family:var(--font-mono); font-size:14px;">
                     <div>[CYBER_TERMINAL_ONLINE]</div>
                     <div style="margin:10px 0;">Solve: 0x48 + 0x53 = ?</div>
-                    <button type="button" onclick="this.textContent='✓ CORRECT! +50 XP &amp; +BDT 2.00 awarded!';" style="background:#10b981; color:#050811; border:none; padding:8px 18px; border-radius:6px; font-weight:800; cursor:pointer;">
+                    <button type="button" onclick="this.textContent='✓ CORRECT! +50 Lab XP — Challenge Solved!';" style="background:#10b981; color:#050811; border:none; padding:8px 18px; border-radius:6px; font-weight:800; cursor:pointer;">
                         Submit Answer: 0x9B
                     </button>
                 </div>

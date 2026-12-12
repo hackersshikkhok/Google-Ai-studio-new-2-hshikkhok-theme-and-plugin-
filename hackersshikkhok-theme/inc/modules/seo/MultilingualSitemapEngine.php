@@ -30,8 +30,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class MultilingualSitemapEngine {
 
-    private const REWRITE_VERSION   = '8.1.0';
-    private const CACHE_TRANSIENT   = 'hs_sitemap_counts_v4';
+    private const REWRITE_VERSION   = '8.2.1';
+    private const CACHE_TRANSIENT   = 'hs_sitemap_counts_v5';
     private const MAX_URLS_PER_PAGE = 500;
 
     /**
@@ -47,7 +47,10 @@ final class MultilingualSitemapEngine {
         'login',
         'register',
         'withdraw',
+        'cashout',
         'new-post',
+        'add-new-post',
+        'post-new',
         'profile',
         'my-profile',
         'balance',
@@ -57,6 +60,47 @@ final class MultilingualSitemapEngine {
         'verify-email',
         'checkout',
         'cart',
+        'academy',
+        'tools-lab',
+        'desktop',
+        'app-maker',
+        'app-studio',
+        'sample-page',
+        'explore',
+        'platform-center',
+        'center',
+        'centers',
+        'ai-assistant',
+        'privacy-policy',
+        'terms-of-service',
+        'dmca-policy',
+        'about',
+        'contact',
+        'cookies',
+        'help-center',
+        'help',
+        'blog',
+        'articles',
+        'qa',
+        'community',
+        'forum-questions',
+        'questions',
+        // Core hub pages already emitted with primary priority in sitemap-categories / sitemap-tools / sitemap-courses
+        'tools',
+        'courses',
+        'forum',
+        'categories',
+        'tech-news',
+        'device-reviews',
+        'device-prices',
+        'tutorials',
+        'cyber',
+        'code',
+        'projects',
+        'troubleshooting',
+        'services',
+        'sitemap',
+        'sitemap-hub',
     );
 
     public static function register(): void {
@@ -520,7 +564,8 @@ final class MultilingualSitemapEngine {
 
         $now_iso   = current_time( 'c' );
         $all_tools = class_exists( UniversalToolRegistry::class ) ? UniversalToolRegistry::get_verified_tools() : array();
-        $tool_cnt  = max( 1, count( $all_tools ) + 7 );
+        $tool_cats = class_exists( CategoryArchitecture::class ) ? count( CategoryArchitecture::get_tool_category_definitions() ) : 7;
+        $tool_cnt  = max( 1, 1 + $tool_cats + count( $all_tools ) );
         $tag_urls  = self::collect_tag_taxonomy_urls();
         $auth_urls = self::collect_active_author_urls();
         $vid_items = self::collect_video_entries();
@@ -575,7 +620,7 @@ final class MultilingualSitemapEngine {
         $cve_table = $wpdb->prefix . 'hs_security_intelligence';
         $has_cve   = false;
         $cve_lm    = $now_iso;
-        if ( $wpdb->get_var( "SHOW TABLES LIKE '{$cve_table}'" ) === $cve_table ) {
+        if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $cve_table ) ) === $cve_table ) {
             $latest_cve = $wpdb->get_var( "SELECT updated_at FROM {$cve_table} WHERE publish_status = 'published' ORDER BY updated_at DESC LIMIT 1" );
             if ( is_string( $latest_cve ) && '' !== $latest_cve ) {
                 $has_cve = true;
@@ -585,29 +630,32 @@ final class MultilingualSitemapEngine {
         }
         $status['cve'] = array( 'has_items' => $has_cve, 'pages' => 1, 'lastmod' => $cve_lm );
 
-        // Language sitemaps active whenever editorial or hub posts exist
-        $bn_en_q = new \WP_Query( array(
-            'post_type'      => array( 'post', 'tutorials', 'code', 'tools', 'hs_course', 'cyber', 'projects', 'device_review', 'device_price', 'tech_news', 'troubleshooting', 'hs_question', 'hs_resource', 'hs_cyber_lab' ),
-            'post_status'    => 'publish',
-            'posts_per_page' => 1,
-            'fields'         => 'ids',
-            'no_found_rows'  => true,
-        ) );
-        $has_lang     = ! empty( $bn_en_q->posts ) || class_exists( UniversalToolRegistry::class ) || class_exists( VerifiedCoursesSeed::class );
-        $status['bn'] = array( 'has_items' => $has_lang, 'pages' => 1, 'lastmod' => $now_iso );
-        $status['en'] = array( 'has_items' => $has_lang, 'pages' => 1, 'lastmod' => $now_iso );
+        // Only advertise dedicated language sitemaps in sitemap_index.xml when genuine cross-language translation alternates exist in hs_translation_ledger
+        $ledger_table = $wpdb->prefix . 'hs_translation_ledger';
+        $has_bn_alt   = false;
+        $has_en_alt   = false;
+        if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $ledger_table ) ) === $ledger_table ) {
+            $has_bn_alt = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$ledger_table} WHERE language_code = 'bn' AND sync_status != 'archived'" ) > 0;
+            $has_en_alt = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$ledger_table} WHERE language_code = 'en' AND sync_status != 'archived'" ) > 0;
+        }
+        $status['bn'] = array( 'has_items' => $has_bn_alt, 'pages' => 1, 'lastmod' => $now_iso );
+        $status['en'] = array( 'has_items' => $has_en_alt, 'pages' => 1, 'lastmod' => $now_iso );
 
         set_transient( self::CACHE_TRANSIENT, $status, 300 );
         return $status;
     }
 
     /**
-     * Resolve IDs of private utility pages that should never be indexed.
+     * Resolve IDs of private utility pages & static front page (already indexed in categories sitemap) to prevent duplicate URLs.
      *
      * @return array<int,int>
      */
     private static function get_excluded_page_ids(): array {
-        $ids = array();
+        $ids      = array();
+        $front_id = (int) get_option( 'page_on_front', 0 );
+        if ( $front_id > 0 ) {
+            $ids[] = $front_id;
+        }
         foreach ( self::PRIVATE_PAGE_SLUGS as $slug ) {
             $p = get_page_by_path( $slug );
             if ( $p instanceof \WP_Post ) {
@@ -755,12 +803,10 @@ final class MultilingualSitemapEngine {
         echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">' . "\n";
 
         $now_iso   = current_time( 'c' );
+        // Note: /tools/, /tools/category/*, /courses/, and /courses/faculty/* live strictly in sitemap-tools.xml & sitemap-courses.xml so URLs are never duplicated across sub-sitemaps.
         $core_hubs = array(
             array( 'path' => '/', 'hub' => 'home', 'label' => 'HackersShikkhok Platform Homepage', 'priority' => '1.00', 'freq' => 'daily' ),
             array( 'path' => '/categories/', 'hub' => 'categories', 'label' => 'HackersShikkhok Knowledge Categories Directory', 'priority' => '0.90', 'freq' => 'daily' ),
-            array( 'path' => '/tools/', 'hub' => 'tools', 'label' => 'HackersShikkhok Online Tools Center', 'priority' => '0.95', 'freq' => 'daily' ),
-            array( 'path' => '/courses/', 'hub' => 'courses', 'label' => 'HackersShikkhok Cybersecurity Academy & Courses', 'priority' => '0.95', 'freq' => 'daily' ),
-            array( 'path' => '/academy/', 'hub' => 'courses', 'label' => 'HackersShikkhok Interactive LMS Academy Player', 'priority' => '0.90', 'freq' => 'weekly' ),
             array( 'path' => '/forum/', 'hub' => 'forum', 'label' => 'HackersShikkhok Community Q&A & Tech Forum', 'priority' => '0.90', 'freq' => 'daily' ),
             array( 'path' => '/tech-news/', 'hub' => 'news', 'label' => 'Breaking Tech News & Security Advisories', 'priority' => '0.85', 'freq' => 'daily' ),
             array( 'path' => '/device-reviews/', 'hub' => 'reviews', 'label' => 'Hardware & Smartphone Benchmarks & Reviews', 'priority' => '0.85', 'freq' => 'daily' ),
@@ -799,32 +845,10 @@ final class MultilingualSitemapEngine {
                     : (string) ( SocialShareImageEngine::resolve_hub_og_image( 'categories', $c_slug )['url'] ?? '' );
                 self::emit_url_entry( $url, $now_iso, 'weekly', '0.85', $c_img, (string) ( $cat['name'] ?? $c_slug ) . ' — Category Archive' );
             }
-
-            foreach ( CategoryArchitecture::get_tool_category_definitions() as $t_slug => $t_cfg ) {
-                $t_clean = sanitize_key( (string) $t_slug );
-                $url     = home_url( '/tools/category/' . rawurlencode( $t_clean ) . '/' );
-                if ( ! isset( $seen[ $url ] ) ) {
-                    $seen[ $url ] = true;
-                    $t_img        = (string) ( SocialShareImageEngine::resolve_hub_og_image( 'tools', $t_clean )['url'] ?? '' );
-                    $t_title      = (string) ( $t_cfg['title_en'] ?? ( $t_cfg['name'] ?? $t_clean ) );
-                    self::emit_url_entry( $url, $now_iso, 'weekly', '0.85', $t_img, $t_title . ' — Free Online Tools' );
-                }
-            }
-
-            foreach ( CategoryArchitecture::get_faculty_definitions() as $f_slug => $f_cfg ) {
-                $f_clean = sanitize_key( (string) $f_slug );
-                $url     = home_url( '/courses/faculty/' . rawurlencode( $f_clean ) . '/' );
-                if ( ! isset( $seen[ $url ] ) ) {
-                    $seen[ $url ] = true;
-                    $f_img        = (string) ( SocialShareImageEngine::resolve_hub_og_image( 'courses', $f_clean )['url'] ?? '' );
-                    $f_title      = (string) ( $f_cfg['title_en'] ?? ( $f_cfg['name'] ?? $f_clean ) );
-                    self::emit_url_entry( $url, $now_iso, 'weekly', '0.85', $f_img, $f_title . ' — Academy Faculty' );
-                }
-            }
         }
 
-        // Public non-empty WordPress categories + category-like custom taxonomies
-        foreach ( array( 'category', 'news_category', 'device_brand', 'device_category', 'hs_topic', 'hs_security_domain', 'hs_faculty' ) as $tax ) {
+        // Public non-empty WordPress categories only (news_category, device_brand, device_category, hs_topic, hs_security_domain are emitted in sitemap-tags.xml; hs_faculty in sitemap-courses.xml)
+        foreach ( array( 'category' ) as $tax ) {
             if ( ! taxonomy_exists( $tax ) ) {
                 continue;
             }
@@ -1296,7 +1320,6 @@ final class MultilingualSitemapEngine {
         $now_iso     = current_time( 'c' );
         $courses_img = (string) ( SocialShareImageEngine::resolve_hub_og_image( 'courses' )['url'] ?? '' );
         self::emit_url_entry( home_url( '/courses/' ), $now_iso, 'daily', '0.95', $courses_img, 'HackersShikkhok Cyber Academy & Courses' );
-        self::emit_url_entry( home_url( '/academy/' ), $now_iso, 'weekly', '0.90', $courses_img, 'HackersShikkhok Interactive LMS Player' );
 
         if ( class_exists( CategoryArchitecture::class ) ) {
             foreach ( CategoryArchitecture::get_faculty_definitions() as $f_slug => $f_cfg ) {
@@ -1382,7 +1405,7 @@ final class MultilingualSitemapEngine {
         global $wpdb;
         $emitted = 0;
         $table   = $wpdb->prefix . 'hs_security_intelligence';
-        if ( $wpdb->get_var( "SHOW TABLES LIKE '{$table}'" ) === $table ) {
+        if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) === $table ) {
             $records = $wpdb->get_results(
                 "SELECT cve_id, updated_at FROM {$table} WHERE publish_status = 'published' ORDER BY updated_at DESC LIMIT 200",
                 ARRAY_A

@@ -150,7 +150,7 @@ while ( have_posts() ) :
                     </table>
                 </section>
 
-                <article class="entry-content hs-review-body hs-surface-card" style="padding:clamp(18px, 3vw, 32px); margin-bottom:24px; font-size:16px; line-height:1.8;">
+                <article class="entry-content hs-review-body hs-article-body hs-surface-card" style="padding:clamp(18px, 3vw, 32px); margin-bottom:24px; font-size:16px; line-height:1.8;">
                     <?php the_content(); ?>
                 </article>
 
@@ -177,7 +177,10 @@ while ( have_posts() ) :
                 <?php endif; ?>
 
                 <aside class="hs-surface-sub" style="margin-bottom:24px; border-left:4px solid var(--hs-platform-editorial); font-size:13px; line-height:1.65;">
-                    <strong style="color:var(--hs-platform-editorial);">🔬 Editorial Review Methodology &amp; Independence:</strong>
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                        <strong style="color:var(--hs-platform-editorial);">🔬 Editorial Review Methodology &amp; Independence:</strong>
+                        <a href="<?php echo esc_url( home_url( '/editorial-guidelines/' ) ); ?>" style="font-size:11.5px; font-weight:700; color:var(--hs-platform-editorial); text-decoration:none;">Editorial Guidelines ➔</a>
+                    </div>
                     <p style="margin:6px 0 0; color:var(--hs-text-muted);">
                         HackersShikkhok hardware scores combine sustained thermal benchmarks, display/optics analysis, battery endurance logs, and official Bangladesh retail reliability checks. No brand sponsorship influences our numerical ratings.
                     </p>

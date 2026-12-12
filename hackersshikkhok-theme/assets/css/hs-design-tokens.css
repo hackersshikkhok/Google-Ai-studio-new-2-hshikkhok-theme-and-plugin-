@@ -1557,5 +1557,233 @@ html {
   box-sizing: border-box;
 }
 
+/* ==========================================================================
+   TRUST & GOVERNANCE PAGES + COURSE OUTCOMES / QUIZZES / FAQS
+   ========================================================================== */
+.hs-legal-shell {
+  background: var(--hs-bg);
+  color: var(--hs-text-main);
+  min-height: 75vh;
+  padding: 28px 16px 48px;
+}
+
+.hs-legal-container {
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.hs-legal-card {
+  background: var(--hs-card-bg);
+  border: 1px solid var(--hs-border-line);
+  border-radius: var(--hs-radius-lg);
+  padding: clamp(20px, 3vw, 38px);
+  box-shadow: var(--hs-shadow-card);
+  color: var(--hs-text-main);
+}
+
+.hs-legal-head {
+  border-bottom: 1px solid var(--hs-border-line);
+  padding-bottom: 18px;
+  margin-bottom: 24px;
+}
+
+.hs-legal-kicker {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 800;
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--hs-platform-tools);
+  margin-bottom: 6px;
+}
+
+.hs-legal-title {
+  margin: 0 0 8px;
+  font-size: clamp(1.5rem, 3vw, 2.1rem);
+  font-weight: 900;
+  line-height: 1.24;
+  color: var(--hs-text-main);
+  letter-spacing: -0.02em;
+}
+
+.hs-legal-meta {
+  font-size: 13px;
+  color: var(--hs-text-muted);
+  margin: 0;
+  line-height: 1.5;
+}
+
+.hs-legal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  font-size: 14.5px;
+  line-height: 1.78;
+  color: var(--hs-text-muted);
+}
+
+.hs-legal-body h2 {
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: var(--hs-text-main);
+  margin: 0 0 8px;
+}
+
+.hs-legal-body p {
+  margin: 0 0 10px;
+}
+
+.hs-legal-body p:last-child {
+  margin-bottom: 0;
+}
+
+.hs-legal-body a {
+  color: var(--hs-platform-editorial);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.hs-legal-body ul {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  color: var(--hs-text-main);
+}
+
+.hs-legal-body li {
+  margin-bottom: 6px;
+}
+
+.hs-trust-nav {
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px solid var(--hs-border-line);
+}
+
+.hs-trust-nav-label {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--hs-text-muted);
+  font-family: var(--font-mono);
+  margin-bottom: 10px;
+}
+
+.hs-trust-nav-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hs-trust-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--hs-border-line);
+  background: var(--hs-bg-elevated);
+  color: var(--hs-text-main);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.hs-trust-link:hover {
+  border-color: var(--hs-platform-tools);
+  color: var(--hs-platform-tools);
+}
+
+.hs-trust-link.is-active {
+  background: var(--hs-platform-tools-soft);
+  border-color: var(--hs-platform-tools);
+  color: var(--hs-platform-tools);
+}
+
+.hs-course-outcomes-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 10px;
+}
+
+.hs-course-outcomes-list li {
+  background: var(--hs-bg-elevated);
+  border: 1px solid var(--hs-border-line);
+  border-radius: 10px;
+  padding: 11px 13px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--hs-text-main);
+}
+
+.hs-quiz-option-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--hs-text-main);
+  font-size: 13px;
+  line-height: 1.45;
+  transition: background 0.14s ease;
+}
+
+.hs-quiz-option-row:hover {
+  background: var(--hs-card-bg);
+}
+
+.hs-course-faq-item {
+  background: var(--hs-bg-elevated);
+  border: 1px solid var(--hs-border-line);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.hs-course-faq-item summary {
+  cursor: pointer;
+  font-weight: 800;
+  font-size: 13.5px;
+  color: var(--hs-text-main);
+  list-style: none;
+}
+
+.hs-course-faq-item p {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--hs-text-muted);
+}
+
+.hs-meta-inline-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  font-family: var(--font-mono);
+  color: var(--hs-text-muted);
+}
+
+@media (max-width: 767px) {
+  .hs-legal-shell {
+    padding: 12px 0 24px;
+  }
+  .hs-legal-card {
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    padding: 18px 14px;
+  }
+}
+
+
 
 

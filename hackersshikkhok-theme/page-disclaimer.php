@@ -4,41 +4,64 @@
  * Description: AdSense-compliant disclaimer, educational fair use, non-liability statement.
  * Package: HackersShikkhok Theme
  */
-
 declare(strict_types=1);
+
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
 
 get_header();
 ?>
-<main id="primary" class="hs-legal-page" style="background:var(--hs-bg); color:var(--hs-text-main); min-height:100vh; padding:50px 20px;">
-    <div style="margin:0 auto; max-width:900px; background:var(--hs-card-bg); border:1px solid var(--hs-border-line); border-radius:20px; padding:40px; box-shadow:var(--hs-shadow-card);">
-        <div style="border-bottom:1px solid var(--hs-border-line); padding-bottom:20px; margin-bottom:30px;">
-            <span style="font-size:12px; color:var(--hs-accent-red); font-family:monospace; text-transform:uppercase; letter-spacing:1px;">⚠️ Legal Disclaimer &amp; Compliance</span>
-            <h1 style="font-size:32px; font-weight:900; color:var(--hs-text-main); margin:10px 0;">Legal Disclaimer &amp; Fair Use Policy</h1>
-            <p style="font-size:13px; color:var(--hs-text-muted);">Last Updated: October 2026 · Ethical Defense &amp; AdSense Standard</p>
-        </div>
+<main id="primary" class="hs-legal-shell">
+    <div class="hs-legal-container">
 
-        <div style="font-size:14px; line-height:1.8; color:var(--hs-text-muted);">
-            <section style="margin-bottom:25px;">
-                <h3 style="color:var(--hs-accent-red); font-size:18px; margin-bottom:8px;">1. Ethical Cybersecurity &amp; Defense Disclaimer</h3>
-                <p>
-                    <strong style="color:var(--hs-text-main);">HackersShikkhok.com</strong> is strictly an educational research platform and technical academy dedicated to defensive cybersecurity, systems hardening, and open-source developer engineering. We do NOT distribute malware, exploits, or cracking tools. All methodologies, architecture diagrams, and testing utilities are published solely for defensive education, software security auditing, bug bounty training, and authorized security assessments.
-                </p>
-            </section>
+        <nav class="hs-breadcrumb" aria-label="Breadcrumb">
+            <a href="<?php echo esc_url( home_url( '/' ) ); ?>">Home</a>
+            <span aria-hidden="true">/</span>
+            <span style="color:var(--hs-text-main);font-weight:700;">Legal Disclaimer</span>
+        </nav>
 
-            <section style="margin-bottom:25px;">
-                <h3 style="color:var(--hs-accent-red); font-size:18px; margin-bottom:8px;">2. Prohibition of Unauthorized Access</h3>
-                <p>
-                    Attempting unauthorized access, penetration testing, denial-of-service, or data interception against any network, server, application, or digital asset without explicit written consent from the verified owner is strictly prohibited and constitutes a severe offense under the Computer Misuse Act and international cyber laws. HackersShikkhok explicitly condemns unauthorized activities.
+        <article class="hs-legal-card" style="border-top:3px solid var(--hs-accent-red);">
+            <header class="hs-legal-head">
+                <span class="hs-legal-kicker" style="color:var(--hs-accent-red);">Ethical Defense &amp; Non-Liability Disclosure</span>
+                <h1 class="hs-legal-title">Legal Disclaimer &amp; Fair Use Policy</h1>
+                <p class="hs-legal-meta">
+                    Last Updated: December 2026 · Defensive Research Standard &amp; AdSense Compliance
                 </p>
-            </section>
+            </header>
 
-            <section style="margin-bottom:25px;">
-                <h3 style="color:var(--hs-accent-red); font-size:18px; margin-bottom:8px;">3. Accuracy of Information &amp; Sandbox Verification</h3>
-                <p>
-                    Our tutorials, source code snippets, and automated tools are rigorously peer-reviewed. However, given rapid technological evolution, all code snippets and utilities should be verified within isolated virtual testing sandboxes prior to deployment in production environments. HackersShikkhok assumes no liability for unintended consequences of independent implementations.
-                </p>
-            </section>
-        </div>
+            <div class="hs-legal-body">
+                <section>
+                    <h2>1. Defensive Cybersecurity &amp; Educational Scope</h2>
+                    <p>
+                        <strong style="color:var(--hs-text-main);">HackersShikkhok.com</strong> is an educational publishing platform, open developer utility hub, and technical academy dedicated exclusively to defensive security, hardened software development, and verifiable engineering workflows. We do not host malware, illegal cracking utilities, stolen credentials, or unauthorized attack kits.
+                    </p>
+                </section>
+
+                <section>
+                    <h2>2. Zero Tolerance for Unauthorized Access</h2>
+                    <p>
+                        Using technical knowledge, security checklists, or diagnostic utilities against any network, server, API, or digital system without explicit written permission from the rightful owner is strictly prohibited and punishable under applicable cybercrime statutes including the Computer Misuse Act and Bangladesh Cyber Security laws.
+                    </p>
+                </section>
+
+                <section>
+                    <h2>3. Hardware Pricing, Reviews &amp; Editorial Accuracy</h2>
+                    <p>
+                        Device benchmarks, reviews, and Bangladesh BDT price guides reflect verified market data available on their publication date. Local retail stock, exchange rates, and hardware pricing fluctuate continuously—always confirm current prices and warranties with official brand distributors before making purchase decisions.
+                    </p>
+                </section>
+
+                <section>
+                    <h2>4. Sandbox Testing Before Production Deployment</h2>
+                    <p>
+                        Although tutorials and scripts follow secure coding practices (including parameterized queries, escaping, and strict headers), every server configuration or snippet should be tested inside an isolated staging environment prior to production deployment. HackersShikkhok assumes no liability for operational issues arising from independent modifications.
+                    </p>
+                </section>
+            </div>
+
+            <?php get_template_part( 'template-parts/sections/trust-governance-nav', null, array( 'active' => 'disclaimer' ) ); ?>
+        </article>
     </div>
 </main>
 <?php get_footer(); ?>

@@ -42,6 +42,43 @@ final class QualityGate {
     }
 
     /**
+     * Determine whether <pre> code snippets / CLI terminal blocks belong in this article's CPT/category/topic.
+     */
+    public static function is_code_appropriate( string $post_type, string $cat_slug = '', string $title = '' ): bool {
+        if ( in_array( $post_type, array( 'device_price', 'device_review' ), true ) ) {
+            return false;
+        }
+        if ( in_array( $post_type, array( 'code', 'projects', 'cyber', 'troubleshooting', 'hs_cyber_lab', 'hs_resource', 'hs_question' ), true ) ) {
+            return true;
+        }
+
+        $t_lower = mb_strtolower( $title, 'UTF-8' );
+        if ( 'tech_news' === $post_type ) {
+            return (bool) preg_match( '/\b(cve-\d|wordpress\s+core|php\s+\d|linux\s+kernel|nginx|docker|kubernetes|sdk|zero-day\s+patch)\b/i', $t_lower );
+        }
+
+        if ( in_array( $cat_slug, array( 'tech-career', 'mobile-tech-apps', 'hardware-pc-builds' ), true ) ) {
+            return false;
+        }
+        if ( 'software-apps' === $cat_slug ) {
+            return (bool) preg_match( '/\b(vs\s*code|settings\.json|cli|terminal|docker|git|script|regex|powershell)\b/i', $t_lower );
+        }
+        if ( 'tutorials' === $cat_slug ) {
+            $non_code_tutorial = (bool) preg_match( '/(adsense|অ্যাপ্রুভাল|পাসওয়ার্ড|2fa|two-factor|ক্যারিয়ার|career|freelanc|privacy\s+policy|btrc|smartphone|ফোন|ল্যাপটপ)/iu', $t_lower );
+            $explicit_cli      = (bool) preg_match( '/\b(nginx|apache|htaccess|linux|bash|python|php|docker|ssh|dnssec|code|api|sql|script|curl|ufw|terminal)\b/i', $t_lower );
+            if ( $non_code_tutorial && ! $explicit_cli ) {
+                return false;
+            }
+        }
+
+        if ( in_array( $cat_slug, array( 'cybersecurity', 'web-development', 'ai-engineering', 'linux-networking', 'coding-programming', 'cloud-devops' ), true ) ) {
+            return true;
+        }
+
+        return ! in_array( $post_type, array( 'tech_news', 'device_price', 'device_review' ), true ) && ! in_array( $cat_slug, array( 'tech-career', 'mobile-tech-apps', 'hardware-pc-builds', 'software-apps' ), true );
+    }
+
+    /**
      * Evaluate content across 6 weighted AdSense & SEO dimensions (total 100 pts).
      */
     public static function evaluate_content( string $title, string $content, string $post_type = 'post', array $context = array() ): array {
@@ -50,6 +87,10 @@ final class QualityGate {
         $lower      = mb_strtolower( $clean_text, 'UTF-8' );
         $budget     = self::get_cpt_word_budget( $post_type );
         $min_words  = (int) $budget['min'];
+        $cat_slug   = (string) ( $context['category_slug'] ?? '' );
+        $allow_code = array_key_exists( 'allow_code_blocks', $context )
+            ? (bool) $context['allow_code_blocks']
+            : self::is_code_appropriate( $post_type, $cat_slug, $title );
         $warnings   = array();
 
         // 1. Intent-Aware Depth & Word Count (Max 20 pts)
@@ -83,19 +124,20 @@ final class QualityGate {
             }
         }
 
-        // 2. Rich Utility & Visual Blocks (Max 20 pts: tables, code/terminal, callouts, FAQ, multi-visual SVG/IMG)
-        $has_pre      = (bool) preg_match( '/<pre[\s>]/i', $content );
-        $has_table    = (bool) preg_match( '/<table[\s>]/i', $content );
-        $has_list     = (bool) preg_match( '/<(ul|ol)[\s>]/i', $content );
-        $has_take     = str_contains( $content, 'hs-art-takeaways' ) || str_contains( $content, 'hs-art-callout' );
-        $has_faq      = str_contains( $content, 'hs-art-faq' ) || str_contains( $content, '<details' );
-        $visual_count = substr_count( $content, '<svg' ) + substr_count( $content, '<img' );
+        // 2. Rich Utility & Visual Blocks (Max 20 pts: tables, code/checklist, callouts, FAQ, visual SVG/IMG)
+        $has_pre       = (bool) preg_match( '/<pre[\s>]/i', $content );
+        $has_table     = (bool) preg_match( '/<table[\s>]/i', $content );
+        $has_list      = (bool) preg_match( '/<(ul|ol)[\s>]/i', $content );
+        $has_take      = str_contains( $content, 'hs-art-takeaways' ) || str_contains( $content, 'hs-art-callout' ) || str_contains( $content, 'hs-art-verdict' );
+        $has_checklist = str_contains( $content, 'hs-art-checklist' ) || str_contains( $content, 'hs-art-proscons' ) || str_contains( $content, 'hs-art-verdict' );
+        $has_faq       = str_contains( $content, 'hs-art-faq' ) || str_contains( $content, '<details' );
+        $visual_count  = substr_count( $content, '<svg' ) + substr_count( $content, '<img' );
 
         $utility_score = 'hs_question' === $post_type ? 7 : 3;
         if ( $has_list ) {
             $utility_score += 4;
         }
-        if ( $has_pre || $has_table ) {
+        if ( $has_table || ( $allow_code && $has_pre ) || ( ! $allow_code && $has_checklist ) ) {
             $utility_score += 5;
         }
         if ( $has_take ) {
@@ -109,9 +151,13 @@ final class QualityGate {
         } elseif ( $visual_count >= 1 ) {
             $utility_score += 2;
         }
+        if ( ! $allow_code && $has_pre ) {
+            $utility_score = max( 0, $utility_score - 6 );
+            $warnings[]    = 'Unexpected <pre> code/terminal block detected in non-code editorial article.';
+        }
         $utility_score = min( 20, $utility_score );
-        if ( ! $has_table && ! $has_pre && 'hs_question' !== $post_type ) {
-            $warnings[] = 'Missing comparison table or verified code/terminal block.';
+        if ( ! $has_table && ( ! $allow_code || ! $has_pre ) && ! $has_checklist && 'hs_question' !== $post_type ) {
+            $warnings[] = 'Missing comparison table or structured practical utility block.';
         }
 
         // 3. SEO Outline & Heading Hierarchy (Max 15 pts)
@@ -135,12 +181,15 @@ final class QualityGate {
         $auth_domains = array(
             'owasp.org', 'developer.mozilla.org', 'php.net', 'wordpress.org',
             'cve.org', 'nvd.nist.gov', 'cloudflare.com', 'github.com',
-            'gsmarena.com', 'developers.google.com', 'learn.microsoft.com',
-            'kubernetes.io', 'docs.docker.com', 'nist.gov',
+            'gsmarena.com', 'developers.google.com', 'support.google.com', 'learn.microsoft.com',
+            'kubernetes.io', 'docs.docker.com', 'nist.gov', 'cisa.gov',
+            'btrc.gov.bd', 'portswigger.net', 'letsencrypt.org', 'roadmap.sh',
+            'bitwarden.com', 'keepassxc.org', 'nginx.org', 'ubuntu.com', 'docs.python.org',
         );
         $has_auth_citation = false;
+        $content_lower     = mb_strtolower( $content, 'UTF-8' );
         foreach ( $auth_domains as $dom ) {
-            if ( str_contains( $lower, $dom ) ) {
+            if ( str_contains( $content_lower, $dom ) ) {
                 $has_auth_citation = true;
                 break;
             }
@@ -148,13 +197,13 @@ final class QualityGate {
 
         $eeat_score = 5;
         if ( $has_internal ) {
-            $eeat_score += 5;
+            $eeat_score += 4;
         }
         if ( $has_grounded ) {
             $eeat_score += 3;
         }
-        if ( $has_auth_citation ) {
-            $eeat_score += 2;
+        if ( $has_auth_citation || str_contains( $content, 'hs-art-sources' ) ) {
+            $eeat_score += 3;
         }
         $eeat_score = min( 15, $eeat_score );
 

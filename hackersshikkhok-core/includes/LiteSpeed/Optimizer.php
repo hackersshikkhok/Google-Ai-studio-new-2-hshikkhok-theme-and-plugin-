@@ -153,7 +153,8 @@ final class Optimizer {
             if ( ! is_string( $async_tag ) || $async_tag === $tag ) {
                 $async_tag = str_replace( '<link ', '<link media="print" onload="this.onload=null;this.media=\'all\'" ', $tag );
             }
-            return $async_tag . '<noscript>' . $tag . "</noscript>\n";
+            $noscript_tag = preg_replace( '/\bid=([\'"])[^\'"]*\1\s*/i', '', $tag ) ?? $tag;
+            return $async_tag . '<noscript>' . $noscript_tag . "</noscript>\n";
         }
         if ( ! (bool) Options::get( 'css_minify', false ) ) {
             return $tag;

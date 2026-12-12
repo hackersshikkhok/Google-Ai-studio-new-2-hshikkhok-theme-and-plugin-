@@ -149,6 +149,26 @@ while ( have_posts() ) : the_post();
                                 <a href="#comments" style="color:var(--hs-text-muted); text-decoration:none;" title="Comments">💬 <b style="color:var(--hs-text-main);"><?php echo esc_html( (string) $comm_count ); ?></b></a>
                             </div>
                         </div>
+
+                        <?php
+                        $reviewer_id   = (int) get_post_meta( $post_id, '_hs_technical_reviewer_id', true );
+                        $reviewer_user = $reviewer_id > 0 ? get_userdata( $reviewer_id ) : null;
+                        $reviewer_name = $reviewer_user instanceof \WP_User ? $reviewer_user->display_name : 'HackersShikkhok Editorial Desk';
+                        ?>
+                        <div class="hs-eeat-verify-bar" style="margin-top:10px; padding:9px 14px; border-radius:10px; background:var(--hs-bg-elevated); border:1px solid var(--hs-border-line); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; font-size:12px;">
+                            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; color:var(--hs-text-main);">
+                                <span style="color:var(--hs-accent-emerald); font-weight:800;">✓ Fact-Checked &amp; Reviewed</span>
+                                <span style="color:var(--hs-text-muted);">by</span>
+                                <?php if ( $reviewer_user instanceof \WP_User ) : ?>
+                                    <a href="<?php echo esc_url( get_author_posts_url( $reviewer_id ) ); ?>" style="font-weight:700; color:var(--hs-platform-editorial); text-decoration:none;"><?php echo esc_html( $reviewer_name ); ?></a>
+                                <?php else : ?>
+                                    <strong style="font-weight:700; color:var(--hs-text-main);"><?php echo esc_html( $reviewer_name ); ?></strong>
+                                <?php endif; ?>
+                            </div>
+                            <a href="<?php echo esc_url( home_url( '/editorial-guidelines/' ) ); ?>" style="font-size:11.5px; font-weight:700; color:var(--hs-platform-editorial); text-decoration:none;">
+                                Editorial Guidelines ➔
+                            </a>
+                        </div>
                     </header>
 
                     <?php if ( has_post_thumbnail() ) : ?>
@@ -283,7 +303,7 @@ while ( have_posts() ) : the_post();
                                 </div>
 
                                 <button type="button" onclick="toggleAuthorFollow(event, <?php echo $author_id; ?>)" class="hs-follow-btn hs-btn-ghost" id="hs-follow-author-btn" style="min-height:34px; padding:6px 14px; font-size:12px;">
-                                    + Follow Operative
+                                    + Follow Author
                                 </button>
                             </div>
 
@@ -438,7 +458,7 @@ while ( have_posts() ) : the_post();
         </div>
 
         <p style="color:var(--hs-text-muted); font-size:13px; margin:0 0 16px; line-height:1.5;">
-            Our security and moderation operatives review every reported article to maintain strict technical standards and compliance.
+            Our editorial and technical review team inspects every reported article to maintain strict accuracy and safety standards.
         </p>
 
         <form id="hs-report-form" onsubmit="submitHsReport(event, <?php echo $post_id; ?>)">
@@ -490,6 +510,36 @@ document.addEventListener('DOMContentLoaded', function() {
         var code = pre.querySelector('code');
         var codeText = code ? code.innerText : pre.innerText;
 
+        var artCard = pre.closest('.hs-art-code-card');
+        if (artCard) {
+            if (enableCodeCopy) {
+                var artHead = artCard.querySelector('.hs-art-code-head');
+                if (artHead && !artHead.querySelector('.hs-art-code-copy')) {
+                    var artCopyBtn = document.createElement('button');
+                    artCopyBtn.type = 'button';
+                    artCopyBtn.className = 'hs-art-code-copy';
+                    artCopyBtn.textContent = '📋 Copy Code';
+                    artCopyBtn.addEventListener('click', function() {
+                        if (!navigator.clipboard) return;
+                        navigator.clipboard.writeText(codeText).then(function() {
+                            artCopyBtn.textContent = '✓ Copied!';
+                            artCopyBtn.classList.add('is-copied');
+                            setTimeout(function() {
+                                artCopyBtn.textContent = '📋 Copy Code';
+                                artCopyBtn.classList.remove('is-copied');
+                            }, 2200);
+                        }).catch(function() {});
+                    });
+                    artHead.appendChild(artCopyBtn);
+                }
+            }
+            return;
+        }
+
+        if (pre.closest('.hs-code-block-wrapper')) {
+            return;
+        }
+
         var lang = 'CODE';
         if (code && code.className) {
             var match = code.className.match(/language-([a-z0-9]+)/i);
@@ -519,6 +569,7 @@ document.addEventListener('DOMContentLoaded', function() {
             copyBtn.style.cssText = 'background:rgba(56,189,248,0.14); border:1px solid rgba(56,189,248,0.35); color:#38bdf8; font-size:11px; font-weight:700; padding:3px 10px; border-radius:6px; cursor:pointer; font-family:inherit;';
 
             copyBtn.addEventListener('click', function() {
+                if (!navigator.clipboard) return;
                 navigator.clipboard.writeText(codeText).then(function() {
                     copyBtn.innerHTML = '✓ Copied!';
                     copyBtn.style.background = '#38bdf8';
@@ -528,7 +579,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         copyBtn.style.background = 'rgba(56,189,248,0.14)';
                         copyBtn.style.color = '#38bdf8';
                     }, 2200);
-                });
+                }).catch(function() {});
             });
             header.appendChild(copyBtn);
         }
@@ -832,7 +883,7 @@ function toggleAuthorFollow(e, authorId) {
     })
     .then(function(res) {
         if (res && res.success) {
-            btn.textContent = res.followed ? '✓ Following Operative' : '+ Follow Operative';
+            btn.textContent = res.followed ? '✓ Following Author' : '+ Follow Author';
             btn.style.background = res.followed ? 'var(--hs-platform-editorial)' : '';
             btn.style.color = res.followed ? '#FFFFFF' : '';
         }

@@ -37,7 +37,7 @@ $groups = class_exists( '\\HackersShikkhok\\Theme\\Modules\\Platform\\CategoryAr
             </div>
             <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
                 <a href="<?php echo esc_url( home_url( '/tools/' ) ); ?>" class="hs-btn-pillar hs-btn-pillar--tools">⚡ Verified Tools</a>
-                <a href="<?php echo esc_url( home_url( '/academy/' ) ); ?>" class="hs-btn-pillar hs-btn-pillar--academy">🎓 Open Academy</a>
+                <a href="<?php echo esc_url( home_url( '/courses/' ) ); ?>" class="hs-btn-pillar hs-btn-pillar--academy">🎓 Open Academy</a>
             </div>
             <?php
             $has_og_eng = class_exists( '\\HackersShikkhok\\Theme\\Modules\\SEO\\SocialShareImageEngine' );
